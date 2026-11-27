@@ -1,0 +1,1300 @@
+/* "How I work with agents" (owner approved Fable's middle C2, 2026-11-27, and its motion story the same
+   day). One plate per rule, the material larger than the text, ink and paper alternating as on the home
+   page. Each plate's motion is a function of the scroll: progress.tsx writes --p (0..1) on the plate,
+   and the rules below turn it into that plate's own motion. Without a script or with reduced motion
+   --p is 1 and every plate stands in its end state.
+   One content width (--ag-w), as on About: the page less its margins, up to 1440 px or 1.5 screen
+   heights, so nothing stretches on an ultrawide screen; --u is a hundredth of it. */
+
+.ag {
+  --ag-w: min(100vw - 2 * var(--sys-margin), max(1440px, 150svh));
+  --u: calc(var(--ag-w) / 100);
+  --ag-x: calc((100vw - var(--ag-w)) / 2);
+  --ag-green: #3fd493;
+  --ag-sheet: #fffefb;
+}
+.ag b {
+  font-weight: 500;
+  color: var(--sp-fg);
+}
+
+.ag-say {
+  margin: 0;
+  font:
+    900 clamp(26px, calc(var(--u) * 3.4), 64px) / 1.14 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.ag-g {
+  color: var(--sp-fg-3);
+}
+.ag-tx {
+  margin: 0;
+  max-width: 40ch;
+  font:
+    400 clamp(16px, calc(var(--u) * 1.3), 24px) / 1.6 var(--font-sans),
+    system-ui,
+    sans-serif;
+  color: var(--sp-fg-2);
+}
+.ag-tx + .ag-tx {
+  margin-top: 1em;
+}
+
+/* paper plates: ink on paper */
+.ag-plate {
+  --sp-fg: var(--sys-ink);
+  --sp-fg-2: rgba(43, 38, 32, 0.72);
+  --sp-fg-3: rgba(43, 38, 32, 0.42);
+  position: relative;
+  background: var(--sys-paper);
+  color: var(--sys-ink);
+}
+
+/* ---------- first screen, direction C: bands ---------- */
+.ag .ag-open {
+  display: flex;
+  flex-direction: column;
+  min-height: max(100svh, 700px);
+  padding: calc(var(--sys-s8) - 4px) var(--ag-x) var(--sys-s6);
+}
+.ag-open__top {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 67) 1fr;
+  align-items: end;
+}
+.ag-open__top .sp-label {
+  grid-column: 1 / -1;
+  margin-bottom: 22px;
+}
+.ag .ag-open__title {
+  margin: 0 0 0 -0.03em;
+  max-width: none;
+  font-size: min(calc(var(--u) * 7), 11.2svh);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.ag .ag-open__line {
+  margin: 0;
+  padding-bottom: 0.9em;
+}
+/* the prompt: full-width bands, the agent on ink, me on paper */
+.ag-bands {
+  margin: auto calc(var(--ag-x) * -1) 0;
+  padding-top: var(--sys-s5);
+}
+.ag-band {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  padding: 0.5em var(--ag-x);
+  font: 400 min(calc(var(--u) * 3.5), 5.6svh) / 1 var(--sys-mono);
+  white-space: nowrap;
+}
+.ag-band em {
+  flex: none;
+  width: calc(var(--u) * 17);
+  font-style: normal;
+  color: var(--sp-fg-3);
+}
+.ag-band--agent {
+  background: rgba(251, 249, 244, 0.035);
+}
+.ag-band s {
+  text-decoration: none;
+  background: linear-gradient(var(--ag-green), var(--ag-green)) no-repeat 0 56% / 100% 0.09em;
+}
+/* my row: the paper is its own layer, so it can slide in and away while the words stay */
+.ag-band--me {
+  color: var(--sys-ink);
+}
+.ag-band--me::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sys-paper);
+}
+.ag-band--me em {
+  color: rgba(43, 38, 32, 0.45);
+}
+.ag-bands {
+  position: relative;
+  z-index: 0;
+}
+.ag-type {
+  display: inline-block;
+  vertical-align: bottom;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ag-cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.12em;
+  margin-left: 0.12em;
+  vertical-align: -0.2em;
+  background: var(--sys-liquid);
+}
+.ag .ag-open__facts {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 17) calc(var(--u) * 25) calc(var(--u) * 25) 1fr;
+  gap: 0;
+  max-width: none;
+  margin-top: calc(var(--u) * 5.2);
+}
+.ag .ag-open__facts dd {
+  font-size: clamp(15px, calc(var(--u) * 1.2), 18px);
+}
+
+/* ---------- 1: the run ---------- */
+.ag-r1 {
+  overflow-x: clip;
+}
+.ag-r1__body {
+  display: grid;
+  grid-template-columns: 5fr 3.5fr 3.5fr;
+  gap: 0 5vw;
+  align-items: start;
+  padding: calc(var(--u) * 6) var(--ag-x) calc(var(--u) * 7);
+}
+.ag-r1__pin {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.ag-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 400 clamp(13px, calc(var(--u) * 1.75), 28px) / 1.2 var(--sys-mono);
+}
+.ag-rows li {
+  --lit: clamp(0, (var(--p, 1) - 0.03 - var(--k) * 0.085) / 0.05, 1);
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: calc(0.9svh + 6px) var(--ag-x);
+  color: color-mix(in srgb, var(--sys-paper) calc(var(--lit) * 100%), rgba(251, 249, 244, 0.26));
+}
+.ag-rows li:nth-child(odd) {
+  background: rgba(251, 249, 244, 0.035);
+}
+/* the moment a check runs: a green bar at the margin, gone once it has passed */
+.ag-rows li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--ag-x) * 0.5);
+  background: var(--ag-green);
+  transform-origin: 0 50%;
+  transform: scaleX(calc(var(--lit) * (1 - var(--lit)) * 4));
+}
+.ag-rows__cur {
+  --cur: min(clamp(0, (var(--p, 1) - 0.03 - var(--k) * 0.085 + 0.04) / 0.01, 1), 1 - var(--lit));
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 0.35em;
+  vertical-align: -0.15em;
+  background: var(--ag-green);
+  opacity: var(--cur);
+}
+.ag-rows i {
+  font-style: normal;
+  font-size: 0.6em;
+  white-space: nowrap;
+  color: var(--ag-green);
+  opacity: var(--lit);
+  transform: translateX(calc((1 - var(--lit)) * 14px));
+}
+/* my look comes in over the terminal like a sheet: the human step, not a tool's */
+.ag-me {
+  --m: clamp(0, (var(--p, 1) - 0.62) / 0.1, 1);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 40px;
+  padding: calc(1.4svh + 12px) var(--ag-x);
+  background: var(--sys-paper);
+  color: var(--sys-ink);
+  transform: translateX(calc((var(--m) - 1) * 102%));
+}
+.ag-me p {
+  margin: 0;
+  max-width: 30ch;
+  font:
+    900 clamp(20px, calc(var(--u) * 2.7), 44px) / 1.15 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.ag-me i {
+  font: 400 clamp(11px, calc(var(--u) * 1.05), 17px) / 1 var(--sys-mono);
+  font-style: normal;
+  white-space: nowrap;
+  color: rgba(43, 38, 32, 0.72);
+}
+/* "done" fills with green only after every check and my look */
+.ag-ok {
+  --f: clamp(0, (var(--p, 1) - 0.76) / 0.18, 1);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  padding: calc(2svh + 18px) var(--ag-x) calc(1svh + 10px);
+}
+.ag-ok p {
+  margin: 0;
+  font:
+    900 min(calc(var(--u) * 12.6), 21svh) / 0.95 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+  margin-left: -0.04em;
+  color: transparent;
+  background: linear-gradient(
+    90deg,
+    var(--ag-green) calc(var(--f) * 100%),
+    rgba(251, 249, 244, 0.1) calc(var(--f) * 100%)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.ag-ok i {
+  max-width: 24ch;
+  padding-bottom: 1em;
+  font: 400 clamp(11px, calc(var(--u) * 1.05), 17px) / 1.5 var(--sys-mono);
+  font-style: normal;
+  text-align: right;
+  color: var(--sp-fg-2);
+  opacity: var(--f);
+}
+
+/* ---------- 2: the path ---------- */
+.ag-r2 {
+  padding: calc(var(--u) * 13) var(--ag-x) calc(var(--u) * 12);
+}
+.ag-path ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ag-path li {
+  /* --d: how far past this word the reading line is, in words; the word under it is the dark one */
+  --d: calc(var(--p, 1) * 5 - var(--k) - 0.5);
+  --w: clamp(0, 1 - max(var(--d), -1 * var(--d)) * 1.3, 1);
+  --seen: clamp(0, var(--d) * 8, 1);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 40px;
+}
+.ag-path li[data-last] {
+  --w: clamp(0, 1 + min(var(--d), 0) * 1.3, 1);
+}
+.ag-path__w {
+  position: relative;
+  font:
+    900 min(calc(var(--u) * 8.3), 15svh) / 1.04 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+  margin-left: -0.04em;
+  color: color-mix(
+    in srgb,
+    var(--sys-ink) calc(var(--w) * 100%),
+    rgb(43 38 32 / calc(0.13 + var(--seen) * 0.2))
+  );
+}
+.ag-path li[data-last] .ag-path__w::after {
+  content: '';
+  position: absolute;
+  left: 0.04em;
+  right: 0;
+  bottom: 0.02em;
+  height: 0.07em;
+  background: var(--sys-liquid);
+  transform-origin: 0 50%;
+  transform: scaleX(clamp(0, (var(--p, 1) - 0.84) * 8, 1));
+}
+.ag-path__n {
+  flex: 0 1 16em;
+  max-width: 16em;
+  font:
+    500 clamp(14px, calc(var(--u) * 1.4), 22px) / 1.4 var(--font-sans),
+    system-ui,
+    sans-serif;
+  text-align: right;
+  color: var(--sp-fg-2);
+  opacity: clamp(0, (var(--d) + 0.55) * 3, 1);
+}
+.ag-path__n b {
+  font-weight: 700;
+}
+.ag-r2__body {
+  display: grid;
+  grid-template-columns: 6fr 3fr 3fr;
+  gap: 0 5vw;
+  align-items: start;
+  margin-top: calc(var(--u) * 9);
+}
+.ag-skip {
+  margin: 24px 0 0;
+  font: 400 clamp(11px, calc(var(--u) * 0.95), 14px) / 1.6 var(--sys-mono);
+  color: var(--sp-fg-2);
+}
+
+/* ---------- 3: the note ---------- */
+.ag-r3 {
+  padding: calc(var(--u) * 13) var(--ag-x) calc(var(--u) * 13);
+  /* paper warms into the note's ground over a third of a screen: no hard edge between 2 and 3 */
+  background: linear-gradient(var(--sys-paper), #efeadf 34svh);
+}
+.ag-r3__say {
+  margin: 0 0 0 -0.04em;
+  font:
+    900 min(calc(var(--u) * 9.4), 17svh) / 0.98 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+  max-width: 11ch;
+}
+/* the conversation fades as the page goes on: what was said in it is gone with the session */
+.ag-r3__gone {
+  display: block;
+  color: rgb(43 38 32 / calc(1 - clamp(0, (var(--p, 1) - 0.04) / 0.4, 1) * 0.8));
+}
+.ag-r3__grid {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  gap: 0 6vw;
+  align-items: start;
+  margin-top: calc(var(--u) * 8);
+}
+.ag-note {
+  padding: calc(var(--u) * 4) calc(var(--u) * 3.8) calc(var(--u) * 4.6);
+  background: var(--ag-sheet);
+  box-shadow: 0 40px 80px rgba(43, 38, 32, 0.2);
+  transform: rotate(2.2deg);
+  font: 400 clamp(13px, calc(var(--u) * 1.2), 19px) / 1.6 var(--sys-mono);
+}
+.ag-note h3 {
+  margin: 0;
+  font:
+    900 clamp(20px, calc(var(--u) * 2.3), 34px) / 1.1 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.ag-note h3 + p {
+  margin: 8px 0 0;
+  font-size: 0.8em;
+  color: var(--sp-fg-2);
+}
+.ag-note dl {
+  margin: 0;
+}
+.ag-note dt {
+  margin-top: 2em;
+  font:
+    700 clamp(15px, calc(var(--u) * 1.45), 22px) / 1.2 'Mattone',
+    system-ui,
+    sans-serif;
+}
+.ag-note dd {
+  margin: 0.6em 0 0;
+}
+/* the note writes itself, part by part, top to bottom, as a file being saved */
+.ag-note__in {
+  --w: clamp(0, (var(--p, 1) - 0.16 - var(--k) * 0.075) / 0.11, 1);
+  clip-path: inset(0 0 calc((1 - var(--w)) * 100%) 0);
+}
+@supports (height: round(down, 10px, 1px)) {
+  /* a line at a time */
+  .ag-note dd.ag-note__in {
+    clip-path: inset(0 0 calc(100% - round(down, var(--w) * 100% + 0.01px, 1lh)) 0);
+  }
+}
+
+/* ---------- 4: sessions, the only liquid ---------- */
+.ag-r4 {
+  padding: 0;
+}
+.ag-r4__stage {
+  position: relative;
+  height: max(100svh, 680px);
+  overflow: hidden;
+}
+.ag-r4__liquid,
+.ag-r4__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ag-r4__say {
+  position: absolute;
+  z-index: 2;
+  left: var(--ag-x);
+  top: calc(var(--sys-s7) + 2svh);
+  font-size: min(calc(var(--u) * 5.3), 9.5svh);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin-left: -0.04em;
+  pointer-events: none;
+}
+.ag-r4__say span {
+  display: block;
+}
+.ag-r4__cap {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--ag-x) + var(--c) * var(--u) * 5);
+  top: calc(53% + var(--c) * 11%);
+  margin: 0;
+  padding-bottom: 6px;
+  font: 400 clamp(12px, calc(var(--u) * 1.1), 17px) / 1.4 var(--sys-mono);
+  white-space: nowrap;
+  color: rgb(43 38 32 / calc(0.5 + var(--on, 0) * 0.5));
+  pointer-events: none;
+}
+/* while its drop works there, the job is underlined in green */
+.ag-r4__cap::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--sys-liquid);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--on, 0));
+}
+/* the big drop's name, on its upper edge */
+.ag-r4__main {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  font: 400 clamp(12px, calc(var(--u) * 1.1), 17px) / 1.4 var(--sys-mono);
+  white-space: nowrap;
+  color: var(--sp-fg-2);
+  pointer-events: none;
+}
+.ag-slip {
+  margin: 0;
+  background: var(--ag-sheet);
+  box-shadow: 0 22px 44px rgba(43, 38, 32, 0.18);
+  font: 400 clamp(12px, calc(var(--u) * 1.05), 16px) / 1.75 var(--sys-mono);
+}
+/* the slip a small drop carries: out with the brief, back with the file (sessions-drop.tsx moves it) */
+.ag-r4__carry {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  padding: 6px 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.ag-r4__carry .ag-r4__in,
+.ag-r4__carry[data-kind='back'] .ag-r4__out {
+  display: none;
+}
+.ag-r4__carry[data-kind='back'] .ag-r4__in {
+  display: inline;
+}
+/* the files that came back, stacked by the big drop; each lands as its drop merges */
+.ag-r4__stack {
+  position: absolute;
+  z-index: 3;
+  padding: 10px 16px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-14px) rotate(calc(-3deg + var(--r, 0deg)));
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s var(--sp-in);
+  pointer-events: none;
+}
+.ag-r4__stack[data-stack='1'] {
+  --r: 4deg;
+}
+.ag-r4__stack[data-stack='2'] {
+  --r: -1deg;
+}
+.ag-r4__stack[data-on] {
+  opacity: 1;
+  transform: rotate(calc(-3deg + var(--r, 0deg)));
+}
+.ag-r4__brief {
+  position: absolute;
+  z-index: 3;
+  left: var(--ag-x);
+  bottom: 6svh;
+  width: clamp(230px, calc(var(--u) * 22), 330px);
+  padding: 24px 28px 28px;
+  transform: rotate(-3deg);
+}
+.ag-r4__brief b {
+  display: block;
+  margin-bottom: 10px;
+  font:
+    700 clamp(15px, calc(var(--u) * 1.25), 18px) / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  color: var(--sys-ink);
+}
+.ag-r4__brief span {
+  display: block;
+}
+.ag-r4__body {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 5vw;
+  padding: calc(var(--u) * 7) var(--ag-x) calc(var(--u) * 12);
+}
+
+/* ---------- 5: the screen cut in half ---------- */
+.ag-r5 {
+  padding-top: calc(var(--u) * 13);
+}
+.ag-r5__say {
+  max-width: 20ch;
+  padding-inline: var(--ag-x);
+  box-sizing: content-box;
+}
+.ag-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: min(880px, 88svh);
+  margin-top: calc(var(--u) * 7);
+}
+.ag-split > div {
+  position: relative;
+  padding: calc(var(--u) * 5) calc(var(--u) * 5) calc(var(--u) * 8);
+}
+.ag-split__plane {
+  padding-left: var(--ag-x) !important;
+  background: var(--ag-sheet);
+  border-top: 1px solid rgba(43, 38, 32, 0.08);
+}
+.ag-split h3 {
+  margin: 0;
+  font:
+    900 clamp(30px, calc(var(--u) * 3.7), 56px) / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.ag-void {
+  position: absolute;
+  left: var(--ag-x);
+  top: 46%;
+  margin: 0;
+  font: 400 clamp(24px, calc(var(--u) * 3.1), 46px) / 1 var(--sys-mono);
+}
+.ag-void em {
+  font-style: normal;
+  color: rgba(43, 38, 32, 0.35);
+}
+.ag-void i {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+  background: var(--sys-liquid);
+}
+.ag-split__c {
+  position: absolute;
+  left: calc(var(--u) * 5);
+  right: calc(var(--u) * 5);
+  bottom: calc(var(--u) * 3.5);
+  margin: 0;
+  max-width: 52ch;
+  font: 400 clamp(11px, calc(var(--u) * 1), 15px) / 1.6 var(--sys-mono);
+  color: var(--sp-fg-2);
+}
+.ag-split__plane .ag-split__c {
+  left: var(--ag-x);
+}
+.ag-r5 {
+  overflow-x: clip;
+}
+/* the ink half comes in from the right edge as the plate arrives: the first ink since rule 1 */
+.ag-split__linear {
+  --in: clamp(0, (var(--p, 1) - 0.22) / 0.14, 1);
+  transform: translateX(calc((1 - var(--in)) * 101%));
+  --sp-fg-2: rgba(251, 249, 244, 0.72);
+  background: var(--sys-ink);
+  color: var(--sys-paper);
+  padding-right: var(--ag-x) !important;
+}
+.ag-split__linear h4 {
+  margin: calc(var(--u) * 5) 0 0;
+  font:
+    700 clamp(19px, calc(var(--u) * 2.1), 30px) / 1.2 var(--font-sans),
+    system-ui,
+    sans-serif;
+}
+.ag-split__linear p.ag-line {
+  margin: calc(var(--u) * 2.2) 0 0;
+  max-width: 34ch;
+  font:
+    500 clamp(17px, calc(var(--u) * 1.85), 27px) / 1.45 var(--font-sans),
+    system-ui,
+    sans-serif;
+}
+/* the document fills in line by line; the unreadable tool's half never does */
+.ag-line {
+  --w: clamp(0, (var(--p, 1) - 0.36 - var(--k) * 0.07) / 0.07, 1);
+  opacity: var(--w);
+  transform: translateY(calc((1 - var(--w)) * 16px));
+}
+.ag-r5__foot {
+  display: grid;
+  grid-template-columns: 6fr 6fr;
+  gap: 0 6vw;
+  align-items: center;
+  padding: calc(var(--u) * 9) var(--ag-x) calc(var(--u) * 12);
+}
+.ag-three {
+  margin: 0;
+  font:
+    900 clamp(44px, calc(var(--u) * 5.3), 84px) / 1.24 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.ag-three span {
+  display: block;
+}
+.ag-three span:not(:last-child) {
+  color: rgba(43, 38, 32, 0.3);
+}
+/* the losers' names are struck out like a marker would: the bars draw left to right */
+.ag-three b {
+  display: inline-block;
+  width: 3.6em;
+  height: 0.62em;
+  vertical-align: -0.02em;
+  background: var(--sys-ink);
+  transform-origin: 0 50%;
+  transform: scaleX(clamp(0, (var(--p, 1) - 0.64 - var(--k) * 0.06) / 0.06, 1));
+}
+.ag-three span:nth-child(2) b {
+  width: 2.5em;
+}
+.ag-three u {
+  text-decoration: none;
+  background: linear-gradient(var(--sys-liquid), var(--sys-liquid)) no-repeat 0 100% /
+    calc(clamp(0, (var(--p, 1) - 0.78) / 0.08, 1) * 100%) 0.09em;
+}
+
+/* ---------- 6: the board, then what stays with me ---------- */
+.ag-r6 {
+  position: relative;
+  isolation: isolate;
+  padding: calc(var(--u) * 13) var(--ag-x) 0;
+  background: var(--sys-paper);
+  color: var(--sys-paper);
+}
+/* the ink is its own layer, so it can come in as a half and widen without cutting the text */
+.ag-r6::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sys-ink);
+}
+.ag-r6__top {
+  display: grid;
+  grid-template-columns: 4fr 8fr;
+  gap: 0 6vw;
+  align-items: start;
+}
+.ag-board {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 0 40px;
+}
+.ag-board h3 {
+  margin: 0 0 34px;
+  font:
+    900 clamp(34px, calc(var(--u) * 4.6), 66px) / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.ag-board__ideas h3 {
+  color: var(--sp-fg-3);
+}
+/* the tasks are laid on the board one by one */
+.ag-task {
+  --w: clamp(0, (var(--p, 1) - 0.08 - var(--k) * 0.11) / 0.1, 1);
+  position: relative;
+  margin-bottom: 14px;
+  padding: 28px 30px 30px;
+  background: rgba(251, 249, 244, 0.07);
+  font:
+    700 clamp(18px, calc(var(--u) * 1.95), 28px) / 1.25 'Mattone',
+    system-ui,
+    sans-serif;
+  opacity: var(--w);
+  transform: translateY(calc((1 - var(--w)) * -28px)) rotate(calc((1 - var(--w)) * -2.5deg));
+}
+.ag-task small {
+  display: block;
+  margin-top: 12px;
+  font: 400 clamp(11px, calc(var(--u) * 1), 15px) / 1.55 var(--sys-mono);
+  color: var(--sp-fg-2);
+}
+.ag-task--idea,
+.ag-task--out {
+  background: none;
+  border: 1.5px dashed rgba(251, 249, 244, 0.33);
+  font-size: clamp(16px, calc(var(--u) * 1.55), 22px);
+}
+.ag-task--out {
+  color: var(--sp-fg-3);
+  border-color: rgba(251, 249, 244, 0.19);
+}
+.ag-task--out s {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 58% /
+    calc(clamp(0, (var(--p, 1) - 0.62) / 0.1, 1) * 100%) 2px;
+}
+.ag-tag {
+  position: absolute;
+  right: -16px;
+  top: -18px;
+  padding: 13px 17px;
+  font:
+    700 clamp(12px, calc(var(--u) * 1.15), 17px) / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--sys-liquid);
+  color: var(--sys-paper);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4);
+  transform: rotate(5deg);
+}
+.ag-tag--k {
+  background: var(--sys-paper);
+  color: var(--sys-ink);
+  transform: rotate(-3deg);
+}
+.ag-final {
+  margin: calc(var(--u) * 14) 0 0 -0.04em;
+  font:
+    900 min(calc(var(--u) * 5.6), 11svh) / 1.06 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.ag-final__g {
+  color: rgba(251, 249, 244, 0.4);
+}
+.ag-final__me {
+  background: linear-gradient(var(--ag-green), var(--ag-green)) no-repeat 0 92% / 100% 0.09em;
+}
+.ag-onward {
+  margin: 0;
+  padding: calc(var(--u) * 8) 0 calc(var(--u) * 12);
+  font:
+    500 clamp(17px, calc(var(--u) * 1.8), 26px) / 1.5 var(--font-sans),
+    system-ui,
+    sans-serif;
+  color: var(--sp-fg-2);
+}
+.ag-onward b {
+  margin: 0 0.12em;
+  font:
+    900 1.3em / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  color: var(--sys-paper);
+  border-bottom: 4px solid var(--ag-green);
+}
+
+.ag-peek {
+  height: 100%;
+  padding: 36px;
+  background: var(--sys-ink);
+  color: var(--sys-paper);
+}
+.ag-peek .sp-label {
+  color: rgba(251, 249, 244, 0.6);
+}
+.ag-peek__q {
+  margin: 20px 0 0;
+  font:
+    900 clamp(22px, 2.5vw, 48px) / 1.05 'Mattone',
+    system-ui,
+    sans-serif;
+}
+
+/* ---------- motion that is not the scroll's ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* the prompt: the agent's word typed, then struck; then my paper band slides in from the right and
+     my word is typed on it; the cursor waits there */
+  .ag-type {
+    animation: ag-type calc(var(--n) * 55ms) steps(var(--n), end) var(--at) both;
+  }
+  .ag-band s {
+    animation: ag-strike 0.45s var(--sp-in) 1.25s both;
+  }
+  .ag-band--me::before {
+    animation: ag-band-in 0.52s var(--sp-in) 1.8s both;
+  }
+  .ag-band--me em {
+    animation: ag-show 0s linear 2.2s both;
+  }
+  .ag-cursor {
+    animation:
+      ag-show 0s linear 2.9s both,
+      ag-blink 1.1s steps(1) 2.9s infinite;
+  }
+  /* as the screen leaves, the paper slides off my row to the left: the checking has started */
+  @supports (animation-timeline: view()) {
+    .ag-band--me {
+      animation-name: ag-band-ink;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-duration: auto;
+      animation-timeline: view();
+      animation-range: cover 60% cover 86%;
+    }
+    .ag-band--me::before {
+      animation-name: ag-band-in, ag-band-off;
+      animation-duration: 0.52s, auto;
+      animation-delay: 1.8s, 0s;
+      animation-timing-function: var(--sp-in), linear;
+      animation-fill-mode: both;
+      animation-timeline: auto, view();
+      animation-range:
+        normal,
+        cover 60% cover 86%;
+    }
+    .ag-band--me em {
+      animation-name: ag-show, ag-band-ink-em;
+      animation-duration: 0s, auto;
+      animation-delay: 2.2s, 0s;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: auto, view();
+      animation-range:
+        normal,
+        cover 60% cover 86%;
+    }
+  }
+  .ag-void i {
+    animation: ag-blink 1.1s steps(1) infinite;
+  }
+  /* pinned: the run holds the screen while the checks pass */
+  @media (min-width: 701px) and (min-height: 620px) {
+    .ag-r1__track {
+      height: 300svh;
+    }
+    .ag-r1__pin {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      padding-top: var(--sys-s6);
+      overflow: hidden;
+    }
+  }
+  /* the text that is read comes in once, in reading order: a heading rises out of its own line, the
+     blocks after it are written in from the top, the note is laid down on the page */
+  /* clip-path only animates between two insets, so the shown state is an inset too */
+  .sp-reveal[data-rv-ready] [data-rv='rise'] {
+    clip-path: inset(-0.3em -0.3em -0.3em -0.3em);
+    transition:
+      clip-path 0.9s var(--sp-in),
+      transform 0.9s var(--sp-in);
+  }
+  .sp-reveal[data-rv-ready] [data-rv='rise']:not([data-in]) {
+    clip-path: inset(100% -0.3em -0.3em -0.3em);
+    transform: translateY(0.35em);
+  }
+  .sp-reveal[data-rv-ready] [data-rv='write'] {
+    clip-path: inset(-0.2em -0.2em -0.2em -0.2em);
+    transition:
+      clip-path 1.1s cubic-bezier(0.4, 0, 0.2, 1) var(--d, 0s),
+      transform 1.1s var(--sp-in) var(--d, 0s);
+  }
+  .sp-reveal[data-rv-ready] [data-rv='write']:not([data-in]) {
+    clip-path: inset(-0.2em -0.2em 100% -0.2em);
+    transform: translateY(8px);
+  }
+  .sp-reveal[data-rv-ready] [data-rv='drop'] {
+    transition:
+      transform 0.42s cubic-bezier(0.3, 0, 0.2, 1),
+      opacity 0.3s ease;
+  }
+  .sp-reveal[data-rv-ready] [data-rv='drop']:not([data-in]) {
+    opacity: 0;
+    transform: translateY(-24px) rotate(5deg);
+  }
+  /* 1 -> 2: the paper of rule 2 slides up under the pinned "done" before the run lets go */
+  @media (min-width: 701px) and (min-height: 620px) {
+    .ag-r2 {
+      z-index: 1;
+      margin-top: -14svh;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    /* 3 -> 4: the note lags behind its plate as it leaves, so for a moment it lies across both grounds
+       and the sheet is the edge, not a line */
+    .ag-note-hold {
+      position: relative;
+      z-index: 2;
+      animation-name: ag-lag;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-duration: auto;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+    /* 5 -> 6: the ink comes in as the half it was in rule 5 and widens to the full screen */
+    .ag-r6::before {
+      animation-name: ag-widen;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-duration: auto;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+  /* the closing sentence slower than the rest, "I decide" after a short pause */
+  .sp-reveal[data-rv-ready] .ag-final .sp-word > span {
+    transition-delay: calc(var(--i) * 90ms);
+  }
+  .sp-reveal[data-rv-ready] .ag-final .ag-final__me .sp-word > span {
+    transition-delay: calc(var(--i) * 90ms + 300ms);
+  }
+  /* the stamps land once the tasks are on the board: one hit, no bounce */
+  .ag-board[data-live]:not([data-done]) .ag-tag {
+    opacity: 0;
+  }
+  .ag-board[data-done] .ag-tag {
+    animation: ag-stamp 0.16s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+  }
+  .ag-board[data-done] .ag-tag--k {
+    animation-name: ag-stamp-k;
+    animation-delay: 0.16s;
+  }
+  /* "I decide" gets its green line last, after its words are up */
+  .sp-reveal[data-rv-ready] .ag-final:not([data-in]) .ag-final__me {
+    background-size: 0% 0.09em;
+  }
+  .sp-reveal[data-rv-ready] .ag-final .ag-final__me {
+    transition: background-size 0.7s var(--sp-in) calc(var(--n) * 90ms + 1.1s);
+  }
+}
+@keyframes ag-type {
+  from {
+    width: 0;
+  }
+  to {
+    width: calc(var(--n) * 1ch);
+  }
+}
+@keyframes ag-lag {
+  to {
+    transform: translateY(14svh);
+  }
+}
+@keyframes ag-widen {
+  from {
+    clip-path: inset(0 0 0 50%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes ag-band-in {
+  from {
+    transform: translateX(101%);
+  }
+}
+@keyframes ag-band-off {
+  to {
+    transform: translateX(-101%);
+  }
+}
+@keyframes ag-band-ink {
+  to {
+    color: var(--sys-paper);
+  }
+}
+@keyframes ag-band-ink-em {
+  to {
+    color: rgba(251, 249, 244, 0.4);
+  }
+}
+@keyframes ag-strike {
+  from {
+    background-size: 0% 0.09em;
+  }
+}
+@keyframes ag-show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ag-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes ag-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.15) rotate(5deg);
+  }
+  70% {
+    opacity: 1;
+  }
+}
+@keyframes ag-stamp-k {
+  from {
+    opacity: 0;
+    transform: scale(1.15) rotate(-3deg);
+  }
+  70% {
+    opacity: 1;
+  }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 700px) {
+  .ag-say {
+    font-size: 27px;
+    line-height: 1.2;
+  }
+  .ag-tx {
+    font-size: 17px;
+  }
+  .ag .ag-open {
+    min-height: 100svh;
+    padding: 80px var(--ag-x) 28px;
+  }
+  .ag-open__top {
+    display: block;
+  }
+  .ag .ag-open__title {
+    font-size: 11.6vw;
+  }
+  .ag .ag-open__line {
+    margin-top: 22px;
+    padding: 0;
+  }
+  .ag-bands {
+    margin-top: 28px;
+    padding-top: 0;
+  }
+  .ag-band {
+    padding: 16px var(--ag-x);
+    font-size: 22px;
+  }
+  .ag-band em {
+    width: 110px;
+  }
+  .ag .ag-open__facts {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 20px;
+    margin-top: auto;
+    padding-top: 28px;
+  }
+  .ag-r1__body,
+  .ag-r2__body,
+  .ag-r3__grid,
+  .ag-r4__body,
+  .ag-r5__foot,
+  .ag-r6__top,
+  .ag-board {
+    display: block;
+  }
+  .ag-r1__body {
+    padding: 56px var(--ag-x) 48px;
+  }
+  .ag-r1__body > * + *,
+  .ag-r2__body > * + *,
+  .ag-r4__body > * + * {
+    margin-top: 22px;
+  }
+  .ag-rows {
+    font-size: 13.5px;
+  }
+  .ag-rows li {
+    padding: 15px var(--ag-x);
+  }
+  .ag-rows i {
+    font-size: 11px;
+  }
+  .ag-me {
+    display: block;
+    padding: 26px var(--ag-x);
+  }
+  .ag-me p {
+    font-size: 22px;
+  }
+  .ag-me i {
+    display: block;
+    margin-top: 14px;
+    font-size: 11.5px;
+  }
+  .ag-ok {
+    display: block;
+    padding-top: 40px;
+    padding-bottom: 56px;
+  }
+  .ag-ok p {
+    font-size: 15.5vw;
+  }
+  .ag-ok i {
+    display: block;
+    margin-top: 16px;
+    padding: 0;
+    font-size: 11.5px;
+    text-align: left;
+  }
+  .ag-r2 {
+    padding: 96px var(--ag-x) 90px;
+  }
+  .ag-path li {
+    display: block;
+  }
+  .ag-path__w {
+    font-size: 10.4vw;
+    line-height: 1.14;
+  }
+  .ag-path__n {
+    display: block;
+    max-width: none;
+    margin: 4px 0 18px;
+    font-size: 15px;
+    text-align: left;
+  }
+  .ag-r2__body {
+    margin-top: 56px;
+  }
+  .ag-r3 {
+    padding: 96px var(--ag-x) 100px;
+  }
+  .ag-r3__say {
+    font-size: 13.4vw;
+  }
+  .ag-r3__grid {
+    margin-top: 48px;
+  }
+  .ag-note {
+    margin: 44px 4px 0 10px;
+    padding: 28px 24px 34px;
+    transform: rotate(1.6deg);
+    font-size: 13px;
+  }
+  .ag-r4__say {
+    top: 84px;
+    font-size: 9.2vw;
+    line-height: 1.06;
+  }
+  .ag-r4__cap {
+    left: var(--ag-x);
+    top: calc(65% + var(--c) * 8%);
+    font-size: 12.5px;
+  }
+  .ag-slip {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .ag-r4__brief {
+    left: auto;
+    right: var(--ag-x);
+    bottom: 4svh;
+    width: 47%;
+    padding: 16px 16px 18px;
+  }
+  .ag-r4__stack {
+    padding: 8px 12px;
+  }
+  .ag-r4__body {
+    padding: 56px var(--ag-x) 96px;
+  }
+  .ag-r5 {
+    padding-top: 96px;
+  }
+  .ag-split {
+    display: block;
+    min-height: 0;
+    margin-top: 48px;
+  }
+  .ag-split > div {
+    padding: 32px var(--ag-x) 110px !important;
+  }
+  .ag-split__plane {
+    height: 340px;
+    box-sizing: border-box;
+  }
+  .ag-void {
+    top: 42%;
+  }
+  .ag-split__c {
+    left: var(--ag-x) !important;
+    right: var(--ag-x);
+    bottom: 28px;
+    font-size: 11.5px;
+  }
+  .ag-split__linear h4 {
+    margin-top: 32px;
+  }
+  .ag-r5__foot {
+    padding: 64px var(--ag-x) 96px;
+  }
+  .ag-three {
+    margin-bottom: 36px;
+    font-size: 11vw;
+  }
+  .ag-r6 {
+    padding-top: 96px;
+  }
+  .ag-board {
+    margin-top: 64px;
+  }
+  .ag-board h3 {
+    font-size: 34px;
+    margin-bottom: 22px;
+  }
+  .ag-board__ideas {
+    margin-top: 48px;
+  }
+  .ag-task {
+    padding: 22px 22px 24px;
+  }
+  .ag-tag {
+    right: -6px;
+    padding: 9px 11px;
+  }
+  .ag-final {
+    margin-top: 96px;
+    font-size: 9vw;
+    line-height: 1.1;
+  }
+  .ag-onward {
+    padding: 64px 0 96px;
+  }
+  .ag-peek {
+    padding: 24px;
+  }
+}

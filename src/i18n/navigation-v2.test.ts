@@ -8,6 +8,7 @@ describe('v2 navigation', () => {
     expect(v2Href('/', 'pl')).toBe('/v2/pl')
     expect(v2Href('/#contact', 'en')).toBe('/v2/en#contact')
     expect(v2Href('/about', 'pl')).toBe('/v2/pl/about')
+    expect(v2Href('/agents', 'en')).toBe('/v2/en/agents')
   })
 
   it('sends pages not yet redesigned to the old site', () => {

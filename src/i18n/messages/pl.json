@@ -796,5 +796,122 @@
       "fence": "zdjęcie: płot z paneli",
       "k1": "zdjęcie: Creality K1"
     }
+  },
+  "agentsPage": {
+    "meta_title": "Jak pracuję z agentami AI · Sebastian Kolbusz",
+    "meta_description": "Sześć reguł, według których pracuję z agentami AI: sprawdzanie przez narzędzia, plan przed kodem, decyzje w plikach, małe sesje, test odczytu i to, co zostaje przy mnie.",
+    "name": "Jak pracuję z agentami",
+    "label": "Jak pracuję z agentami · 6 reguł",
+    "title": "Skąd wiem, że agent skończył?",
+    "line": "Pracuję sam, a część pracy wykonują agenci AI. Nie wierzę im na słowo, tak jak nie wierzę na słowo nikomu: sprawdzam, zanim przyjmę.",
+    "facts": {
+      "code": "Kod",
+      "code_v": "Claude",
+      "code_n": "piszę z nim kod",
+      "research": "Research",
+      "research_v": "Gemini · ChatGPT",
+      "research_n": "poza kodem",
+      "cover": "Pokrycie testami",
+      "cover_v": "80% · 85%",
+      "cover_n": "gałęzie · funkcje i linie",
+      "first": "Najpierw",
+      "first_v": "Jakość i bezpieczeństwo",
+      "first_n": "bez luk, bez sekretów w repo"
+    },
+    "prompt": {
+      "agent": "agent ›",
+      "done": "gotowe",
+      "me": "ja ›",
+      "check": "sprawdzam"
+    },
+    "parts": {
+      "run": "Gotowe",
+      "path": "Kolejność",
+      "files": "Pliki",
+      "sessions": "Sesje",
+      "tools": "Narzędzia",
+      "mine": "Decyzje"
+    },
+    "r1": {
+      "say": "„Gotowe” znaczy sprawdzone, <g>i to nie przez agenta, który wykonał pracę.</g>",
+      "p1": "Agenci zgłaszali „gotowe”, gdy nie było gotowe. Modele są niekonsekwentne, a <b>sprawdzanie to krok, który pomijają najczęściej</b>.",
+      "p2": "Dlatego weryfikacji nie zostawiam modelowi. Przejmują ją narzędzia, które radziły sobie z nią, zanim LLM stały się popularne.",
+      "p3": "Zielone testy to warunek, a nie koniec. Agent zaproponował kiedyś wydanie całej przebudowy, bo testy przechodziły, a ja zaakceptowałem jedną scenę. <b>Akceptacja jednej sceny nie jest zgodą na wydanie.</b>",
+      "checks": "prettier · formatowanie|eslint · lintowanie|tsc · sprawdzanie typów|vitest · pokrycie 80% gałęzi, 85% funkcji i linii|playwright · testy w przeglądarce|axe · test dostępności|porównanie zrzutów ekranu",
+      "passed": "przeszło",
+      "me": "Wygląd i ruch oceniam sam, w przeglądarce i na własnym telefonie.",
+      "me_tag": "ja › obejrzane",
+      "ok": "Gotowe",
+      "ok_n": "przyjęte po siedmiu sprawdzeniach i jednym obejrzeniu"
+    },
+    "r2": {
+      "words": "pytania|specyfikacja|plan|wykonanie|weryfikacja",
+      "n0": "Seria pytań szuka dziury w pomyśle.",
+      "n3": "Prototypy powstają tylko w prawdziwym kodzie, nie na planszach obok repozytorium.",
+      "n4": "Recenzent, który nie zna rozmowy, znalazł <b>15</b> luk w pierwszej czystej wersji konceptu tej strony.",
+      "say": "Najpierw pytania i plan, potem kod.",
+      "skip": "Drobiazgi (tekst, kolor, odstęp) idą bez tej ścieżki.",
+      "p1": "Większa zmiana ma stałą kolejność. Tak samo pracuję w projektach dla klientów.",
+      "p2": "Zgadywanie kończy się kolejnymi rundami poprawek. <b>Jeden porządny research na starcie daje lepszy wynik.</b>"
+    },
+    "r3": {
+      "say1": "Decyzje żyją w plikach,",
+      "say2": "nie w rozmowie.",
+      "note": "Notatka po sesji",
+      "note_s": "commitowana razem ze zmianą",
+      "set": "Ustalono",
+      "set_v": "Zadania mieszkają na tablicy. Agent pyta ją tylko o otwarte zadania jednego projektu.",
+      "out": "Sprawdzono i odrzucono",
+      "out_v": "Jeden plik ze wszystkimi zadaniami. Rósł z każdym zamkniętym zadaniem i trzeba go było czytać w całości na początku każdej sesji.",
+      "watch": "Na co uważać",
+      "watch_v": "Kosztuje to, co się przeczyta, a nie sposób czytania.",
+      "p1": "Rozmowa z agentem znika razem z sesją. Ustalenia trafiają więc do plików w repozytorium i na tablicę zadań, a <b>nowa sesja startuje z nich, nie z historii czatu</b>.",
+      "p2": "Jeden plik jest indeksem: mówi, który dokument jest źródłem prawdy i w jakiej kolejności czytać resztę. Po sesji zostaje też krótka notatka, więc następna sesja nie odkrywa tego samego drugi raz."
+    },
+    "r4": {
+      "say": "Jedna sesja,|jeden temat,|jeden wykonawca.",
+      "caps": "jedna podstrona|jeden etap",
+      "main": "sesja, która trzyma kierunek",
+      "out": "zlecenie",
+      "file": "plik i kilka zdań",
+      "brief": "Zlecenie",
+      "brief_l": "co zrobić|czego nie dotykać|czego nie robić|po czym poznać koniec",
+      "p1": "Jedna sesja pilnuje kierunku, a konkretne rzeczy robią osobne, małe sesje. Ciężka praca wraca jako plik i kilka zdań podsumowania. Ten podział wziąłem z modelu Elephant-Goldfish (egm.dev).",
+      "p2": "Domyślnie pracuje jeden wykonawca. Przed pokazaniem wyniku jest najwyżej jedna pętla poprawek; potem wynik oglądam ja, zamiast pozwalać agentowi poprawiać go w kółko.",
+      "p3": "Długa sesja, która miesza tematy, gubi szczegóły: po streszczeniu rozmowy część ustaleń znika, a wynik trudniej sprawdzić. Rośnie też jej koszt, ale to skutek uboczny, nie powód tej reguły."
+    },
+    "r5": {
+      "say": "Narzędzie wchodzi do stosu <g>po teście odczytu i po pomiarze.</g>",
+      "plane": "Bez odczytu",
+      "plane_c": "Strategia projektu wpisana w strony narzędzia, które testowałem. Tyle zobaczył agent: to dokumenty CRDT, których nie da się odczytać kluczem API. Narzędzie odpadło.",
+      "linear_h": "Strategia projektu",
+      "linear_l": "Na tablicę pracy wchodzi tylko to, co jest zdecydowane i ma następny krok.|Pomysły mają osobne miejsce i własną ścieżkę: od surowej notatki, przez serię pytań, do „tak” albo „nie”.|Pomysł odrzucony zostaje w archiwum razem z powodem.",
+      "linear_c": "Dokument odpowiada na zwykłe zapytanie.",
+      "three": "Trzech kandydatów sprawdzonych na tym samym zadaniu; został trail.",
+      "p1": "Zanim narzędzie trafi do mojego stosu, sprawdzam, czy agent może z niego czytać przez API. Tej reguły nauczyłem się drogo: strategię projektu wpisałem w narzędzie, którego agent nie umiał odczytać.",
+      "p2": "Druga połowa reguły: wybór poprzedza pomiar. Narzędzie do przeszukiwania kodu wybrałem po teście <b>trzech kandydatów na tym samym zadaniu</b>. Agent może zmierzyć i przedstawić wynik. Decyzja, co zostaje, jest moja."
+    },
+    "r6": {
+      "p1": "Agent wykonuje i sprawdza. Nie decyduje, co jest zadaniem. Na tablicę pracy wchodzi tylko to, co jest <b>zdecydowane i ma następny krok</b>; pomysły mają osobne miejsce.",
+      "p2": "Agent może zamknąć zadanie, które już istnieje, gdy praca jest skończona i zweryfikowana. Nowych zadań nie zakłada: zgłasza je w rozmowie.",
+      "p3": "Przy mnie zostają też wybór narzędzi, moment wydania i każde zdanie, które mówi o mnie. Otwarte pytania o siebie u mnie nie działają.",
+      "work": "Praca",
+      "ideas": "Pomysły",
+      "t1": "Jedna podstrona",
+      "t1_n": "zamknięte przez agenta · w komentarzu, co konkretnie zrobił",
+      "t2": "Istnieje po to, żeby ktoś czegoś nie naprawił",
+      "t2_tag": "nie ruszać",
+      "t3": "Czeka na warunek",
+      "t3_tag": "zablokowane",
+      "t3_n": "warunek odblokowania w opisie",
+      "i1": "Surowa notatka",
+      "i1_n": "potem seria pytań, potem moje „tak” albo „nie”",
+      "i2": "Pomysł odrzucony",
+      "i2_n": "zostaje razem z powodem, bo powód jest wart tyle, co pomysł",
+      "final_a": "Agent wykonuje i sprawdza.",
+      "final_b": "Co jest zadaniem, jakie narzędzie zostaje i kiedy coś wychodzi na produkcję,",
+      "final_c": "decyduję ja.",
+      "onward": "Dokąd stąd: <b>Airchos</b>, ta sama zasada, czyli weryfikacja oddana narzędziom, jako osobny projekt."
+    }
   }
 }

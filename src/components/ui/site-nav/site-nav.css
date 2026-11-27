@@ -967,6 +967,10 @@ html.site-menu-open [data-adapt-theme='pointer'] {
 .site-bar__page {
   color: var(--sys-ink-2);
 }
+/* over a subpage's ink parts (How I work with agents) the page name turns light with the bar */
+.site-bar.dark .site-bar__page {
+  color: rgba(243, 239, 230, 0.72);
+}
 .ruler__group {
   position: absolute;
   left: 0;
