@@ -242,9 +242,12 @@
   white-space: nowrap;
   color: rgba(43, 38, 32, 0.72);
 }
-/* "done" fills with green only after every check and my look */
+/* "done" fills with green as the checks pass, but the last fifth only after my look: the bottom half
+   of the pinned screen moves with the list instead of waiting grey */
 .ag-ok {
-  --f: clamp(0, (var(--p, 1) - 0.76) / 0.18, 1);
+  --f: calc(
+    clamp(0, (var(--p, 1) - 0.03) / 0.56, 1) * 0.8 + clamp(0, (var(--p, 1) - 0.66) / 0.12, 1) * 0.2
+  );
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
@@ -275,7 +278,7 @@
   font-style: normal;
   text-align: right;
   color: var(--sp-fg-2);
-  opacity: var(--f);
+  opacity: clamp(0, (var(--p, 1) - 0.74) / 0.08, 1);
 }
 
 /* ---------- 2: the path ---------- */
@@ -290,15 +293,17 @@
 .ag-path li {
   /* --d: how far past this word the reading line is, in words; the word under it is the dark one */
   --d: calc(var(--p, 1) * 5 - var(--k) - 0.5);
-  --w: clamp(0, 1 - max(var(--d), -1 * var(--d)) * 1.3, 1);
+  /* the word stays fully dark for a stretch around the reading line, then fades */
+  --w: clamp(0, 1 - max(max(var(--d), -1 * var(--d)) - 0.3, 0) * 1.6, 1);
   --seen: clamp(0, var(--d) * 8, 1);
+  /* each note hangs right after its word, so it reads as that step's note, not a stray caption */
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 40px;
+  align-items: center;
+  gap: 0 calc(var(--u) * 3);
+  padding-block: calc(var(--u) * 1.1);
 }
 .ag-path li[data-last] {
-  --w: clamp(0, 1 + min(var(--d), 0) * 1.3, 1);
+  --w: clamp(0, 1 + min(var(--d) + 0.3, 0) * 1.6, 1);
 }
 .ag-path__w {
   position: relative;
@@ -326,15 +331,20 @@
   transform: scaleX(clamp(0, (var(--p, 1) - 0.84) * 8, 1));
 }
 .ag-path__n {
-  flex: 0 1 16em;
-  max-width: 16em;
+  flex: 0 1 15em;
+  max-width: 15em;
   font:
-    500 clamp(14px, calc(var(--u) * 1.4), 22px) / 1.4 var(--font-sans),
+    500 clamp(16px, calc(var(--u) * 1.75), 26px) / 1.35 var(--font-sans),
     system-ui,
     sans-serif;
-  text-align: right;
-  color: var(--sp-fg-2);
+  /* the note darkens with its word and settles back to grey once the reading line has passed it */
+  color: color-mix(
+    in srgb,
+    var(--sys-ink) calc(var(--w) * 100%),
+    rgb(43 38 32 / calc(0.3 + var(--seen) * 0.25))
+  );
   opacity: clamp(0, (var(--d) + 0.55) * 3, 1);
+  transform: translateX(calc((1 - clamp(0, (var(--d) + 0.55) * 3, 1)) * -12px));
 }
 .ag-path__n b {
   font-weight: 700;
@@ -344,7 +354,7 @@
   grid-template-columns: 6fr 3fr 3fr;
   gap: 0 5vw;
   align-items: start;
-  margin-top: calc(var(--u) * 9);
+  margin-top: calc(var(--u) * 6);
 }
 .ag-skip {
   margin: 24px 0 0;
@@ -596,16 +606,33 @@
     sans-serif;
   letter-spacing: -0.03em;
 }
+/* the same document, opened by the agent first: its title is there, its body comes back empty */
+.ag-split__plane h4 {
+  margin: calc(var(--u) * 5) 0 0;
+  font:
+    700 clamp(19px, calc(var(--u) * 2.1), 30px) / 1.2 var(--font-sans),
+    system-ui,
+    sans-serif;
+}
 .ag-void {
-  position: absolute;
-  left: var(--ag-x);
-  top: 46%;
-  margin: 0;
-  font: 400 clamp(24px, calc(var(--u) * 3.1), 46px) / 1 var(--sys-mono);
+  margin-top: calc(var(--u) * 3);
+  font: 400 clamp(17px, calc(var(--u) * 1.85), 27px) / 1.45 var(--sys-mono);
+}
+.ag-void p {
+  margin: calc(var(--u) * 1.2) 0 0;
 }
 .ag-void em {
   font-style: normal;
   color: rgba(43, 38, 32, 0.35);
+}
+.ag-void__got {
+  color: var(--sys-ink);
+}
+/* the agent asks before the Linear half arrives: the empty answer is read first, then the full one */
+.ag-try {
+  --w: clamp(0, (var(--p, 1) - 0.04 - var(--k) * 0.05) / 0.05, 1);
+  opacity: var(--w);
+  transform: translateY(calc((1 - var(--w)) * 16px));
 }
 .ag-void i {
   display: inline-block;
@@ -904,7 +931,7 @@
   /* pinned: the run holds the screen while the checks pass */
   @media (min-width: 701px) and (min-height: 620px) {
     .ag-r1__track {
-      height: 300svh;
+      height: 230svh;
     }
     .ag-r1__pin {
       position: sticky;
@@ -1175,6 +1202,7 @@
   }
   .ag-path li {
     display: block;
+    padding-block: 7px;
   }
   .ag-path__w {
     font-size: 10.4vw;
@@ -1185,7 +1213,6 @@
     max-width: none;
     margin: 4px 0 18px;
     font-size: 15px;
-    text-align: left;
   }
   .ag-r2__body {
     margin-top: 56px;
@@ -1212,7 +1239,7 @@
   }
   .ag-r4__cap {
     left: var(--ag-x);
-    top: calc(65% + var(--c) * 8%);
+    top: calc(70% + var(--c) * 8%);
     font-size: 12.5px;
   }
   .ag-slip {
@@ -1243,12 +1270,15 @@
   .ag-split > div {
     padding: 32px var(--ag-x) 110px !important;
   }
-  .ag-split__plane {
-    height: 340px;
-    box-sizing: border-box;
+  .ag-split > .ag-split__plane {
+    padding-bottom: 150px !important;
+  }
+  .ag-split__plane h4 {
+    margin-top: 32px;
   }
   .ag-void {
-    top: 42%;
+    margin-top: 20px;
+    font-size: 16px;
   }
   .ag-split__c {
     left: var(--ag-x) !important;

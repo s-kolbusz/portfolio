@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import { Contact } from '@/components/sections/contact'
 
-import { Door, type DoorTarget } from './door'
+import { Door, DoorArrival, type DoorTarget } from './door'
 import { Reveal } from './reveal'
 import { Words } from './words'
 
@@ -101,6 +101,7 @@ export function SubpageEnd({ next, peek }: { next: DoorTarget | null; peek?: Rea
   return (
     <div className="sp-end" data-sp-stop>
       <Contact />
+      <DoorArrival />
       {next && <Door next={next} peek={peek} />}
     </div>
   )

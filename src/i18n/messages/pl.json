@@ -883,6 +883,8 @@
     "r5": {
       "say": "Narzędzie wchodzi do stosu <g>po teście odczytu i po pomiarze.</g>",
       "plane": "Bez odczytu",
+      "plane_ask": "czytam dokument",
+      "plane_got": "treść: 0 znaków",
       "plane_c": "Strategia projektu wpisana w strony narzędzia, które testowałem. Tyle zobaczył agent: to dokumenty CRDT, których nie da się odczytać kluczem API. Narzędzie odpadło.",
       "linear_h": "Strategia projektu",
       "linear_l": "Na tablicę pracy wchodzi tylko to, co jest zdecydowane i ma następny krok.|Pomysły mają osobne miejsce i własną ścieżkę: od surowej notatki, przez serię pytań, do „tak” albo „nie”.|Pomysł odrzucony zostaje w archiwum razem z powodem.",
@@ -892,7 +894,7 @@
       "p2": "Druga połowa reguły: wybór poprzedza pomiar. Narzędzie do przeszukiwania kodu wybrałem po teście <b>trzech kandydatów na tym samym zadaniu</b>. Agent może zmierzyć i przedstawić wynik. Decyzja, co zostaje, jest moja."
     },
     "r6": {
-      "p1": "Agent wykonuje i sprawdza. Nie decyduje, co jest zadaniem. Na tablicę pracy wchodzi tylko to, co jest <b>zdecydowane i ma następny krok</b>; pomysły mają osobne miejsce.",
+      "p1": "Na tablicę pracy wchodzi tylko to, co jest <b>zdecydowane i ma następny krok</b>; pomysły mają osobne miejsce.",
       "p2": "Agent może zamknąć zadanie, które już istnieje, gdy praca jest skończona i zweryfikowana. Nowych zadań nie zakłada: zgłasza je w rozmowie.",
       "p3": "Przy mnie zostają też wybór narzędzi, moment wydania i każde zdanie, które mówi o mnie. Otwarte pytania o siebie u mnie nie działają.",
       "work": "Praca",

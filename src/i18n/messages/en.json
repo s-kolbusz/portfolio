@@ -887,6 +887,8 @@
     "r5": {
       "say": "A tool enters the stack <g>after a read test and a measurement.</g>",
       "plane": "No read access",
+      "plane_ask": "reading the document",
+      "plane_got": "content: 0 characters",
       "plane_c": "The project strategy, written into the pages of a tool I was testing. This is all the agent saw: they are CRDT documents that can't be read with an API key. The tool was dropped.",
       "linear_h": "Project strategy",
       "linear_l": "Only what has been decided and has a next step goes on the work board.|Ideas have a separate place and their own path: from a raw note, through a round of questions, to a yes or a no.|A rejected idea stays in the archive together with the reason.",
@@ -896,7 +898,7 @@
       "p2": "The second half of the rule: measurement comes before choosing. I picked my code search tool after testing <b>three candidates on the same task</b>. An agent can measure and present the result. The decision about what stays is mine."
     },
     "r6": {
-      "p1": "The agent executes and checks. It doesn't decide what counts as a task. Only what has been <b>decided and has a next step</b> goes on the work board; ideas have a separate place.",
+      "p1": "Only what has been <b>decided and has a next step</b> goes on the work board; ideas have a separate place.",
       "p2": "An agent can close a task that already exists once the work is finished and verified. It doesn't create new tasks: it raises them in the conversation.",
       "p3": "Also staying with me: the choice of tools, the moment of release, and every sentence that says something about me. I'm no good at open-ended questions about myself.",
       "work": "Work",

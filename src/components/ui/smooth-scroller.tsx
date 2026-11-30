@@ -28,7 +28,13 @@ export function SmoothScroller() {
     if (prefersReducedMotion) return
 
     const lenis = new Lenis({
-      duration: 1.2,
+      // Damped, not a fixed-length curve: with duration + easing every wheel
+      // event restarted a 1.2 s expo curve at full speed, so a continuous
+      // wheel or trackpad scroll changed speed in steps (owner, 2026-11-29:
+      // "smooth scroll should be more smooth"). The damp carries the speed
+      // over from one event to the next.
+      lerp: 0.075,
+      // still the curve for programmatic scrolls that name a duration (menu, door)
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: 'vertical',
       gestureOrientation: 'vertical',

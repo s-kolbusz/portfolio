@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import { getTranslations } from 'next-intl/server'
 
+import { ScrollBrake } from '@/components/subpage/scroll-brake'
 import { SubpageEnd, SubpageFrame } from '@/components/subpage/subpage-frame'
 import { Words } from '@/components/subpage/words'
 import { nextSubpage } from '@/data/subpages'
@@ -44,6 +45,8 @@ function AgentsOpen({
   const m = prompt.check.length
   return (
     <section className="sp-open ag-open" data-sp-stop>
+      {/* the prompt plays for about 2.9 s (agents.css): the wheel is heavy until "ja › sprawdzam" is typed */}
+      <ScrollBrake until=".ag-band--me .ag-type" ms={2900} />
       <div className="ag-open__top">
         <p className="sp-label sp-in" style={{ '--i': 0 } as CSSProperties}>
           {label}
@@ -282,9 +285,20 @@ export async function AgentsPage({ locale }: { locale: string }) {
         <div className="ag-split">
           <div className="ag-split__plane">
             <h3>{t('r5.plane')}</h3>
-            <p className="ag-void" aria-hidden="true">
-              <em>agent ›</em> <i />
-            </p>
+            <h4 className="ag-try" style={k(0)}>
+              {t('r5.linear_h')}
+            </h4>
+            <div className="ag-void" aria-hidden="true">
+              <p className="ag-try" style={k(1)}>
+                <em>agent ›</em> {t('r5.plane_ask')}
+              </p>
+              <p className="ag-try ag-void__got" style={k(2)}>
+                <em>←</em> {t('r5.plane_got')}
+              </p>
+              <p className="ag-try" style={k(3)}>
+                <em>agent ›</em> <i />
+              </p>
+            </div>
             <p className="ag-split__c">{t('r5.plane_c')}</p>
           </div>
           <div className="ag-split__linear">

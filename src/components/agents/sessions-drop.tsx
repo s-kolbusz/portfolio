@@ -82,7 +82,7 @@ export function SessionsDrop({
       const margin = W * 0.0667
       const colW = Math.min(W - 2 * margin, Math.max(1440, H * 1.5))
       const colX = (W - colW) / 2
-      home = phone ? { x: W * 0.6, y: H * 0.42 } : { x: colX + colW * 0.66, y: H * 0.55 }
+      home = phone ? { x: W * 0.6, y: H * 0.5 } : { x: colX + colW * 0.66, y: H * 0.55 }
       radii = [R * 0.3, R * 0.25]
       const sr = stage.getBoundingClientRect()
       // each small drop works just past the end of its caption

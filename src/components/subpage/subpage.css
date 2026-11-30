@@ -275,6 +275,28 @@
   background: var(--sys-liquid);
 }
 
+/* going through the door: the next page's ground opens out of its glimpse to fill the screen */
+.sp-door__veil {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  transition: clip-path 0.62s cubic-bezier(0.7, 0, 0.15, 1);
+}
+
+/* coming through a door the title is already set (it flew in from the card): its words do not rise.
+   The page-wide flag covers the swap; the title's own data-arrived keeps it for as long as it stands,
+   so the rise never restarts (door.tsx, DoorArrival) */
+html[data-door-in] .sp-open h1 .sp-word > span,
+.sp-open h1[data-arrived] .sp-word > span {
+  animation: none;
+}
+/* the card's question rides in the veil, where it stood on the card */
+.sp-door__words {
+  position: absolute;
+  margin: 0;
+}
+
 /* ---------- phones ---------- */
 @media (max-width: 700px) {
   .sp-open {

@@ -1,8 +1,16 @@
 'use client'
 
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import { useTranslations } from 'next-intl'
+import { usePathname } from 'next/navigation'
 
 import { Link, useRouter } from '@/i18n/navigation-v2'
 import { useScrollStore } from '@/lib/stores'
@@ -15,6 +23,50 @@ export interface DoorTarget {
   line: string
   /** a page not built yet shows its door, but the door does not open */
   built: boolean
+}
+
+/**
+ * A trackpad keeps sending wheel events for a second after the reader lets go, so the pull that opened
+ * the door would scroll the next page down as it arrives (owner's recording, 2026-11-29: the page
+ * jumped up and down). Wheel input is swallowed from going through until the next page has settled.
+ */
+let swallowUntil = 0
+const swallow = (event: WheelEvent) => {
+  if (performance.now() < swallowUntil) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+}
+const holdWheel = (ms: number) => {
+  swallowUntil = performance.now() + ms
+  window.removeEventListener('wheel', swallow, { capture: true })
+  window.addEventListener('wheel', swallow, { capture: true, passive: false })
+}
+
+/**
+ * One way through at a time, and never a second one by itself (owner, 2026-11-29: Back sometimes
+ * added an entry, sometimes acted like a replace).
+ * Back restores the scroll on the stretched band, and anything that read that as a pull sent the
+ * reader on again. Two earlier guards still let it through: "any input counts as a pull" (a trackpad
+ * back swipe is a wheel, a mouse back button a pointerdown), and "armed once the band was seen at
+ * rest 1.2 s after Back" (in dev the page can render at the top first, past 1.2 s, and the restored
+ * scroll lands on the band after that: a race with render time, hence "sometimes").
+ * Now the band is armed only by the reader's own downward scroll that starts while the band is not yet
+ * past the threshold, in the current history epoch, on a door that is on screen. A restored scroll is
+ * not an input, so it can never arm the door; it just springs back. Every Back/Forward moves the epoch
+ * on and drops a push still pending.
+ */
+let historyEpoch = 0
+let pendingPush = 0
+if (typeof window !== 'undefined') {
+  const moved = () => {
+    historyEpoch += 1
+    window.clearTimeout(pendingPush)
+    pendingPush = 0
+    document.querySelectorAll('.sp-door__veil').forEach((veil) => veil.remove())
+  }
+  window.addEventListener('popstate', moved)
+  window.addEventListener('pageshow', (event) => event.persisted && moved())
 }
 
 /** how far past the end the band stretches before it gives way, in screen heights */
@@ -34,11 +86,14 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
   const lenis = useScrollStore((state) => state.lenis)
   const runRef = useRef<HTMLElement>(null)
   const [pull, setPull] = useState(0)
-  const left = useRef(false)
+  /** the history epoch in which this door was gone through; Back starts a new one */
+  const left = useRef(-1)
 
   useEffect(() => {
     const run = runRef.current
     if (!run) return
+    // the same Door instance is reused on the next page: it starts closed there
+    left.current = -1
     // with reduced motion the door is a plain section (subpage.css): no stretch, no spring
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
@@ -55,22 +110,94 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
       if (lenis) lenis.scrollTo(y, { duration, force: true })
       else window.scrollTo({ top: y, behavior: 'smooth' })
     }
+    // going through (owner, 2026-11-29): the glimpse of the next page grows into it. A veil in the
+    // card's ground opens from the card to the full screen, carrying the card's question where it
+    // stood; the next page then takes that question over as its title (see the arrival below), so
+    // the words never vanish and rise again. No view transition: it froze the page and hid the
+    // scrollbar while the next route rendered, and left the history unreliable.
+    let veil: HTMLDivElement | null = null
+    const goThrough = () => {
+      holdWheel(3000)
+      const peek = run.querySelector<HTMLElement>('.sp-door__peek')
+      const card = peek?.firstElementChild as HTMLElement | null | undefined
+      const question = peek?.querySelector<HTMLElement>('[class*="peek__q"]')
+      const r = peek?.getBoundingClientRect()
+      // no lenis.stop(): it sets overflow hidden, so the scrollbar vanished and the page jumped
+      veil = document.createElement('div')
+      veil.className = 'sp-door__veil'
+      veil.setAttribute('aria-hidden', 'true')
+      veil.style.background = card
+        ? getComputedStyle(card).backgroundColor
+        : getComputedStyle(document.body).backgroundColor
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      veil.style.clipPath = r
+        ? `inset(${r.top}px ${vw - r.right}px ${vh - r.bottom}px ${r.left}px)`
+        : 'inset(100% 0 0 0)'
+      if (question) {
+        const q = question.getBoundingClientRect()
+        const words = question.cloneNode(true) as HTMLElement
+        const cs = getComputedStyle(question)
+        words.className = 'sp-door__words'
+        Object.assign(words.style, {
+          left: `${q.left}px`,
+          top: `${q.top}px`,
+          width: `${q.width}px`,
+          font: cs.font,
+          letterSpacing: cs.letterSpacing,
+          color: cs.color,
+        })
+        veil.appendChild(words)
+        sessionStorage.setItem(
+          'door-title',
+          JSON.stringify({
+            // next.href is the unprefixed path ('/agents'); the address gains /v2/<locale> in front
+            path: next.href,
+            at: Date.now(),
+            left: q.left,
+            top: q.top,
+            size: parseFloat(cs.fontSize),
+          })
+        )
+        // the next page's opening words must not rise again: the title arrives already set
+        document.documentElement.dataset.doorIn = String(Date.now())
+      }
+      document.body.appendChild(veil)
+      // if the next page never comes, the veil does not stay over this one
+      const lost = veil
+      window.setTimeout(() => lost.remove(), 6000)
+      // settle its starting place (a forced style read), then open: no animation frames needed
+      void veil.getBoundingClientRect()
+      veil.style.clipPath = 'inset(0px 0px 0px 0px)'
+      window.clearTimeout(pendingPush)
+      pendingPush = window.setTimeout(() => {
+        pendingPush = 0
+        router.push(next.href)
+      }, 560)
+    }
+    // armed: the reader scrolled down themselves while the band was short of the threshold (above)
+    let armedIn = -1
+    const armed = () => armedIn === historyEpoch
+    // a door Next keeps mounted on a hidden page has no box: it measures nothing and arms nothing
+    const shown = () => run.getClientRects().length > 0
     const settle = () => {
+      if (!shown()) return
       const { start, length } = bounds()
       const p = (window.scrollY - start) / length
-      if (p <= 0.01 || left.current) return
-      if (next.built && p >= GIVE) {
-        left.current = true
-        to(start + length, 0.4)
-        window.setTimeout(() => router.push(next.href), 380)
+      if (p <= 0.01 || left.current === historyEpoch) return
+      if (next.built && p >= GIVE && armed() && !pendingPush) {
+        left.current = historyEpoch
+        goThrough()
         return
       }
-      if (p < 1.01) to(start, 0.9) // the band springs back to the door at rest
+      if (p < 1.01 || !armed()) to(start, 0.9) // the band springs back to the door at rest
     }
     const measure = () => {
       raf = 0
+      if (!shown()) return
       const { start, length } = bounds()
-      const p = Math.min(Math.max((window.scrollY - start) / length, 0), 1)
+      const raw = (window.scrollY - start) / length
+      const p = Math.min(Math.max(raw, 0), 1)
       setPull((prev) => (Math.abs(prev - p) < 0.004 ? prev : p))
       window.clearTimeout(idle)
       idle = window.setTimeout(settle, 220)
@@ -78,13 +205,48 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(measure)
     }
+    // the reader's own downward scroll, begun before the band is past the threshold, arms the door
+    const arm = () => {
+      if (!shown()) return
+      const { start, length } = bounds()
+      if ((window.scrollY - start) / length < GIVE) armedIn = historyEpoch
+    }
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY > 0 && Math.abs(event.deltaY) > Math.abs(event.deltaX)) arm()
+    }
+    let touchY = 0
+    const onTouchStart = (event: TouchEvent) => {
+      touchY = event.touches[0]?.clientY ?? 0
+    }
+    const onTouchMove = (event: TouchEvent) => {
+      const y = event.touches[0]?.clientY ?? touchY
+      if (touchY - y > 4) arm()
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (['ArrowDown', 'PageDown', 'End', ' '].includes(event.key)) arm()
+    }
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
+    window.addEventListener('wheel', onWheel, { passive: true })
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: true })
+    window.addEventListener('keydown', onKey)
     measure()
+    if (next.built) router.prefetch(next.href)
     return () => {
+      if (veil) {
+        // the next page is coming: the smooth scroll starts again from its top. The veil stays until
+        // the next page has its first screen in place (DoorArrival takes it away), or a white frame
+        // shows between the two pages
+        lenis?.scrollTo(0, { immediate: true, force: true })
+      }
       cancelAnimationFrame(raf)
       window.clearTimeout(idle)
       window.removeEventListener('scroll', schedule)
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('keydown', onKey)
       window.removeEventListener('resize', schedule)
     }
   }, [lenis, next.built, next.href, router])
@@ -122,4 +284,55 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
       </div>
     </section>
   )
+}
+
+/**
+ * The other half of going through a door: the page that was walked into takes the card's question
+ * over as its own title. It starts where the question stood, at the card's size, and settles into
+ * place, so the words travel instead of vanishing and rising again (owner, 2026-11-29).
+ */
+export function DoorArrival() {
+  // the same instance stays mounted from page to page (the frame is shared), so it runs per path
+  const path = usePathname()
+  useLayoutEffect(() => {
+    // the veil from the page left behind comes off now that this page is in place
+    document.querySelectorAll('.sp-door__veil').forEach((veil) => veil.remove())
+    const raw = sessionStorage.getItem('door-title')
+    if (!raw) {
+      delete document.documentElement.dataset.doorIn
+      return
+    }
+    sessionStorage.removeItem('door-title')
+    let from: { path: string; at: number; left: number; top: number; size: number }
+    try {
+      from = JSON.parse(raw)
+    } catch {
+      delete document.documentElement.dataset.doorIn
+      return
+    }
+    if (!location.pathname.endsWith(from.path) || Date.now() - from.at > 5000) {
+      delete document.documentElement.dataset.doorIn
+      return
+    }
+    const title = document.querySelector<HTMLElement>('.sp-open h1')
+    // the title's words are already set: mark it before anything reads its style, so their rise never
+    // starts; the page-wide flag that covered the swap can go, as the mark lasts as long as this title
+    // (dropping only the flag restarted the rise on the next scroll: owner, 2026-11-29)
+    title?.setAttribute('data-arrived', '')
+    delete document.documentElement.dataset.doorIn
+    if (!title || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    window.scrollTo(0, 0)
+    holdWheel(900)
+    const r = title.getBoundingClientRect()
+    const scale = from.size / parseFloat(getComputedStyle(title).fontSize)
+    title.style.transformOrigin = '0 0'
+    title.animate(
+      [
+        { transform: `translate(${from.left - r.left}px, ${from.top - r.top}px) scale(${scale})` },
+        { transform: 'none' },
+      ],
+      { duration: 750, easing: 'cubic-bezier(0.6, 0, 0.15, 1)' }
+    )
+  }, [path])
+  return null
 }
