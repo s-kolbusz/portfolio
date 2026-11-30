@@ -98,7 +98,7 @@ export function PrintSentence() {
   const cm = (max: number): Range => ({ min: 1, max: max / 10, step: 1 })
 
   return (
-    <div className="ab-calc" data-rv="print">
+    <div className="ab-calc">
       <p className="ab-quote">
         {t.rich('quote', {
           hours,

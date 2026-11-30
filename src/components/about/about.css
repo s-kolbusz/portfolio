@@ -35,7 +35,9 @@
   padding: calc(var(--sys-s8) + var(--sys-s2)) 0 var(--sys-s6);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  /* the spare height shared around the paragraph and the line, not all of it pushed between them:
+     the paragraph comes off the bar and the line off the bottom edge (owner, 2026-11-30) */
+  justify-content: space-around;
   gap: var(--sys-s6);
 }
 .ab-para {
@@ -191,25 +193,59 @@
   white-space: nowrap;
 }
 
-/* entry: the title rises word by word, the facts follow, then each pill opens in its place */
+/* the facts end in ink like the title: grey was only where they start (owner, 2026-11-29) */
+.ab-ph {
+  color: var(--sp-fg);
+}
+/* ---------- one motion per text (owner, 2026-11-30) ----------
+   Each word sits in its own mask (rise.tsx) and rises out of its own line. One text always moves as
+   one: the first screen's title and facts are one sentence and come in as one wave, word after word;
+   below it everything follows the scroll, both ways, and every kind of text keeps its own pace:
+   a heading line after line, a paragraph line after line but calmer, a decision as one piece once its
+   part has told its story. The things (photos, the screen, the readout, the print) keep their own
+   motion; the text never fades, slides or uncovers under a gradient. */
+.ab-w {
+  display: inline-block;
+  overflow: clip;
+  vertical-align: top;
+  padding: 0.1em 0.05em 0.14em;
+  margin: -0.1em -0.05em -0.14em;
+}
+.ab-w > span {
+  display: inline-block;
+}
+/* a capsule's mask leaves room for its tilt and its shadow */
+.ab-w--pill {
+  padding: 0.14em 0.12em 0.2em;
+  margin: -0.14em -0.12em -0.2em;
+  vertical-align: baseline;
+}
+.ab-w--pill > span {
+  vertical-align: baseline;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .ab-para__t .sp-word > span {
-    animation: sp-rise 0.9s var(--sp-in) both;
-    animation-delay: calc(0.1s + var(--i) * 70ms);
+  .ab-para .ab-w > span {
+    animation: ab-rise 0.9s var(--sp-in) both;
+    animation-delay: calc(0.1s + var(--i) * 45ms);
   }
-  .ab-para__f {
-    animation: sp-up 1s var(--sp-in) 0.45s both;
-  }
+  /* a pill opens when the wave reaches it */
   .ab-pp,
   .ab-pha,
   .ab-prd,
   .ab-pn {
     animation: ab-pill 0.8s var(--sp-in) both;
-    animation-delay: calc(0.9s + var(--n) * 110ms);
+    animation-delay: calc(0.2s + var(--i) * 45ms);
     transform-origin: 0 50%;
   }
   .ab-open__foot {
-    animation: sp-up 0.9s var(--sp-in) 1.1s both;
+    animation: sp-up 0.9s var(--sp-in) both;
+    animation-delay: calc(0.1s + var(--i) * 45ms);
+  }
+}
+/* the word starts wholly under its mask, past the room the mask leaves for accents and descenders */
+@keyframes ab-rise {
+  from {
+    transform: translateY(135%);
   }
 }
 @keyframes ab-pill {
@@ -273,6 +309,32 @@
 .ab-pill[data-tilt='r'] {
   rotate: 1.6deg;
 }
+/* cars: the readout in miniature (as on the first screen); the readout window grows out of it */
+.ab-pill--read {
+  background: #1f1c18;
+}
+.ab-pill--read > span {
+  position: absolute;
+  left: 0.45em;
+  top: 0.14em;
+  display: flex;
+  flex-direction: column;
+  font: 400 clamp(5px, calc(var(--u) * 0.62), 13px) / 1.5 var(--sp-mono);
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: rgba(251, 249, 244, 0.75);
+}
+.ab-pill--read [data-row='0'] {
+  color: #5fd3a0;
+}
+.ab-pill--read [data-row='1'] {
+  color: #fbf9f4;
+  font-weight: 700;
+}
+/* the window grows out of it over the text (part-story.tsx) */
+.ab-path[data-ab-story] .ab-read__win {
+  z-index: 6;
+}
 
 /* how the path stands today: a plain closing paragraph, not a punchline */
 .ab-dec {
@@ -315,15 +377,81 @@
 }
 .ab-merge {
   position: relative;
-  aspect-ratio: 7 / 5.4;
+  aspect-ratio: 7 / 5.6;
 }
+/* the fence head on, a wide strip under the screen; the same fence from the drone at its corner */
 .ab-fence {
   position: absolute;
   left: 0;
-  top: 18%;
-  width: 42%;
-  aspect-ratio: 4 / 5;
-  rotate: -2deg;
+  top: 50%;
+  width: 92%;
+  height: auto;
+  rotate: -1deg;
+  box-shadow: 0 calc(var(--u) * 1.2) calc(var(--u) * 3) rgba(43, 38, 32, 0.16);
+}
+.ab-fence--top {
+  left: auto;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  width: 36%;
+  rotate: 2.5deg;
+}
+/* the whole house is the phones' version of the strip */
+.ab-fence--whole {
+  display: none;
+}
+/* direction A (owner, 2026-11-29, board A frames 2 to 4): the strip flies out of the heading's pill,
+   opens across the screen and lands here (pill-opens.tsx, on the page's scroll timeline). While it
+   flies, its tilt is part of its flight and the sentence keeps an empty capsule. */
+.ab-path[data-ab-armed] .ab-fence--front {
+  rotate: none;
+  pointer-events: none;
+}
+.ab-path[data-ab-armed] .ab-fence--front:not(.ab-fence--rest) {
+  z-index: 6;
+}
+/* the capsule under the photo; its photo goes when the flight starts (pill-opens.tsx) */
+.ab-path[data-ab-armed] [data-ab-from] {
+  background-color: #ece6da;
+  box-shadow: inset 0 0 0 1.5px rgba(43, 38, 32, 0.12);
+}
+/* a part held still on wider screens while it tells itself (stop.tsx sets the stage's top and the
+   wrapper's height, which is the stop's length) */
+.ab-path[data-ab-stop] .ab-stage {
+  position: sticky;
+}
+/* the Home story, one thing at a time (home-story.tsx): the screen stands switched off in its place
+   and the dashboard flies into it out of the heading's second capsule; the screen is above the fence
+   at home and under the fence while that flies across; the story, the names'
+   wiring, the apps and the decision follow the page's scroll instead of their own views */
+.ab-path[data-ab-story] .ab-screen {
+  z-index: 5;
+  pointer-events: none;
+}
+/* the screen switched off: dark glass in its frame till the dashboard flies into it */
+.ab-path[data-ab-story] .ab-screen::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u) * 0.7);
+  border-radius: calc(var(--u) * 0.4);
+  background: linear-gradient(155deg, #3a3531 0%, #1f1c19 45%, #171513 100%);
+}
+.ab-path[data-ab-story] .ab-screen__shot {
+  position: relative;
+}
+.ab-path[data-ab-story] [data-ab-to-screen] {
+  background-color: #ece6da;
+  box-shadow: inset 0 0 0 1.5px rgba(43, 38, 32, 0.12);
+}
+.ab-path[data-ab-story] .ab-apps li,
+.ab-path[data-ab-story] .ab-w > span,
+.ab-path[data-ab-story] .ab-read__rows,
+.ab-path[data-ab-story] .ab-job__n,
+.ab-path[data-ab-story] .ab-calc > *,
+.ab-path[data-ab-story] .ab-dec__in,
+.ab-path[data-ab-story] .ab-home__text b {
+  animation-name: none !important;
 }
 .ab-screen {
   position: absolute;
@@ -337,8 +465,11 @@
   box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(43, 38, 32, 0.18);
 }
 .ab-screen__shot {
+  display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
   border-radius: calc(var(--u) * 0.4);
 }
 /* the vendors' apps, each its own tile; in the final state they are gone into the one dashboard */
@@ -408,17 +539,69 @@
   color: #fff;
 }
 /* ---------- printer: the photo printed in ---------- */
-.ab-prn {
+/* the grid is the stage's, which is held still on wider screens (stop.tsx) */
+.ab-prn .ab-stage {
   display: grid;
   grid-template-columns: 5fr 7fr;
   column-gap: calc(var(--u) * 6);
 }
 .ab-prn__layers {
+  position: relative;
   grid-column: 1;
   grid-row: 1 / 4;
+  align-self: start;
+  /* room for the close-up hanging off the main photo's corner */
+  margin-bottom: calc(var(--u) * 8);
 }
-.ab-prn__photo {
-  aspect-ratio: 4 / 4.6;
+/* the whole printer from the front: the heading's pill is a slice of it (print-opens.tsx) */
+.ab-prn__main {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 calc(var(--u) * 1.2) calc(var(--u) * 3) rgba(43, 38, 32, 0.16);
+}
+/* the print head close up, smaller, at the main photo's lower corner */
+.ab-prn__close {
+  position: absolute;
+  right: -6%;
+  bottom: calc(var(--u) * -8);
+  width: 44%;
+  height: auto;
+  rotate: 2.5deg;
+  z-index: 7;
+  box-shadow: 0 calc(var(--u) * 1.2) calc(var(--u) * 3) rgba(43, 38, 32, 0.2);
+}
+/* while the printer opens out of its slice (print-opens.tsx) it flies above the text, and the head
+   close-up, which grows out of it, stays on top of it; the sentence keeps an empty capsule */
+.ab-path[data-ab-print] .ab-prn__main {
+  position: relative;
+  z-index: 6;
+  pointer-events: none;
+}
+/* the close-up of the head lies over the front photo, in its frame, at the view it shows; it comes
+   through as the camera moves in on the head (print-opens.tsx) */
+.ab-path[data-ab-print] .ab-prn__close {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  margin: 0;
+  object-fit: cover;
+  rotate: none;
+  box-shadow: none;
+  pointer-events: none;
+  /* soft edges while it is smaller than the frame; the mask grows past them as the view closes in */
+  mask-image: radial-gradient(closest-side, #000 50%, transparent 100%);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+}
+.ab-path[data-ab-print] [data-ab-print] {
+  background-color: #ece6da;
+  box-shadow: inset 0 0 0 1.5px rgba(43, 38, 32, 0.12);
 }
 .ab-prn__text {
   grid-column: 2;
@@ -577,6 +760,38 @@
   padding: calc(var(--u) * 2.6) 0 calc(var(--u) * 3);
   border-top: 1px solid rgba(43, 38, 32, 0.16);
 }
+/* the halves of a project's capsule, opening over its name like doors (part-story.tsx) */
+.ab-door {
+  position: absolute;
+  z-index: 6;
+  display: block;
+  background-size: cover;
+  background-position: center;
+  pointer-events: none;
+}
+/* the rules between the projects are drawn as the first one comes in, from opposite sides
+   (part-story.tsx): the first from the left, the next from the right; without the story they are
+   the plain borders */
+.ab-job__rule {
+  display: none;
+}
+.ab-path[data-ab-story] .ab-job {
+  position: relative;
+  border-top-color: transparent;
+}
+.ab-path[data-ab-story] .ab-job__rule {
+  display: block;
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(43, 38, 32, 0.16);
+  transform-origin: 0 50%;
+}
+.ab-path[data-ab-story] .ab-job:nth-child(even) .ab-job__rule {
+  transform-origin: 100% 50%;
+}
 .ab-job__n {
   grid-row: 1 / 3;
   justify-self: start;
@@ -622,12 +837,20 @@ a.ab-job__n:focus-visible {
 }
 
 /* the door's glimpse of the next page */
+/* the glimpse looks like the next page's first screen (dark), so going through opens into it */
 .ab-peek {
   height: 100%;
   padding: 36px;
-  background: #efeadf;
+  background: var(--sys-ink);
+  color: var(--sys-paper);
 }
+.ab-peek .sp-label {
+  color: rgba(251, 249, 244, 0.6);
+}
+/* wrapped like the agents page's title ("Skąd wiem, / że agent / skończył?"), so the words keep their
+   lines when they fly from the card into it */
 .ab-peek__q {
+  max-width: 8em;
   margin: 20px 0 0;
   font:
     900 clamp(22px, 2.5vw, 48px) / 1.05 'Mattone',
@@ -637,23 +860,7 @@ a.ab-job__n:focus-visible {
 
 /* ---------- motion ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  /* how each path stands today comes in last */
-  .sp-reveal[data-rv-ready] [data-rv='dec']:not([data-in]) {
-    opacity: 0;
-    transform: translateY(var(--sys-s4));
-  }
-  .sp-reveal[data-rv-ready] [data-rv='dec'] {
-    transition:
-      opacity 1s var(--sp-in) 0.2s,
-      transform 1.2s var(--sp-in) 0.2s;
-  }
-  /* the printer's calculator is printed in, the price printed again when it changes */
-  .sp-reveal[data-rv-ready] [data-rv='print']:not([data-in]) {
-    clip-path: inset(100% -0.3em -0.3em -0.3em);
-  }
-  .sp-reveal[data-rv-ready] [data-rv='print'] {
-    transition: clip-path 0.9s steps(9, end);
-  }
+  /* the price is printed again when it changes */
   .ab-price {
     animation: ab-reprint 0.5s steps(6, end);
   }
@@ -661,14 +868,69 @@ a.ab-job__n:focus-visible {
   /* longhands only: the build's CSS minifier drops an `animation` shorthand written next to
      animation-timeline, leaving the rule with no animation at all */
   @supports (animation-timeline: view()) {
+    /* the text below the first screen: each word on its own view of the scroll, so the words of one
+       line move together and the lines follow one another from the top down */
+    .ab-path .ab-w {
+      view-timeline: --ab-w block;
+    }
+    .ab-path .ab-w > span {
+      animation-name: ab-rise;
+      animation-timing-function: var(--sp-in);
+      animation-fill-mode: both;
+      animation-duration: auto;
+      animation-timeline: --ab-w;
+      /* from 92% down the screen to about two thirds: where the eye is, not at the bottom edge
+         (owner, 2026-11-30: it started too early to be seen) */
+      animation-range: cover 8% cover 32%;
+    }
+    /* a paragraph: the same rise, spread over a longer stretch of the scroll */
+    .ab-path .ab-tx .ab-w > span,
+    .ab-path .ab-job__s .ab-w > span,
+    .ab-path figcaption .ab-w > span {
+      animation-range: cover 8% cover 40%;
+    }
+    /* a decision: one piece, once the part above it has been told */
+    .ab-dec {
+      overflow: clip;
+      view-timeline: --ab-dec block;
+    }
+    .ab-dec__in {
+      display: block;
+      animation-name: ab-rise;
+      animation-timing-function: var(--sp-in);
+      animation-fill-mode: both;
+      animation-duration: auto;
+      animation-timeline: --ab-dec;
+      animation-range: cover 12% cover 42%;
+    }
+
+    /* printer: the price sentence rises as one piece out of its own edge, like a decision; the hard
+       steps it had read as a stuttering old computer (owner, 30.11) */
+    .ab-calc {
+      overflow: clip;
+      overflow-clip-margin: 6px;
+      view-timeline: --ab-calc block;
+    }
+    .ab-calc > * {
+      animation-name: ab-rise;
+      animation-timing-function: var(--sp-in);
+      animation-fill-mode: both;
+      animation-duration: auto;
+      animation-timeline: --ab-calc;
+      animation-range: cover 12% cover 42%;
+    }
+
     /* home: the apps gather into the screen, which lights up as the Home Assistant dashboard */
     .ab-merge {
       view-timeline: --ab-merge block;
+      timeline-scope: --ab-shot;
     }
-    .ab-apps li,
-    .ab-screen__shot,
-    .ab-fence,
+    /* the apps and the dashboard follow the screen itself, not the whole block: with the fence photos
+       below it the block is taller, and the tiles would still cover the screen at the top of the view */
     .ab-screen {
+      view-timeline: --ab-shot block;
+    }
+    .ab-apps li {
       animation-timing-function: linear;
       animation-fill-mode: both;
       animation-duration: auto;
@@ -676,20 +938,8 @@ a.ab-job__n:focus-visible {
     }
     .ab-apps li {
       animation-name: ab-gather;
-      animation-range: entry 30% cover 58%;
-    }
-    .ab-screen__shot {
-      animation-name: ab-light;
-      animation-range: cover 40% cover 60%;
-    }
-    /* the hardware and the software at different speeds, till one corner covers the other */
-    .ab-fence {
-      animation-name: ab-fence;
-      animation-range: cover 0% cover 100%;
-    }
-    .ab-screen {
-      animation-name: ab-screen;
-      animation-range: cover 0% cover 100%;
+      animation-timeline: --ab-shot;
+      animation-range: entry 40% cover 42%;
     }
     /* the names in the text get wired up one by one as they are read */
     .ab-home b {
@@ -712,18 +962,7 @@ a.ab-job__n:focus-visible {
       animation-range: cover 0% cover 100%;
     }
 
-    /* printer: the photo is printed from the bottom up, in short hard steps */
-    .ab-prn__layers {
-      view-timeline: --ab-layers block;
-    }
-    .ab-prn__photo {
-      animation-name: ab-print-up;
-      animation-timing-function: steps(10, end);
-      animation-fill-mode: both;
-      animation-duration: auto;
-      animation-timeline: --ab-layers;
-      animation-range: entry 10% cover 34%;
-    }
+    /* printer: the head photo is printed in from the pill by print-opens.tsx, on the page's scroll */
 
     /* work: each name comes in like the door's title, from its own baseline */
     .ab-job__n {
@@ -737,6 +976,7 @@ a.ab-job__n:focus-visible {
     }
   }
 }
+/* both ends are insets: clip-path only animates between two of the same kind */
 @keyframes ab-reprint {
   from {
     clip-path: inset(100% 0 0 0);
@@ -756,12 +996,6 @@ a.ab-job__n:focus-visible {
     transform: translate(0, 0) scale(0.2);
   }
 }
-@keyframes ab-light {
-  from {
-    opacity: 0;
-    scale: 0.94;
-  }
-}
 @keyframes ab-scroll {
   from {
     translate: 0 30%;
@@ -770,30 +1004,9 @@ a.ab-job__n:focus-visible {
     translate: 0 -45%;
   }
 }
-@keyframes ab-fence {
-  from {
-    translate: 0 calc(var(--u) * 7);
-  }
-  to {
-    translate: calc(var(--u) * 3) calc(var(--u) * -3);
-  }
-}
-@keyframes ab-screen {
-  from {
-    translate: 0 calc(var(--u) * -3);
-  }
-  to {
-    translate: 0 calc(var(--u) * 4);
-  }
-}
 @keyframes ab-wire {
   to {
     background-size: 100% 2px;
-  }
-}
-@keyframes ab-print-up {
-  from {
-    clip-path: inset(100% 0 0 0);
   }
 }
 @keyframes ab-door {
@@ -846,7 +1059,7 @@ a.ab-job__n:focus-visible {
   }
   .ab-home__body,
   .ab-cars__body,
-  .ab-prn,
+  .ab-prn .ab-stage,
   .ab-job {
     display: block;
   }
@@ -857,12 +1070,19 @@ a.ab-job__n:focus-visible {
   .ab-home__text {
     padding-top: 0;
   }
-  /* too narrow for the two pictures to overlap: the fence, then the screen the apps gather into */
-  .ab-merge {
-    aspect-ratio: auto;
-    margin-top: 40px;
+  /* too narrow for the two pictures to overlap. The house with its fence comes right under the
+     heading, so the photo out of the pill lands there and never slides over the text (owner,
+     2026-11-29); then the text, the drone view and the screen the apps gather into. */
+  .ab-home .ab-home__body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
+  }
+  .ab-merge {
+    display: contents;
+  }
+  .ab-fence--whole {
+    order: -1;
   }
   .ab-fence,
   .ab-screen {
@@ -874,7 +1094,22 @@ a.ab-job__n:focus-visible {
     rotate: none;
   }
   .ab-fence {
-    width: 70%;
+    width: 100%;
+  }
+  .ab-fence--front:not(.ab-fence--whole) {
+    display: none;
+  }
+  .ab-fence--whole {
+    display: block;
+  }
+  .ab-fence--top {
+    order: 1;
+    width: 64%;
+    justify-self: end;
+    margin-top: -12px;
+  }
+  .ab-screen {
+    order: 2;
   }
   .ab-apps li {
     width: 60px;
@@ -890,7 +1125,16 @@ a.ab-job__n:focus-visible {
     margin-bottom: 24px;
   }
   .ab-prn__layers {
-    margin-top: 32px;
+    margin: 32px 0 0;
+  }
+  .ab-prn__close {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    display: block;
+    width: 52%;
+    margin: -48px 0 0 auto;
+    rotate: 2deg;
   }
   .ab-calc {
     margin-top: 48px;
@@ -922,4 +1166,11 @@ a.ab-job__n:focus-visible {
   .ab-peek {
     padding: 24px;
   }
+}
+
+/* capsules that already hold their photo: the picture fills the shape, no hatching */
+.ab-pill[style*='background-image'],
+.ab-pp--photo {
+  background-size: cover;
+  background-position: center;
 }

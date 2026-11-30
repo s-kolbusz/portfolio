@@ -750,14 +750,16 @@
     "home": {
       "p1": "I started with a fence made from solar panels. My smart devices each had their own app, so I brought them into <b>Home Assistant</b>. The house is now in one place, and I can choose any brand.",
       "p2": "I connected two inverters, including a <b>Fronius</b>, and an old heat pump through a <b>Shelly</b> relay for hot water on demand. I made my own energy dashboards too. I really enjoyed working with hardware and software together.",
-      "photo1": "photo: the solar panel fence",
+      "photo1": "A fence made of solar panels on a stone wall in front of the house",
+      "photo1b": "The same fence from a drone: the panels set at alternating angles, in a zig-zag",
       "photo2": "screenshot: my energy dashboard",
       "dec": "I use Home Assistant every day to manage the house.",
-      "say": "I build an idea physically <nw><pill>photo: the solar panel fence</pill>,</nw> then take it over in software <pill>screenshot: my energy dashboard</pill> so that I have full control of it.",
+      "say": "I build an idea physically <nw><fence>photo: the solar panel fence</fence>,</nw> then take it over in software <energy>screenshot: my energy dashboard</energy> so that I have full control of it.",
       "apps": "Fronius|second inverter|Shelly|sockets|lights"
     },
     "printer": {
-      "photo": "photo: the rebuilt Creality K1, print head in view",
+      "photo": "The rebuilt print head of my Creality K1 in a green shroud with a fan. I printed the green and orange parts myself.",
+      "photo2": "My Creality K1 from the front. I printed the purple hinges, feet and screen frame, and the green axis mounts, myself.",
       "p1": "I bought a <b>Creality K1</b> out of curiosity. Being able to make everyday objects at home, as well as software, was pretty exciting.",
       "p2": "I rebuilt it with a new board, processor, motors, and X and Y mechanism. The print head got a new nozzle and extruder, plus a processor. Eventually, my interest faded.",
       "quote": "Something <nw><w></w> × <d></d> × <h></h> cm,</nw> in <m></m>, with <f></f> infill, takes {hours, plural, one {about an hour} other {about # hours}} to print and costs <price></price>",
@@ -768,7 +770,7 @@
       "material": "Material",
       "infill": "Infill in percent",
       "dec": "These days I print when I need something or someone asks. I'm also available for custom print orders.",
-      "say": "At home I can make <pill>photo: a print</pill> more than software."
+      "say": "At home I can make <print>photo: parts of my printer that I printed myself</print> more than software."
     },
     "cars": {
       "p1": "A problem with my car led me to buy a cable and install <b>VCDS</b>. I started running diagnostics on other cars in the family too. Over time, I got into oil and filter changes, along with minor repairs.",
@@ -783,7 +785,7 @@
       "airchos": "I'm building my own project about working with AI, with the same habit of checking things for myself.",
       "airchos_s": "Currently in development.",
       "dec": "Get in touch if you'd like to talk about a project.",
-      "say": "I use my own projects <pill>screenshot: aspect-preview</pill> to try things out and figure out how I want them to work <pill>screenshot: Airchos</pill>."
+      "say": "I use my own projects <aspect>screenshot: aspect-preview</aspect> to try things out and figure out how I want them to work <airchos>screenshot: Airchos</airchos>."
     },
     "parts": {
       "home": "Home",

@@ -746,14 +746,16 @@
     "home": {
       "p1": "Zacząłem od płotu z paneli PV. Sprzęt różnych firm, każdy z własną aplikacją, spiąłem w <b>Home Assistant</b>. Teraz mam dom w jednym miejscu i mogę dobierać urządzenia dowolnych producentów.",
       "p2": "Podłączyłem dwa falowniki, w tym <b>Froniusa</b>, i starą pompę ciepła przez przekaźnik <b>Shelly</b>. Dogrzewam wodę na żądanie i mam własne ekrany z danymi o energii. Mega mi się podobało połączenie sprzętu z oprogramowaniem.",
-      "photo1": "zdjęcie: płot z paneli fotowoltaicznych",
+      "photo1": "Płot z paneli fotowoltaicznych na kamiennym murku przed domem",
+      "photo1b": "Ten sam płot z drona: panele ustawione naprzemiennie pod kątem, w harmonijkę",
       "photo2": "zrzut: mój ekran z danymi o energii",
       "dec": "Korzystam z tego codziennie, cały dom mam teraz w Home Assistant.",
-      "say": "Realizuję pomysł fizycznie <nw><pill>zdjęcie: płot z paneli</pill>,</nw> a potem ogarniam go programowo <pill>zrzut: ekran z danymi o energii</pill> tak, żebym miał nad nim pełną kontrolę.",
+      "say": "Realizuję pomysł fizycznie <nw><fence>zdjęcie: płot z paneli</fence>,</nw> a potem ogarniam go programowo <energy>zrzut: ekran z danymi o energii</energy> tak, żebym miał nad nim pełną kontrolę.",
       "apps": "Fronius|drugi falownik|Shelly|gniazdka|oświetlenie"
     },
     "printer": {
-      "photo": "zdjęcie: Creality K1 po przebudowie, widać głowicę",
+      "photo": "Przebudowana głowica mojej Creality K1 w zielonej osłonie z wentylatorem. Zielone i pomarańczowe części wydrukowałem sam.",
+      "photo2": "Moja Creality K1 z przodu. Fioletowe zawiasy, nóżki i ramkę ekranu oraz zielone mocowania osi wydrukowałem sam.",
       "p1": "Kupiłem <b>Creality K1</b> z ciekawości. Podobało mi się, że w domu mogę robić też coś poza oprogramowaniem, choćby gadżety i rzeczy codziennego użytku.",
       "p2": "Rozebrałem ją i wymieniłem płytę, procesor, silniki oraz mechanizm osi X i Y. W głowicy zmieniłem dyszę i extruder, a także procesor. Potem zainteresowanie trochę mi przeszło.",
       "quote": "Coś o wymiarach <nw><w></w> × <d></d> × <h></h> cm,</nw> z <m></m>, z wypełnieniem <nw><f></f>,</nw> to {hours, plural, one {około godziny} other {około # godzin}} druku i <price></price>",
@@ -764,7 +766,7 @@
       "material": "Materiał",
       "infill": "Wypełnienie w procentach",
       "dec": "Dziś drukuję, gdy sam czegoś potrzebuję albo ktoś poprosi. Mogę też drukować na zamówienie.",
-      "say": "W domu mogę sam zrobić <pill>zdjęcie: wydruk</pill> nie tylko oprogramowanie."
+      "say": "W domu mogę sam zrobić <print>zdjęcie: części mojej drukarki, które sam wydrukowałem</print> nie tylko oprogramowanie."
     },
     "cars": {
       "p1": "Po usterce w aucie kupiłem kabel i zainstalowałem <b>VCDS</b>. Zacząłem diagnozować też auta w rodzinie. Z czasem doszła wymiana oleju i filtrów oraz drobne naprawy.",
@@ -779,7 +781,7 @@
       "airchos": "Pracuję nad własnym projektem o pracy z AI, w którym też trzymam się zasady „nie wierzę na słowo”.",
       "airchos_s": "Projekt jest w trakcie.",
       "dec": "Jeśli chcesz porozmawiać o swoim projekcie, napisz do mnie.",
-      "say": "W swoich projektach <pill>zrzut: aspect-preview</pill> też sprawdzam, co działa, i robię rzeczy po swojemu <pill>zrzut: Airchos</pill>."
+      "say": "W swoich projektach <aspect>zrzut: aspect-preview</aspect> też sprawdzam, co działa, i robię rzeczy po swojemu <airchos>zrzut: Airchos</airchos>."
     },
     "parts": {
       "home": "Dom",
