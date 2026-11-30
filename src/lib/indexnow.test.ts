@@ -124,14 +124,14 @@ describe('indexnow', () => {
   it('reads child sitemaps from the sitemap origin, not the host inside the XML', async () => {
     const responses = new Map<string, string>([
       [
-        'http://localhost:3000/sitemap.xml',
+        'http://localhost:3100/sitemap.xml',
         `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap><loc>https://kolbusz.xyz/pl/sitemap.xml</loc></sitemap>
 </sitemapindex>`,
       ],
       [
-        'http://localhost:3000/pl/sitemap.xml',
+        'http://localhost:3100/pl/sitemap.xml',
         `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://kolbusz.xyz/pl/services</loc></url>
@@ -153,12 +153,12 @@ describe('indexnow', () => {
 
     const urls = await collectSiteUrls({
       origin: 'https://kolbusz.xyz',
-      sitemapOrigin: 'http://localhost:3000',
+      sitemapOrigin: 'http://localhost:3100',
       fetchImpl: fetchImpl as typeof fetch,
     })
 
     // Nothing may leave for the public host — that is what Cloudflare blocks.
-    expect(requested.every((url) => url.startsWith('http://localhost:3000'))).toBe(true)
+    expect(requested.every((url) => url.startsWith('http://localhost:3100'))).toBe(true)
     // The submitted URLs still carry the production host.
     expect(urls).toEqual(['https://kolbusz.xyz/pl/services'])
   })

@@ -19,7 +19,7 @@ On 2026-11-15 the owner installed EffectCraft 0.24.1 (an After Effects analog fr
 - The MCP route (`claude mcp add effectcraft -- effectcraft-cli mcp`): the DMG ships only the GUI binary, there is no `effectcraft-cli` on the machine, so that server cannot start. The app's own control channel does the same job.
 
 ## Watch out
-- The control channel is the GUI started with `--control 9877`: TCP on 127.0.0.1, one JSON object per line, no authentication, so keep it open only while in use. Commands go through `engine.execute` with `{command, params}`; `command.list`, `effect.list` and `renderQueue.formats` are commands inside it, not top-level methods. `render.frame` is top-level.
+- The control channel is the GUI started with `--control 3113`: TCP on 127.0.0.1, one JSON object per line, no authentication, so keep it open only while in use. Commands go through `engine.execute` with `{command, params}`; `command.list`, `effect.list` and `renderQueue.formats` are commands inside it, not top-level methods. `render.frame` is top-level.
 - `renderQueue.setOutputModule` needs `index` or `item` once there is more than one queue item; without `channels: rgba` a PNG sequence comes out flattened on the comp background.
 - Safari does not play VP9 with alpha; for the site, a flat one-colour shape can ship as a plain matte video or frames that the page tints.
 - The merge is drawn, not simulated: an absorbed drop does not make the blob grow unless that is animated.

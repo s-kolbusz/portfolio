@@ -5,10 +5,10 @@
       "startServerCommand": "pnpm start",
       "startServerReadyPattern": "ready on",
       "url": [
-        "http://localhost:3000/en",
-        "http://localhost:3000/pl",
-        "http://localhost:3000/en/cv",
-        "http://localhost:3000/en/projects"
+        "http://localhost:3100/en",
+        "http://localhost:3100/pl",
+        "http://localhost:3100/en/cv",
+        "http://localhost:3100/en/projects"
       ]
     },
     "assert": {

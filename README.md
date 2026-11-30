@@ -30,7 +30,7 @@ pnpm install
 pnpm exec playwright install chromium --with-deps  # E2E only
 ```
 
-App starts at `http://localhost:3000/en`.
+App starts at `http://localhost:3100/en`.
 
 ---
 
