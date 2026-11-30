@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 
 import { useScrollStore } from '@/lib/stores'
+import { setWheelFactor } from '@/lib/wheel-speed'
 
 /**
  * Scrolling is heavy while a screen still plays an animation that the scroll would hide before it
@@ -25,13 +26,8 @@ export function ScrollBrake({
 
   useEffect(() => {
     if (!lenis || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    // Lenis 1.3 reads the wheel speed from its VirtualScroll's own options, copied at construction:
-    // lenis.options.wheelMultiplier changes nothing (so the home hero's data-scroll-heavy never braked)
-    const wheel = (lenis as unknown as { virtualScroll?: { options: { wheelMultiplier: number } } })
-      .virtualScroll?.options
-    const setWheel = (v: number) => {
-      if (wheel) wheel.wheelMultiplier = v
-    }
+    // a share of the site's base wheel speed, not of raw speed (see wheel-speed)
+    const setWheel = (v: number) => setWheelFactor(lenis, v)
     let released = -1
     let raf = 0
     const step = () => {

@@ -8,6 +8,7 @@ import { usePrefersReducedMotion } from '@/hooks/use-media'
 import { gsap } from '@/lib/gsap-core'
 import { ScrollTrigger } from '@/lib/gsap-scroll'
 import { useScrollStore } from '@/lib/stores'
+import { setWheelFactor, WHEEL_BASE } from '@/lib/wheel-speed'
 
 import '../../app/deferred.css'
 
@@ -19,6 +20,8 @@ import '../../app/deferred.css'
  */
 const HEAVY_SCROLL_SELECTOR = '[data-scroll-heavy]'
 const HEAVY_SCROLL_FACTOR = 0.6
+/** The brake fades in over this share of a screen past its start, and out before its end. */
+const HEAVY_SCROLL_RAMP = 0.5
 
 export function SmoothScroller() {
   const setLenis = useScrollStore((state) => state.setLenis)
@@ -28,14 +31,16 @@ export function SmoothScroller() {
     if (prefersReducedMotion) return
 
     const lenis = new Lenis({
-      // Damped, not a fixed-length curve: with duration + easing every wheel
-      // event restarted a 1.2 s expo curve at full speed, so a continuous
-      // wheel or trackpad scroll changed speed in steps (owner, 2026-11-29:
-      // "smooth scroll should be more smooth"). The damp carries the speed
-      // over from one event to the next.
-      lerp: 0.075,
-      // still the curve for programmatic scrolls that name a duration (menu, door)
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      // Damped: every wheel or trackpad event moves the target, and the page
+      // glides after it, keeping its speed from one event to the next, like a
+      // page under a finger (owner, 2026-11-30: "more like on touch devices").
+      // No `easing` here: Lenis 1.3 turns easing without a duration into
+      // duration 1, and the wheel then ran a 1 s expo curve that starts at full
+      // speed and restarts on every event, so the lerp was never used.
+      // Programmatic scrolls that name a duration get Lenis's own expo easing.
+      lerp: 0.055,
+      // one gesture moves the page less, so a scene lasts longer under the same hand (see wheel-speed)
+      wheelMultiplier: WHEEL_BASE,
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
@@ -53,11 +58,13 @@ export function SmoothScroller() {
     lenis.on('scroll', ScrollTrigger.update)
 
     // Scroll is heavier inside the pinned, scroll-driven scenes, and braked
-    // hard where a finished scene holds, so a fling does not carry past the
-    // part worth watching.
+    // where a finished scene holds, so a fling does not carry past the part
+    // worth watching. The brake fades in and out over part of a screen, so the
+    // wheel never hits a wall at the edge of a scene.
     let factor = 1
     lenis.on('scroll', () => {
       const y = window.scrollY
+      const ramp = window.innerHeight * HEAVY_SCROLL_RAMP
       let next = 1
       for (const element of document.querySelectorAll<HTMLElement>(HEAVY_SCROLL_SELECTOR)) {
         const top = element.getBoundingClientRect().top + y
@@ -65,13 +72,15 @@ export function SmoothScroller() {
           element.dataset.scrollRange === 'box'
             ? top + element.offsetHeight
             : top + element.offsetHeight - window.innerHeight
-        if (y >= top - 1 && y < end) {
-          next = Math.min(next, Number(element.dataset.scrollHeavy) || HEAVY_SCROLL_FACTOR)
-        }
+        if (y < top - 1 || y >= end) continue
+        const heavy = Number(element.dataset.scrollHeavy) || HEAVY_SCROLL_FACTOR
+        const inside = Math.min(1, (y - top) / ramp, (end - y) / ramp)
+        const k = Math.max(0, inside) ** 2 * (3 - 2 * Math.max(0, inside))
+        next = Math.min(next, 1 - (1 - heavy) * k)
       }
-      if (next === factor) return
+      if (Math.abs(next - factor) < 0.005) return
       factor = next
-      lenis.options.wheelMultiplier = next
+      setWheelFactor(lenis, next)
     })
 
     // Add Lenis's requestAnimationFrame call to GSAP's ticker
