@@ -153,15 +153,20 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   display: flex;
   align-items: center;
   gap: var(--sys-s2);
-  padding: var(--sys-s1);
-  margin: calc(-1 * var(--sys-s1));
-  font: 11px/1 var(--sys-mono) !important;
+  font: 11px/1 var(--sys-mono);
   letter-spacing: 0.14em;
+  text-transform: none;
   transition: opacity 0.35s ease;
 }
+/* with the menu open the button is the word alone (the menu has its own scale), so the rings wrap only the
+   word; the progress comes back with the bar */
 .site-bar[data-menu] .site-bar__where {
-  opacity: 0;
-  pointer-events: none;
+  display: none;
+}
+@starting-style {
+  .site-bar__where {
+    opacity: 0;
+  }
 }
 .site-bar__no {
   opacity: 0.6;
@@ -182,13 +187,14 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   }
 }
 
-/* the short path: prices and contact, always beside MENU, in its type */
+/* the short path: prices and contact beside SK (owner, 2026-12-01), in MENU's type */
 .site-bar__short {
   display: flex;
   gap: var(--sys-s4);
-  margin-left: var(--sys-s5);
-  margin-right: var(--sys-s3);
-  transition: opacity 0.35s ease;
+  margin: 0 auto 0 var(--sys-s5);
+  transition:
+    opacity 0.35s ease,
+    transform 0.8s var(--sys-out);
 }
 .site-bar[data-menu] .site-bar__short {
   opacity: 0;
@@ -204,7 +210,11 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   text-decoration: none;
   pointer-events: auto;
 }
+/* one button: where you are, then the word. One box, so the cursor ring and the focus ring wrap both */
 .site-bar__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sys-s3);
   padding: var(--sys-s1) !important;
   margin: calc(-1 * var(--sys-s1)) !important;
   font: var(--sys-label) / 1 var(--sys-mono) !important;
@@ -550,7 +560,7 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   }
   .site-bar__where {
     gap: var(--sys-s1);
-    font-size: 10px !important;
+    font-size: 10px;
     letter-spacing: 0.1em;
   }
   .site-bar__no {
@@ -566,9 +576,10 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   .site-bar__where {
     display: none;
   }
+  /* on phones the button is MENU alone, so the words sit beside it */
   .site-bar__short {
     gap: var(--sys-s3);
-    margin: 0 var(--sys-s1) 0 0;
+    margin: 0 var(--sys-s3) 0 auto;
   }
   .site-bar__go {
     font-size: 11px;

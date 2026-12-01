@@ -76,6 +76,8 @@ export function SiteNav() {
   const [subPart, setSubPart] = useState<string | null>(null)
 
   const toggleRef = useRef<HTMLButtonElement>(null)
+  // the word inside the button: the liquid pours from it and drains back into it
+  const wordRef = useRef<HTMLSpanElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const skRef = useRef<HTMLAnchorElement>(null)
@@ -237,7 +239,7 @@ export function SiteNav() {
   const sk = useSkFlight({ enabled: isHome, cornerRef: skRef, menuOpen: phase === 'open' })
 
   const buttonCentre = () => {
-    const rect = toggleRef.current?.getBoundingClientRect()
+    const rect = (wordRef.current ?? toggleRef.current)?.getBoundingClientRect()
     return rect
       ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
       : { x: window.innerWidth, y: 0 }
@@ -454,59 +456,23 @@ export function SiteNav() {
           <span data-sk-letter="k">K</span>
         </Link>
         {sk.node}
-        <div className="site-bar__right">
-          {(isHome || subpage) && (
-            <button
-              type="button"
-              className="site-bar__where"
-              tabIndex={-1}
-              aria-hidden="true"
-              onClick={() => (open ? closeMenu() : openMenu())}
+        {/* beside SK on desktop, so the words stay put while the part's name changes in the button */}
+        <nav className="site-bar__short" aria-label={t('short')}>
+          {SHORT.map((i) => (
+            <Link
+              key={STOPS[i].id}
+              href={STOPS[i].href}
+              className="site-bar__go"
+              tabIndex={phase === 'closed' ? undefined : -1}
+              onClick={(e) => jump(e, i)}
             >
-              <span className="site-bar__no">
-                {String((subpage ? subIndex : index) + 1).padStart(2, '0')}
-              </span>
-              <span className="site-bar__name">
-                <span
-                  key={subpage ? `${subpage}-${subIndex}` : index}
-                  className="site-bar__name-in"
-                >
-                  {subpage && subPart ? (
-                    <>
-                      <span className="site-bar__page">{subpage}</span> · {subPart}
-                    </>
-                  ) : subpage ? (
-                    subpage
-                  ) : (
-                    label(index)
-                  )}
-                </span>
-              </span>
-              <span className="scale" data-scale aria-hidden="true">
-                <span className="scale__line">
-                  <span className="scale__done" />
-                  {barStarts.map((start, i) => (
-                    <span key={i} className="scale__tick" style={{ left: `${start * 100}%` }} />
-                  ))}
-                  <span className="scale__tick scale__tick--end" />
-                  <span className="scale__here" />
-                </span>
-              </span>
-            </button>
-          )}
-          <nav className="site-bar__short" aria-label={t('short')}>
-            {SHORT.map((i) => (
-              <Link
-                key={STOPS[i].id}
-                href={STOPS[i].href}
-                className="site-bar__go"
-                tabIndex={phase === 'closed' ? undefined : -1}
-                onClick={(e) => jump(e, i)}
-              >
-                {label(i)}
-              </Link>
-            ))}
-          </nav>
+              {label(i)}
+            </Link>
+          ))}
+        </nav>
+        <div className="site-bar__right">
+          {/* where you are and MENU are one button (owner, 2026-12-01): two targets that both opened the menu
+              read as two things, and the eye always went for the progress */}
           <button
             ref={toggleRef}
             type="button"
@@ -515,7 +481,40 @@ export function SiteNav() {
             aria-controls="site-menu"
             onClick={() => (open ? closeMenu() : openMenu())}
           >
-            <span className="site-bar__toggle-wrap">
+            {(isHome || subpage) && (
+              <span className="site-bar__where" aria-hidden="true">
+                <span className="site-bar__no">
+                  {String((subpage ? subIndex : index) + 1).padStart(2, '0')}
+                </span>
+                <span className="site-bar__name">
+                  <span
+                    key={subpage ? `${subpage}-${subIndex}` : index}
+                    className="site-bar__name-in"
+                  >
+                    {subpage && subPart ? (
+                      <>
+                        <span className="site-bar__page">{subpage}</span> · {subPart}
+                      </>
+                    ) : subpage ? (
+                      subpage
+                    ) : (
+                      label(index)
+                    )}
+                  </span>
+                </span>
+                <span className="scale" data-scale>
+                  <span className="scale__line">
+                    <span className="scale__done" />
+                    {barStarts.map((start, i) => (
+                      <span key={i} className="scale__tick" style={{ left: `${start * 100}%` }} />
+                    ))}
+                    <span className="scale__tick scale__tick--end" />
+                    <span className="scale__here" />
+                  </span>
+                </span>
+              </span>
+            )}
+            <span className="site-bar__toggle-wrap" ref={wordRef}>
               <span className="site-bar__toggle-a">{t('menu')}</span>
               <span className="site-bar__toggle-b" aria-hidden="true">
                 {t('close')}
