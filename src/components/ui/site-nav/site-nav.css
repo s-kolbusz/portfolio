@@ -62,23 +62,68 @@ html.site-menu-open [data-adapt-theme='pointer'] {
 .site-bar[data-menu='closing'] .site-bar__toggle {
   color: var(--sys-ink);
 }
-/* a paper margin under the bar where it crosses the page's own text (not over the hero or the water) */
-.site-bar::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 calc(-1 * var(--sys-s3));
-  z-index: -1;
-  background: linear-gradient(var(--sys-paper) 52%, rgba(251, 249, 244, 0));
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.4s ease;
+/* Where the bar crosses the page's own text (not over the hero or the water) it stands on two framed plates
+   (owner, 2026-12-01): SK with the short path on the left, where-you-are with MENU on the right. Paper with an
+   ink frame; over ink parts the same plate turns ink with a light frame. No band, no fade: the page's headings
+   pass behind two hard-edged objects. The plates grow around the words (padding plus an equal negative margin),
+   so nothing in the bar moves when they appear. */
+.site-bar {
+  --plate-x: var(--sys-s2);
+  /* an even overhang (plate minus line), so the frame lands on whole pixels */
+  --plate-h: 39px;
+  --plate-line: 1.5px;
+  /* the height each item took in the bar before (SK's line): the plates overhang it equally above and below,
+     so the bar's own height never changes (the About stop and the agents run measure it) */
+  --plate-flow: 19px;
 }
-.site-bar[data-solid]:not([data-menu])::before {
-  opacity: 1;
+.site-bar[data-solid]:not([data-menu]) {
+  transition: none;
 }
-/* over a dark scene (ready2order) the margin is ink, so the light bar stays readable */
-.site-bar.dark::before {
-  background: linear-gradient(var(--sys-ink) 52%, rgba(43, 38, 32, 0));
+.site-bar[data-solid]:not([data-menu]) :is(.site-bar__sk, .site-bar__short, .site-bar__toggle) {
+  box-sizing: border-box;
+  height: var(--plate-h);
+  margin-block: calc((var(--plate-flow) - var(--plate-h)) / 2) !important;
+  align-items: center;
+  background: var(--sys-paper);
+  color: var(--sys-ink);
+  /* colours switch at once with the ground; only the entrance after the loader still moves */
+  transition:
+    opacity 0.6s ease,
+    transform 0.8s var(--sys-out);
+  /* a plate looks solid, so all of it takes the click, not only the words */
+  pointer-events: auto;
+}
+.site-bar[data-solid]:not([data-menu]) .site-bar__sk {
+  padding: 0 var(--plate-x);
+  margin-inline: calc(-1 * var(--plate-x));
+  box-shadow:
+    inset var(--plate-line) 0 currentColor,
+    inset 0 var(--plate-line) currentColor,
+    inset 0 calc(-1 * var(--plate-line)) currentColor;
+}
+/* the short path closes SK's plate: one object, no seam between the initials and the words */
+.site-bar[data-solid]:not([data-menu]) .site-bar__short {
+  margin-left: var(--plate-x);
+  /* the last word's tracking is not part of it: the right edge sits as far from the letters as the left */
+  padding: 0 calc(var(--plate-x) - 0.3em) 0 calc(var(--sys-s5) - var(--plate-x));
+  box-shadow:
+    inset calc(-1 * var(--plate-line)) 0 currentColor,
+    inset 0 var(--plate-line) currentColor,
+    inset 0 calc(-1 * var(--plate-line)) currentColor;
+}
+/* while SK is away (flying in from the hero name) the words' plate closes on its own */
+.site-bar[data-solid]:not([data-menu]):is([data-sk='away'], [data-back]) .site-bar__short {
+  box-shadow: inset 0 0 0 var(--plate-line) currentColor;
+}
+.site-bar[data-solid]:not([data-menu]) .site-bar__toggle {
+  padding: 0 var(--plate-x) !important;
+  margin-inline: calc(-1 * var(--plate-x)) !important;
+  box-shadow: inset 0 0 0 var(--plate-line) currentColor;
+}
+.site-bar.dark[data-solid]:not([data-menu])
+  :is(.site-bar__sk, .site-bar__short, .site-bar__toggle) {
+  background: var(--sys-ink);
+  color: var(--sys-light);
 }
 .site-bar a,
 .site-bar button {
@@ -576,13 +621,31 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   .site-bar__where {
     display: none;
   }
-  /* on phones the button is MENU alone, so the words sit beside it */
+  /* on phones the button is MENU alone; the words stay beside SK, so SK and the words share one plate */
+  .site-bar {
+    --plate-x: 12px;
+    --plate-h: 35px;
+    --plate-flow: 17px;
+  }
   .site-bar__short {
     gap: var(--sys-s3);
-    margin: 0 var(--sys-s3) 0 auto;
+    margin: 0 auto 0 var(--sys-s4);
+  }
+  .site-bar[data-solid]:not([data-menu]) .site-bar__short {
+    padding-left: calc(var(--sys-s4) - var(--plate-x));
   }
   .site-bar__go {
     font-size: 11px;
+  }
+}
+/* the narrowest phones: the two plates keep a clear gap */
+@media (max-width: 360px) {
+  .site-bar__short {
+    gap: var(--sys-s2);
+    margin-left: var(--sys-s3);
+  }
+  .site-bar[data-solid]:not([data-menu]) .site-bar__short {
+    padding-left: calc(var(--sys-s3) - var(--plate-x));
   }
 }
 
