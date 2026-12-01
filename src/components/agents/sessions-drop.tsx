@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useEffect, useRef } from 'react'
 
+import { onResize } from '@/components/about/stop'
 import {
   type DropsStage,
   startDropsStage,
@@ -65,6 +66,7 @@ export function SessionsDrop({
     const carried = Array.from(stage.querySelectorAll<HTMLElement>('[data-carry]'))
     const stackEls = Array.from(stage.querySelectorAll<HTMLElement>('[data-stack]'))
     const mainEl = stage.querySelector<HTMLElement>('.ag-r4__main')
+    const plate = stage.closest<HTMLElement>('.ag-r4')
 
     let W = 0
     let H = 0
@@ -108,7 +110,9 @@ export function SessionsDrop({
     let visible = false
     const tick = () => {
       const now = performance.now()
-      if (visible && !reduced && last) clock += Math.min(0.05, (now - last) / 1000)
+      // and not before its brief has landed (note-to-brief.tsx holds data-wait on the plate until then)
+      const waiting = plate?.hasAttribute('data-wait')
+      if (visible && !reduced && !waiting && last) clock += Math.min(0.05, (now - last) / 1000)
       last = now
     }
     const where = (i: number) => {
@@ -203,7 +207,7 @@ export function SessionsDrop({
     seen.observe(stage)
 
     let restart = 0
-    const onResize = () => {
+    const resized = () => {
       measure()
       clearTimeout(restart)
       restart = window.setTimeout(() => liquid && start(), 200)
@@ -211,13 +215,13 @@ export function SessionsDrop({
     void document.fonts.ready.then(measure)
     measure()
     place()
-    window.addEventListener('resize', onResize)
+    const unResize = onResize(resized)
     return () => {
       near.disconnect()
       seen.disconnect()
       free()
       clearTimeout(restart)
-      window.removeEventListener('resize', onResize)
+      unResize()
     }
   }, [])
 

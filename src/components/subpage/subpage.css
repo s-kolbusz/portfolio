@@ -112,8 +112,10 @@
   display: inline-block;
   overflow: hidden;
   vertical-align: top;
-  padding-bottom: 0.12em;
-  margin-bottom: -0.12em;
+  /* the mask a word rises through: room on every side for accents (Ś, Ż), tails (ą, ę, g) and
+     the heavy type's overhang, so a word that has risen is never cut; the margins keep the layout */
+  padding: 0.3em 0.08em;
+  margin: -0.3em -0.08em;
 }
 .sp-word > span {
   display: inline-block;
@@ -135,7 +137,7 @@
 }
 @keyframes sp-rise {
   from {
-    transform: translateY(110%);
+    transform: translateY(calc(100% + 0.4em));
   }
 }
 @keyframes sp-up {
@@ -157,7 +159,7 @@
 /* parts further down come in when they reach the screen (reveal.tsx) */
 @media (prefers-reduced-motion: no-preference) {
   .sp-reveal[data-rv-ready] [data-rv]:not([data-in]) .sp-word > span {
-    transform: translateY(110%);
+    transform: translateY(calc(100% + 0.4em));
   }
   .sp-reveal[data-rv-ready] [data-rv] .sp-word > span {
     transition: transform 0.9s var(--sp-in) calc(var(--i, 0) * 60ms);

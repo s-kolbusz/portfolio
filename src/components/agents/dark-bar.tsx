@@ -12,9 +12,16 @@ export function DarkBar() {
     let raf = 0
     const check = () => {
       raf = 0
-      const dark = Array.from(document.querySelectorAll<HTMLElement>('[data-dark]')).map((el) =>
-        el.getBoundingClientRect()
+      // a paper plate laid over the end of an ink part (rule 2's paper rises over the run) covers it:
+      // the ink part ends where the plate begins
+      const plates = Array.from(document.querySelectorAll<HTMLElement>('.ag-plate')).map(
+        (el) => el.getBoundingClientRect().top
       )
+      const dark = Array.from(document.querySelectorAll<HTMLElement>('[data-dark]')).map((el) => {
+        const r = el.getBoundingClientRect()
+        const over = plates.filter((top) => top > r.top && top < r.bottom)
+        return { top: r.top, bottom: Math.min(r.bottom, ...over) }
+      })
       for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-adapt-theme]'))) {
         if (el.dataset.adaptTheme === 'pointer') continue
         const r = el.getBoundingClientRect()

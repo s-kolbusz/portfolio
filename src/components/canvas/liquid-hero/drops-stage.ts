@@ -55,8 +55,23 @@ export interface DropsStageOptions {
   onFail: () => void
   /** the liquid on the page's paper, as the hero draws its drop there, instead of on ink (act 4) */
   paper?: boolean
+  /** how far the liquid's shadow falls, as a share of the hero's (1); small drops need a nearer one */
+  shadow?: number
+  /** draw only the liquid (and its shadow) on a see-through canvas, so it can lie over the page's
+   *  own elements; paper mode only */
+  clear?: boolean
+  /** the particles' size in canvas heights, finer than the default when a part must be very small
+   *  (a full stop next to text); by default it follows the biggest part */
+  grain?: number
   /** each drawn frame: the particles in CSS px of the canvas (x, y pairs; y down) and how many */
   shape?: (xy: Float32Array, n: number) => void
+  /**
+   * the liquid lives on the page, not on the canvas: the field is `height` CSS px tall and the canvas
+   * is a window onto it whose top lies `top()` px below the field's top (read every frame). Targets,
+   * `start` and the pointer stay in canvas px. The page scrolls past the window without the physics
+   * feeling it, so a drop held at a place on the page stays exactly there (the About page, 2026-11-27).
+   */
+  world?: { height: number; top: () => number }
 }
 
 export interface DropsStage {
@@ -79,7 +94,7 @@ const BELOW = 0.6
 const SURFACE = `#version 300 es
 precision highp float;
 uniform sampler2D uDens, uDist, uHgt;
-uniform vec2 uRes, uHgtSize; uniform float uTime, uDH, uPaper, uTintK, uBlue;
+uniform vec2 uRes, uHgtSize; uniform float uTime, uDH, uPaper, uTintK, uBlue, uShadow, uClear;
 uniform vec4 uR[8]; uniform vec4 uRS[8]; uniform float uLW;
 out vec4 o;
 const float ISO = 0.38;
@@ -162,13 +177,15 @@ vec3 env(vec3 r, vec2 q){
 void main(){
   vec2 q = gl_FragCoord.xy / uRes.y;
   // shadow and gathered light behind the liquid, as in the hero
-  float sd = dens(q - vec2(0.012, -0.018));
+  float sd = dens(q - vec2(0.012, -0.018)*uShadow);
   vec3 tint = mix(TINT, R2O, uBlue);
   vec3 wall = ground(q)*(1. - 0.14*smoothstep(ISO*0.4, ISO*1.4, sd)) + tint*smoothstep(ISO*1.4, 1.6, sd)*0.12;
   float f = dens(q);
   float fw = fwidth(f);
   float cover = smoothstep(ISO - max(fw*2., 0.02), ISO + max(fw*2., 0.02), f);
-  if (cover <= 0.) { o = vec4(wall, 1.); return; }
+  // clear: only the liquid and its shadow are drawn, the page shows through everywhere else
+  float shA = 0.14*smoothstep(ISO*0.4, ISO*1.4, sd);
+  if (cover <= 0.) { o = uClear > 0.5 ? vec4(0., 0., 0., shA) : vec4(wall, 1.); return; }
   float e = 4.0 / uRes.y;
   float hx = hgt(q + vec2(e, 0.)) - hgt(q - vec2(e, 0.));
   float hy = hgt(q + vec2(0., e)) - hgt(q - vec2(0., e));
@@ -192,7 +209,7 @@ void main(){
   vec3 L = normalize(vec3(-0.55 + 0.12*sin(q.y*7.+uTime*0.21), 0.62 + 0.08*cos(q.x*5.3-uTime*0.17), 0.56));
   float sp = max(dot(r, L), 0.);
   col += vec3(1.)*(pow(sp, 5.)*0.07 + pow(sp, 24.)*0.08 + pow(sp, 220.)*0.6);
-  o = vec4(mix(wall, col, cover), 1.);
+  o = uClear > 0.5 ? vec4(col*cover, cover + (1. - cover)*shA) : vec4(mix(wall, col, cover), 1.);
 }`
 export function supportsDrops(): boolean {
   try {
@@ -215,7 +232,18 @@ export function startDropsStage(opts: DropsStageOptions): DropsStage {
   }
 }
 
-function run({ canvas, groups, start, frame: read, paper, shape }: DropsStageOptions): DropsStage {
+function run({
+  canvas,
+  groups,
+  start,
+  frame: read,
+  paper,
+  shape,
+  shadow = 1,
+  clear = false,
+  grain,
+  world,
+}: DropsStageOptions): DropsStage {
   // on touch screens the scene is drawn at 1.25x at most: an iPad drew 4 million pixels a frame and
   // lagged, worst in low power mode (owner, 2026-11-18). There is no text in this canvas to blur.
   const dprCap = matchMedia('(pointer: coarse)').matches ? 1.25 : 2
@@ -232,8 +260,15 @@ function run({ canvas, groups, start, frame: read, paper, shape }: DropsStageOpt
   // particle interaction radius in canvas heights: the hero's size, finer where the parts are small,
   // so even a small part has enough particles to come apart as a drop of its own
   const rMax = Math.max(...groups) / CH
-  const Hq = Math.min(0.021, Math.max(0.012, rMax / 3.2))
-  const toSim = (px: number, py: number) => ({ x: px / CH / Hq, y: (1 - py / CH + BELOW) / Hq })
+  const Hq = grain ?? Math.min(0.021, Math.max(0.012, rMax / 3.2))
+  // the field's height in canvas heights (the canvas itself unless the liquid lives on the page), and
+  // where the canvas's top lies in it now
+  const F = world ? world.height / CH : 1
+  const viewTop = () => (world ? world.top() : 0)
+  const toSim = (px: number, py: number) => ({
+    x: px / CH / Hq,
+    y: (F - (py + viewTop()) / CH + BELOW) / Hq,
+  })
   const G = groups.length
   const totalR = Math.sqrt(groups.reduce((s, r) => s + r * r, 0)) / CH / Hq
   const c0 = toSim(start.x, start.y)
@@ -244,7 +279,7 @@ function run({ canvas, groups, start, frame: read, paper, shape }: DropsStageOpt
   physics.postMessage({
     init: {
       width: A / Hq,
-      height: (1 + BELOW) / Hq,
+      height: (F + BELOW) / Hq,
       start: c0,
       radius: totalR,
       spacing: SPACING,
@@ -448,6 +483,8 @@ function run({ canvas, groups, start, frame: read, paper, shape }: DropsStageOpt
   const uTime = gl.getUniformLocation(surface, 'uTime')
   const uTintK = gl.getUniformLocation(surface, 'uTintK')
   const uBlue = gl.getUniformLocation(surface, 'uBlue')
+  const uShadow = gl.getUniformLocation(surface, 'uShadow')
+  const uClear = gl.getUniformLocation(surface, 'uClear')
   const uRL = gl.getUniformLocation(surface, 'uR'),
     uRSL = gl.getUniformLocation(surface, 'uRS')
   const rBox = new Float32Array(32),
@@ -544,9 +581,11 @@ function run({ canvas, groups, start, frame: read, paper, shape }: DropsStageOpt
     }
     // the image between the last two physics states (one state behind), so motion is smooth at any rate
     const k = Math.min(1, (now - snapAt) / gap)
+    // the field seen through the window: on the page the window moves with the scroll, the liquid not
+    const lift = 1 - F + viewTop() / CH - BELOW
     for (let i = 0; i < used * 2; i += 2) {
       pos[i] = (snapA[i] + (snapB[i] - snapA[i]) * k) * Hq
-      pos[i + 1] = (snapA[i + 1] + (snapB[i + 1] - snapA[i + 1]) * k) * Hq - BELOW
+      pos[i + 1] = (snapA[i + 1] + (snapB[i + 1] - snapA[i + 1]) * k) * Hq + lift
     }
     if (shape) {
       if (xy.length !== pos.length) xy = new Float32Array(pos.length)
@@ -577,6 +616,8 @@ function run({ canvas, groups, start, frame: read, paper, shape }: DropsStageOpt
     gl.uniform1f(uTime, now / 1000)
     gl.uniform1f(uTintK, f.tint ?? 0)
     gl.uniform1f(uBlue, f.blue ?? 0)
+    gl.uniform1f(uShadow, shadow)
+    gl.uniform1f(uClear, clear ? 1 : 0)
     // the blocks, in the shader's units (canvas heights, y up)
     rBox.fill(0)
     rStyle.fill(0)

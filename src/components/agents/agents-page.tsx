@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Fragment } from 'react'
 
 import { getTranslations } from 'next-intl/server'
 
@@ -8,6 +9,11 @@ import { Words } from '@/components/subpage/words'
 import { nextSubpage } from '@/data/subpages'
 
 import { DarkBar } from './dark-bar'
+import { FilesTitle } from './files-title'
+import { MeLift } from './me-lift'
+import { NoteToBrief } from './note-to-brief'
+import { OkToPath } from './ok-to-path'
+import { OpenToRun } from './open-to-run'
 import { Progress } from './progress'
 import { SessionsDrop } from './sessions-drop'
 
@@ -16,6 +22,14 @@ import './agents.css'
 const k = (i: number) => ({ '--k': i }) as CSSProperties
 /** a text block's delay after its heading, in seconds: blocks come in in the order they are read */
 const w = (s: number) => ({ '--d': `${s}s` }) as CSSProperties
+/** a heading's words one by one, so a script can move its lines (files-title.tsx) */
+const split = (text: string) =>
+  text.split(' ').map((word, i, all) => (
+    <Fragment key={i}>
+      <span className="ag-r3__w">{word}</span>
+      {i < all.length - 1 && ' '}
+    </Fragment>
+  ))
 
 type PromptText = { agent: string; done: string; me: string; check: string }
 
@@ -103,6 +117,7 @@ export async function AgentsPage({ locale }: { locale: string }) {
   const ts = await getTranslations({ locale, namespace: 'subpages' })
   const next = nextSubpage('agents')
 
+  const prompt = t.raw('prompt') as PromptText
   const rich = { b: (chunks: ReactNode) => <b>{chunks}</b> }
   const grey = { g: (chunks: ReactNode) => <span className="ag-g">{chunks}</span> }
   const checks = t('r1.checks').split('|')
@@ -134,13 +149,18 @@ export async function AgentsPage({ locale }: { locale: string }) {
           label={t('label')}
           title={t('title')}
           line={t('line')}
-          prompt={t.raw('prompt') as PromptText}
+          prompt={prompt}
           facts={(['code', 'research', 'cover', 'first'] as const).map((key) => ({
             key: t(`facts.${key}`),
             value: t(`facts.${key}_v`),
             note: t(`facts.${key}_n`),
           }))}
         />
+
+        {/* 1: my look lifts the paper to the eye (agents.css .ag-me) */}
+        <MeLift />
+        {/* first screen -> 1: my line stays as the command and settles on the list it runs */}
+        <OpenToRun me={prompt.me} check={prompt.check} />
 
         {/* 1: the same terminal runs on. Seven checks, my look, and only then "done" */}
         <section className="ag-r1" data-sp-stop data-sp-name={t('parts.run')}>
@@ -160,8 +180,14 @@ export async function AgentsPage({ locale }: { locale: string }) {
               {t.rich('r1.p3', rich)}
             </p>
           </div>
-          <Progress pin className="ag-r1__track">
+          <Progress pin pinWhen="(min-height: 620px)" className="ag-r1__track">
             <div className="ag-r1__pin">
+              {/* my "checking" from the first screen is the command; the checks are its run */}
+              <p className="ag-rows__cmd" aria-hidden="true">
+                <em>{prompt.me}</em>
+                {prompt.check}
+                <b className="ag-rows__cmd-cur" />
+              </p>
               <ol className="ag-rows">
                 {checks.map((check, i) => (
                   <li key={check} style={k(i)}>
@@ -173,6 +199,9 @@ export async function AgentsPage({ locale }: { locale: string }) {
                   </li>
                 ))}
               </ol>
+              <p className="ag-wait" aria-hidden="true">
+                <i />
+              </p>
               <div className="ag-me">
                 <p>{t('r1.me')}</p>
                 <i>{t('r1.me_tag')}</i>
@@ -186,72 +215,119 @@ export async function AgentsPage({ locale }: { locale: string }) {
         </section>
       </div>
 
-      {/* 2: the path at poster size; the step being read is the dark one */}
-      <section className="ag-plate ag-r2" data-sp-stop data-sp-name={t('parts.path')}>
-        <Progress className="ag-path" at={0.6}>
-          <ol>
-            {words.map((word, i) => (
-              <li key={word} style={k(i)} data-last={i === words.length - 1 || undefined}>
-                <span className="ag-path__w">{word}</span>
-                {notes[i] && <span className="ag-path__n">{notes[i]}</span>}
-              </li>
-            ))}
-          </ol>
-        </Progress>
-        <div className="ag-r2__body">
-          <div>
-            <h2 className="ag-say" data-rv="rise">
-              {t('r2.say')}
-            </h2>
-            <p className="ag-skip" data-rv="write" style={w(0.3)}>
-              {t('r2.skip')}
-            </p>
-          </div>
-          <p className="ag-tx" data-rv="write" style={w(0.45)}>
-            {t('r2.p1')}
-          </p>
-          <p className="ag-tx" data-rv="write" style={w(0.6)}>
-            {t.rich('r2.p2', rich)}
-          </p>
-        </div>
-      </section>
+      {/* 1 -> 2: "done" stays, shrinks and lands as the last line of the path */}
+      <OkToPath ok={t('r1.ok')} />
 
-      {/* 3: the conversation fades, the note writes itself */}
-      <Progress className="ag-plate ag-r3" at={0.7} data-sp-stop data-sp-name={t('parts.files')}>
-        <h2 className="ag-r3__say">
-          <span>{t('r3.say1')}</span> <span className="ag-r3__gone">{t('r3.say2')}</span>
-        </h2>
-        <div className="ag-r3__grid">
-          <div className="ag-r3__body">
-            <p className="ag-tx" data-rv="write" style={w(0.55)}>
-              {t.rich('r3.p1', rich)}
+      {/* 2 and 3 share a box: rule 2 is held in it while rule 3's desk covers it (files-title.tsx) */}
+      <div className="ag-r23">
+        {/* 2: the path at poster size; the step being read is the dark one */}
+        <section className="ag-plate ag-r2" data-sp-stop data-sp-name={t('parts.path')}>
+          <Progress className="ag-path" at={0.6}>
+            {/* the path stands on the screen while it is written (ok-to-path.tsx): the track is
+              the scroll it takes, the stage holds the list in place */}
+            <div className="ag-path__track">
+              <div className="ag-path__stage">
+                <ol>
+                  {words.map((word, i) => (
+                    <li key={word} style={k(i)} data-last={i === words.length - 1 || undefined}>
+                      <span className="ag-path__w">
+                        {/* letters, so the caret can type the word (ok-to-path.tsx) */}
+                        {Array.from(word).map((c, j) => (
+                          <span key={j} className="ag-path__l">
+                            {c}
+                          </span>
+                        ))}
+                      </span>
+                      {notes[i] && <span className="ag-path__n">{notes[i]}</span>}
+                    </li>
+                  ))}
+                  {/* rule 1's "done", handed over (ok-to-path.tsx): the step the path ends in */}
+                  <li style={k(words.length)} data-ok>
+                    {/* letters one by one: the agent's "done" is erased and the path types it again */}
+                    <span className="ag-path__w" aria-label={t('r1.ok')}>
+                      {Array.from(t('r1.ok')).map((c, i) => (
+                        <span key={i} className="ag-ok__l" aria-hidden="true">
+                          {c}
+                        </span>
+                      ))}
+                      <b className="ag-ok__cur" aria-hidden="true" />
+                    </span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+          </Progress>
+          <div className="ag-r2__body">
+            <div>
+              <h2 className="ag-say" data-rv="rise">
+                {t('r2.say')}
+              </h2>
+              <p className="ag-skip" data-rv="write" style={w(0.3)}>
+                {t('r2.skip')}
+              </p>
+            </div>
+            <p className="ag-tx" data-rv="write" style={w(0.45)}>
+              {t('r2.p1')}
             </p>
-            <p className="ag-tx" data-rv="write" style={w(0.7)}>
-              {t.rich('r3.p2', rich)}
+            <p className="ag-tx" data-rv="write" style={w(0.6)}>
+              {t.rich('r2.p2', rich)}
             </p>
           </div>
-          <div className="ag-note-hold">
-            <div className="ag-note" data-rv="drop">
-              <div className="ag-note__in" style={k(0)}>
-                <h3>{t('r3.note')}</h3>
-                <p>{t('r3.note_s')}</p>
+        </section>
+
+        {/* 2 -> 3: the title comes line by line over rule 2, then the conversation leaves it */}
+        <FilesTitle />
+
+        {/* 3: the conversation leaves the title, the note comes in and writes itself */}
+        <Progress className="ag-plate ag-r3" at={0.7} data-sp-stop data-sp-name={t('parts.files')}>
+          <h2 className="ag-r3__say">
+            <span>{split(t('r3.say1'))}</span>{' '}
+            <span className="ag-r3__gone">{split(t('r3.say2'))}</span>
+          </h2>
+          <div className="ag-r3__grid">
+            <div className="ag-r3__body">
+              <p className="ag-tx" data-rv="write" style={w(0.55)}>
+                {t.rich('r3.p1', rich)}
+              </p>
+              <p className="ag-tx" data-rv="write" style={w(0.7)}>
+                {t.rich('r3.p2', rich)}
+              </p>
+            </div>
+            <div className="ag-note-hold">
+              <div className="ag-note" data-rv="drop">
+                <div className="ag-note__in" style={k(0)}>
+                  <h3>{t('r3.note')}</h3>
+                  <p>{t('r3.note_s')}</p>
+                </div>
+                <dl>
+                  {(['set', 'out', 'watch'] as const).map((key, i) => (
+                    <div key={key}>
+                      <dt className="ag-note__in" style={k(1 + i * 2)}>
+                        {t(`r3.${key}`)}
+                      </dt>
+                      <dd className="ag-note__in" style={k(2 + i * 2)}>
+                        {t(`r3.${key}_v`)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
-              <dl>
-                {(['set', 'out', 'watch'] as const).map((key, i) => (
-                  <div key={key}>
-                    <dt className="ag-note__in" style={k(1 + i * 2)}>
-                      {t(`r3.${key}`)}
-                    </dt>
-                    <dd className="ag-note__in" style={k(2 + i * 2)}>
-                      {t(`r3.${key}_v`)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
             </div>
           </div>
-        </div>
-      </Progress>
+        </Progress>
+      </div>
+
+      {/* 3 -> 4: the note folds into the brief the first small drop carries */}
+      <NoteToBrief
+        note={t('r3.note')}
+        sub={t('r3.note_s')}
+        items={(['set', 'out', 'watch'] as const).map((key) => ({
+          head: t(`r3.${key}`),
+          body: t(`r3.${key}_v`),
+        }))}
+        brief={t('r4.brief')}
+        lines={t('r4.brief_l').split('|')}
+      />
 
       {/* 4: the only liquid on the page */}
       <section className="ag-plate ag-r4" data-sp-stop data-sp-name={t('parts.sessions')}>

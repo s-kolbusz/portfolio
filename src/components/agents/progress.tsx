@@ -2,6 +2,8 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
 
+import { screenH } from './screen'
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 /**
@@ -51,14 +53,16 @@ export function Progress({
       let p = 1
       if (!reduced.matches) {
         const r = el.getBoundingClientRect()
-        const vh = window.innerHeight
+        const vh = screenH()
         p =
           pin && pinned.matches
             ? clamp01(-r.top / Math.max(1, r.height - vh))
             : clamp01((vh * at - r.top) / Math.max(1, r.height))
       }
-      // whole thousandths: no style work while the part is off screen and its value is not changing
-      const q = Math.round(p * 1000) / 1000
+      // ten-thousandths: fine enough that a part crossing the whole screen on a short stretch of scroll
+      // does not step (thousandths moved rule 1's paper ~15 px at a time), and still no style work
+      // while the part is off screen and its value is not changing
+      const q = Math.round(p * 10000) / 10000
       if (q === last) return
       last = q
       el.style.setProperty('--p', String(q))

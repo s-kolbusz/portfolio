@@ -11,6 +11,8 @@
   --u: calc(var(--ag-w) / 100);
   --ag-x: calc((100vw - var(--ag-w)) / 2);
   --ag-green: #3fd493;
+  /* the same green where it stands on paper, dark enough to read there */
+  --ag-green-paper: #0f9d63;
   --ag-sheet: #fffefb;
 }
 .ag b {
@@ -128,7 +130,9 @@
 .ag-type {
   display: inline-block;
   vertical-align: bottom;
-  overflow: hidden;
+  /* typed letter by letter: cut only at the side, never through the letters' tops and tails */
+  overflow-x: clip;
+  overflow-y: visible;
   white-space: nowrap;
 }
 .ag-cursor {
@@ -172,14 +176,105 @@
   list-style: none;
   font: 400 clamp(13px, calc(var(--u) * 1.75), 28px) / 1.2 var(--sys-mono);
 }
+/* first screen -> 1 (open-to-run.tsx): the command whose run the list is. My line from the first
+   screen travels here and settles on it; its cursor jumps into the first check as the run starts */
+.ag-rows__cmd {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  padding: calc(0.6svh + 5px) var(--ag-x);
+  font: 400 clamp(13px, calc(var(--u) * 1.75), 28px) / 1.2 var(--sys-mono);
+  white-space: nowrap;
+  color: var(--sys-paper);
+}
+.ag-rows__cmd em {
+  margin-right: 1.4ch;
+  font-style: normal;
+  color: rgba(251, 249, 244, 0.4);
+}
+.ag-rows__cmd-cur {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 0.35em;
+  vertical-align: -0.15em;
+  background: var(--ag-green);
+  opacity: calc(1 - clamp(0, (var(--p, 1) - 0.015) / 0.01, 1));
+}
+.ag-rows li:first-child .ag-rows__cur {
+  --cur: min(clamp(0, (var(--p, 1) - 0.015) / 0.01, 1), 1 - var(--lit));
+}
+/* the travelling line (fixed while it travels; the script writes its size, colours and place) */
+.ag-cmdline {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: baseline;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding-inline: var(--ag-x);
+  font-family: var(--sys-mono);
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-cmdline[hidden] {
+  display: none;
+}
+/* the ground under the travelling prompt (--ground 0..1): ink up to the screen's top, so what has
+   scrolled under it does not come out above it. Its lower edge is a hard cut: a soft fade there
+   turned rule 1's heading into a light-to-grey gradient as it passed (owner, 2026-12-01: no fog) */
+.ag-cmdline {
+  /* the row itself is a shade lighter than the ink (--strip 1..0, open-to-run.tsx): a real strip the
+     text slides under, darkening to the ink as the list settles under it */
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--sys-paper) calc(var(--strip, 0) * 7%), var(--sys-ink))
+      calc(var(--ground, 0) * 100%),
+    transparent
+  );
+}
+.ag-cmdline::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 100vh;
+  background: color-mix(in srgb, var(--sys-ink) calc(var(--ground, 0) * 100%), transparent);
+}
+/* the run's output, printed line by line under the command (open-to-run.tsx writes --printed) */
+.ag-rows[data-print] li {
+  opacity: clamp(0, var(--printed, 99) - var(--k), 1);
+}
+.ag-cmdline em {
+  flex: none;
+  font-style: normal;
+}
+.ag-cmdline i {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ag-cmdline[data-idle] i {
+    animation: ag-blink 1.1s steps(1) infinite;
+  }
+}
+.ag-band--me[data-handed] > * {
+  visibility: hidden;
+}
 .ag-rows li {
-  --lit: clamp(0, (var(--p, 1) - 0.03 - var(--k) * 0.085) / 0.05, 1);
+  /* the run is ~0.4 of the pinned track; the rest is my look (A with C's wait, owner 2026-11-30) */
+  --lit: clamp(0, (var(--p, 1) - 0.035 - var(--k) * 0.052) / 0.033, 1);
   position: relative;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 16px;
-  padding: calc(0.9svh + 6px) var(--ag-x);
+  padding: calc(0.6svh + 5px) var(--ag-x);
   color: color-mix(in srgb, var(--sys-paper) calc(var(--lit) * 100%), rgba(251, 249, 244, 0.26));
 }
 .ag-rows li:nth-child(odd) {
@@ -198,7 +293,7 @@
   transform: scaleX(calc(var(--lit) * (1 - var(--lit)) * 4));
 }
 .ag-rows__cur {
-  --cur: min(clamp(0, (var(--p, 1) - 0.03 - var(--k) * 0.085 + 0.04) / 0.01, 1), 1 - var(--lit));
+  --cur: min(clamp(0, (var(--p, 1) - 0.035 - var(--k) * 0.052 + 0.03) / 0.008, 1), 1 - var(--lit));
   display: inline-block;
   width: 0.55em;
   height: 1.05em;
@@ -215,17 +310,56 @@
   opacity: var(--lit);
   transform: translateX(calc((1 - var(--lit)) * 14px));
 }
-/* my look comes in over the terminal like a sheet: the human step, not a tool's */
+/* the checks have passed and the terminal waits: the same green cursor drops under the list and
+   blinks, "done" stands at four fifths (direction C's wait) */
+.ag-wait {
+  /* it waits where the paper is about to arrive and takes no height of its own, so the pinned screen
+     still fits "done" and its note */
+  margin: 0 0 calc(-2 * (0.6svh + 5px) - 1.2em);
+  padding: calc(0.6svh + 5px) var(--ag-x);
+  font: 400 clamp(13px, calc(var(--u) * 1.75), 28px) / 1.2 var(--sys-mono);
+  opacity: calc(
+    clamp(0, (var(--p, 1) - 0.385) / 0.01, 1) * (1 - clamp(0, (var(--p, 1) - 0.44) / 0.03, 1))
+  );
+}
+.ag-wait i {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  vertical-align: -0.15em;
+  background: var(--ag-green);
+}
+/* my look (direction A, owner 2026-11-30): the paper comes back from the left, is lifted to the eye
+   (it grows about 4.5x around the start of the sentence and covers the terminal), the sentence is
+   drawn past the eye to its last word as you scroll, and the paper is put back. Only then the tag
+   and the last fifth of "done". --tw (the sentence's width) and --dy (from the band to the middle of
+   the pinned screen) come from me-lift.tsx; without them the paper only slides in. */
 .ag-me {
-  --m: clamp(0, (var(--p, 1) - 0.62) / 0.1, 1);
+  --S: 4.5;
+  --m0: clamp(0, (var(--p, 1) - 0.41) / 0.1, 1);
+  --m: calc(var(--m0) * var(--m0) * (3 - 2 * var(--m0)));
+  --l0: calc(clamp(0, (var(--p, 1) - 0.51) / 0.08, 1) - clamp(0, (var(--p, 1) - 0.8) / 0.08, 1));
+  --l: calc(var(--l0) * var(--l0) * (3 - 2 * var(--l0)));
+  --r0: clamp(0, (var(--p, 1) - 0.58) / 0.21, 1);
+  --r: calc(var(--r0) * var(--r0) * (3 - 2 * var(--r0)));
+  --s: calc(1 + (var(--S) - 1) * var(--l));
+  --pan: calc(max(0px, var(--tw, 0px) * var(--s) - (100vw - 2 * var(--ag-x))) * var(--r));
+  position: relative;
+  z-index: 2;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 40px;
-  padding: calc(1.4svh + 12px) var(--ag-x);
+  padding: calc(0.9svh + 10px) var(--ag-x);
   background: var(--sys-paper);
   color: var(--sys-ink);
-  transform: translateX(calc((var(--m) - 1) * 102%));
+  transform-origin: var(--ag-x) 50%;
+  transform: translateX(calc((var(--m) - 1) * 102%)) translateY(calc(var(--dy, 0px) * var(--l)))
+    translateX(calc(-1 * var(--pan))) scale(var(--s));
+}
+/* the tag is added once the paper is back in its place */
+.ag-me i {
+  opacity: clamp(0, (var(--p, 1) - 0.88) / 0.03, 1);
 }
 .ag-me p {
   margin: 0;
@@ -246,7 +380,7 @@
    of the pinned screen moves with the list instead of waiting grey */
 .ag-ok {
   --f: calc(
-    clamp(0, (var(--p, 1) - 0.03) / 0.56, 1) * 0.8 + clamp(0, (var(--p, 1) - 0.66) / 0.12, 1) * 0.2
+    clamp(0, (var(--p, 1) - 0.035) / 0.36, 1) * 0.8 + clamp(0, (var(--p, 1) - 0.88) / 0.07, 1) * 0.2
   );
   display: flex;
   justify-content: space-between;
@@ -257,7 +391,7 @@
 .ag-ok p {
   margin: 0;
   font:
-    900 min(calc(var(--u) * 12.6), 21svh) / 0.95 'Mattone',
+    900 min(calc(var(--u) * 12.6), 18svh) / 0.95 'Mattone',
     system-ui,
     sans-serif;
   letter-spacing: -0.045em;
@@ -278,7 +412,7 @@
   font-style: normal;
   text-align: right;
   color: var(--sp-fg-2);
-  opacity: clamp(0, (var(--p, 1) - 0.74) / 0.08, 1);
+  opacity: clamp(0, (var(--p, 1) - 0.94) / 0.04, 1);
 }
 
 /* ---------- 2: the path ---------- */
@@ -330,6 +464,146 @@
   transform-origin: 0 50%;
   transform: scaleX(clamp(0, (var(--p, 1) - 0.84) * 8, 1));
 }
+/* the path ends in rule 1's "done" (1 -> 2, ok-to-path.tsx): it waits grey, like a step not yet
+   read, and fills with green as in rule 1 once the reading line gets to it */
+/* 1 -> 2, direction B (ok-to-path.tsx): rule 1's "done" is the path's last line. Without the
+   script (or with reduced motion) it simply stands there, in the green that reads on paper */
+.ag-path li[data-ok] .ag-path__w {
+  color: var(--ag-green-paper);
+}
+/* while the script runs the path: "done" enters as the first row and every step is printed whole in
+   the row it leaves, like output above a prompt. Rows keep their place; nothing fades */
+.ag-path ol[data-b] li {
+  visibility: hidden;
+}
+.ag-path ol[data-b] li[data-on],
+.ag-path ol[data-b] li[data-ok] {
+  visibility: visible;
+}
+.ag-path ol[data-b] li[data-ok] {
+  position: relative;
+  z-index: 1;
+  will-change: transform;
+}
+.ag-path ol[data-b] li:not([data-ok]) .ag-path__w {
+  color: rgb(43 38 32 / 0.3);
+}
+.ag-path ol[data-b] li[data-now] .ag-path__w {
+  color: var(--sys-ink);
+}
+.ag-path ol[data-b] .ag-path__n {
+  visibility: hidden;
+  opacity: 1;
+  transform: none;
+  color: rgb(43 38 32 / 0.5);
+}
+.ag-path ol[data-b] li[data-full] .ag-path__n {
+  visibility: visible;
+}
+.ag-path ol[data-b] li[data-now][data-full] .ag-path__n {
+  color: var(--sys-ink);
+}
+.ag-path ol[data-b] li[data-last] .ag-path__w::after {
+  transform: scaleX(var(--underline, 0));
+  transition: transform 0.45s cubic-bezier(0.3, 0, 0.2, 1);
+}
+/* one caret writes the path (owner, 2026-12-01): a step's word is typed letter by letter in the
+   caret's line, then Enter takes the caret to the next line */
+/* a letter not typed yet keeps its room: rows never change height while the path is written, so
+   nothing under the caret's line moves (owner, 2026-12-01: the page jumped) */
+.ag-path__l[data-off] {
+  visibility: hidden;
+}
+.ag-path ol[data-b] li[data-ok] {
+  transition: transform 0.16s cubic-bezier(0.3, 0, 0.2, 1);
+}
+/* the path stands while it is written (ok-to-path.tsx pins its stage): each Enter pushes the written
+   rows up one, at the same pace the caret's line steps down, so the caret stays where it is */
+.ag-path ol[data-b] {
+  transition: transform 0.16s cubic-bezier(0.3, 0, 0.2, 1);
+  will-change: transform;
+}
+.ag-path ol[data-b] li[data-ok] .ag-ok__cur {
+  transform: translateX(var(--cx, 0px));
+}
+/* "done" on the path is a line still being written (owner, 2026-12-01). On paper it is the agent's
+   plain text, in ink: green belongs to the run. A terminal caret stands after it and blinks while
+   it waits; it erases the word at its own pace once it lands, waits through the steps, and types
+   the word again after the last one. Only then (data-done) is it green and the caret gone.
+   ok-to-path.tsx drives it in time, not by the scroll. Without the script it stands green */
+.ag-path ol[data-b] li[data-ok] .ag-path__w {
+  color: var(--sys-ink);
+}
+.ag-path ol[data-b] li[data-ok][data-done] .ag-path__w {
+  color: var(--ag-green-paper);
+}
+.ag-ok__l[hidden] {
+  display: none;
+}
+.ag-ok__cur {
+  display: none;
+  width: 0.4em;
+  height: 0.7em;
+  margin-left: 0.1em;
+  vertical-align: baseline;
+  background: var(--ag-green-paper);
+}
+.ag-path ol[data-b] li[data-cur] .ag-ok__cur {
+  display: inline-block;
+}
+/* the same caret on the travelling word: green of the run above the paper's edge, the paper's green
+   below it (--cy: the caret's top in the word, ok-to-path.tsx) */
+.ag-okfly__l[hidden] {
+  display: none;
+}
+.ag-okfly__cur {
+  display: none;
+  width: 0.4em;
+  height: 0.7em;
+  margin-left: 0.1em;
+  vertical-align: baseline;
+  background: linear-gradient(
+    180deg,
+    var(--ag-green) calc(var(--cut, 100%) - var(--cy, 0px)),
+    var(--ag-green-paper) calc(var(--cut, 100%) - var(--cy, 0px))
+  );
+}
+.ag-okfly[data-cur] .ag-okfly__cur {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ag-path ol[data-b] li[data-cur][data-idle] .ag-ok__cur,
+  .ag-okfly[data-cur][data-idle] .ag-okfly__cur {
+    animation: ag-blink 1.06s steps(1) infinite;
+  }
+}
+/* "done" on its way from the run to the path: fixed, one layer. The script writes its place and
+   size, and --cut: where rule 2's paper edge crosses it. Above the edge it is the run's green on
+   ink, below it plain ink on paper (green belongs to the run); the line between them is hard */
+.ag-okfly {
+  position: fixed;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  margin: 0;
+  font-family: 'Mattone', system-ui, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(
+    180deg,
+    var(--ag-green) var(--cut, 100%),
+    var(--sys-ink) var(--cut, 100%)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-okfly[hidden] {
+  display: none;
+}
 .ag-path__n {
   flex: 0 1 15em;
   max-width: 15em;
@@ -356,6 +630,16 @@
   align-items: start;
   margin-top: calc(var(--u) * 6);
 }
+/* the three columns stand on one line: the first line of each paragraph sits on the heading's first
+   baseline (the second paragraph is a sibling in the grid, not a follow-on, so it loses the gap) */
+@media (min-width: 701px) {
+  .ag-r2__body {
+    align-items: baseline;
+  }
+  .ag-r2__body > .ag-tx {
+    margin-top: 0;
+  }
+}
 .ag-skip {
   margin: 24px 0 0;
   font: 400 clamp(11px, calc(var(--u) * 0.95), 14px) / 1.6 var(--sys-mono);
@@ -364,23 +648,31 @@
 
 /* ---------- 3: the note ---------- */
 .ag-r3 {
+  /* the title's size: the text and the note are placed against its lines */
+  --say: min(calc(var(--u) * 9.4), 17svh);
   padding: calc(var(--u) * 13) var(--ag-x) calc(var(--u) * 13);
-  /* paper warms into the note's ground over a third of a screen: no hard edge between 2 and 3 */
-  background: linear-gradient(var(--sys-paper), #efeadf 34svh);
+  /* the note's desk, with a hard edge to rule 2's paper (owner, 2026-12-01: the warming gradient
+     was dull) */
+  background: #efeadf;
 }
 .ag-r3__say {
+  position: relative;
   margin: 0 0 0 -0.04em;
   font:
-    900 min(calc(var(--u) * 9.4), 17svh) / 0.98 'Mattone',
+    900 var(--say) / 0.98 'Mattone',
     system-ui,
     sans-serif;
   letter-spacing: -0.045em;
   max-width: 11ch;
 }
-/* the conversation fades as the page goes on: what was said in it is gone with the session */
+/* the conversation leaves the title once it stands (files-title.tsx): what was said in it is gone
+   with the session. It no longer greys out (owner, 2026-12-01) */
 .ag-r3__gone {
   display: block;
-  color: rgb(43 38 32 / calc(1 - clamp(0, (var(--p, 1) - 0.04) / 0.4, 1) * 0.8));
+}
+/* words that a script moves, line by line */
+.ag-r3__w {
+  display: inline-block;
 }
 .ag-r3__grid {
   display: grid;
@@ -389,11 +681,34 @@
   align-items: start;
   margin-top: calc(var(--u) * 8);
 }
+/* the conversation's line only passes through (files-title.tsx sets data-tight): it holds no room,
+   so once it has left there is no hole under the title. On wide screens the note stands beside
+   "plikach," (its top under the first line's descenders) and the text under that line, so the
+   title, the text and the note fit on one screen (owner, 2026-12-02) */
+.ag-r3[data-tight] .ag-r3__gone {
+  position: absolute;
+  left: 0;
+}
+/* where the whole rule fits on the screen it stands while the scroll plays it (files-title.tsx): its
+   top gets the room the stand takes */
+.ag-r3[data-seq] {
+  padding-top: calc(var(--u) * 13 + var(--seq-len, 0px));
+}
+@media (min-width: 701px) {
+  .ag-r3[data-tight] .ag-r3__grid {
+    margin-top: calc(var(--say) * -0.64);
+  }
+  .ag-r3[data-tight] .ag-r3__body {
+    padding-top: calc(var(--say) * 0.64 + var(--u) * 4);
+  }
+}
 .ag-note {
   padding: calc(var(--u) * 4) calc(var(--u) * 3.8) calc(var(--u) * 4.6);
   background: var(--ag-sheet);
   box-shadow: 0 40px 80px rgba(43, 38, 32, 0.2);
-  transform: rotate(2.2deg);
+  /* the tilt it rests at; note-to-brief.tsx reads it (the reveal turns the sheet on its way in) */
+  --tilt: 2.2deg;
+  transform: rotate(var(--tilt));
   font: 400 clamp(13px, calc(var(--u) * 1.2), 19px) / 1.6 var(--sys-mono);
 }
 .ag-note h3 {
@@ -425,12 +740,18 @@
 /* the note writes itself, part by part, top to bottom, as a file being saved */
 .ag-note__in {
   --w: clamp(0, (var(--p, 1) - 0.16 - var(--k) * 0.075) / 0.11, 1);
-  clip-path: inset(0 0 calc((1 - var(--w)) * 100%) 0);
+  /* the mask reaches 0.4em past the box on every side, so it never cuts accents or tails */
+  clip-path: inset(-0.4em -0.4em calc((1 - var(--w)) * (100% + 0.4em) - 0.4em) -0.4em);
 }
 @supports (height: round(down, 10px, 1px)) {
   /* a line at a time */
   .ag-note dd.ag-note__in {
-    clip-path: inset(0 0 calc(100% - round(down, var(--w) * 100% + 0.01px, 1lh)) 0);
+    clip-path: inset(
+      -0.4em -0.4em
+        calc(
+          100% - round(down, var(--w) * 100% + 0.01px, 1lh) - 0.4em * round(down, var(--w), 1)
+        ) -0.4em
+    );
   }
 }
 
@@ -566,6 +887,72 @@
 }
 .ag-r4__brief span {
   display: block;
+}
+
+/* handoff 3 -> 4 (note-to-brief.tsx): one sheet, rewritten from the note into the brief on its way
+   down. The script moves it (fixed to the screen while it travels) and writes the in-between sizes:
+   --title/--sub/--head/--body (px), the gaps, --lineH and --z (0 = the note, 1 = the brief); at 1
+   every value is the brief's own, so the brief takes over without a visible change */
+.ag-hand {
+  position: fixed;
+  /* over rule 4's type, as the brief is: it lands on top of the plate */
+  z-index: 3;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  background: var(--ag-sheet);
+  color: var(--sys-ink);
+  box-shadow: 0 calc(40px - 18px * var(--z, 0)) calc(80px - 36px * var(--z, 0))
+    rgba(43, 38, 32, calc(0.2 - 0.02 * var(--z, 0)));
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-hand__row {
+  margin: 0;
+  font: 400 var(--body) / var(--lineH) var(--sys-mono);
+  overflow-wrap: break-word;
+}
+.ag-hand__row[data-row='title'] {
+  margin-bottom: var(--gapTitle);
+  font:
+    900 var(--title) / calc(1.1 - 0.1 * var(--z, 0)) 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: calc(-0.02em * (1 - var(--z, 0)));
+}
+.ag-hand__row[data-row='title'][data-new] {
+  font-weight: 700;
+}
+.ag-hand__row[data-row='sub'] {
+  font-size: var(--sub);
+  color: rgba(43, 38, 32, 0.72);
+}
+.ag-hand__row[data-row='head']:not([data-new]) {
+  margin-top: var(--gapHead);
+  font:
+    700 var(--head) / 1.2 'Mattone',
+    system-ui,
+    sans-serif;
+}
+.ag-hand__row[data-row='head'][data-new],
+.ag-hand__row[data-row='line'] {
+  font-size: var(--head);
+}
+.ag-hand__row[data-row='body'] {
+  margin-top: var(--gapBody);
+}
+/* the caret: where the editing is */
+.ag-hand__caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--sys-ink);
+}
+.ag-hand__caret[hidden] {
+  display: none;
 }
 .ag-r4__body {
   display: grid;
@@ -900,7 +1287,7 @@
       animation-fill-mode: both;
       animation-duration: auto;
       animation-timeline: view();
-      animation-range: cover 60% cover 86%;
+      animation-range: cover 48% cover 74%;
     }
     .ag-band--me::before {
       animation-name: ag-band-in, ag-band-off;
@@ -911,7 +1298,7 @@
       animation-timeline: auto, view();
       animation-range:
         normal,
-        cover 60% cover 86%;
+        cover 48% cover 74%;
     }
     .ag-band--me em {
       animation-name: ag-show, ag-band-ink-em;
@@ -922,46 +1309,104 @@
       animation-timeline: auto, view();
       animation-range:
         normal,
-        cover 60% cover 86%;
+        cover 48% cover 74%;
     }
   }
   .ag-void i {
     animation: ag-blink 1.1s steps(1) infinite;
   }
-  /* pinned: the run holds the screen while the checks pass */
-  @media (min-width: 701px) and (min-height: 620px) {
+  .ag-wait i {
+    animation: ag-blink 1.1s steps(1) infinite;
+  }
+  /* pinned: the run holds the screen while the checks pass (phones too, since the run fits a phone
+     screen: unpinned, the checks passed while the list was already leaving the top) */
+  @media (min-height: 620px) {
     .ag-r1__track {
-      height: 230svh;
+      height: 330svh;
+    }
+    /* the command stands at the top of the pinned screen, where my line from the first screen holds
+       while rule 1's text passes (open-to-run.tsx): the line only shrinks into it, it never moves */
+    .ag-rows__cmd {
+      position: absolute;
+      top: 76px;
+      left: 0;
+      right: 0;
     }
     .ag-r1__pin {
       position: sticky;
       top: 0;
       height: 100svh;
-      padding-top: var(--sys-s6);
+      /* the run starts right under the command line (76 px, one row's height), as output does in a
+         terminal; centred, it pushed "done" under rule 2's rising paper */
+      justify-content: flex-start;
+      padding-top: calc(
+        76px + 1.2 * clamp(13px, calc(var(--u) * 1.75), 28px) + 2 * (0.6svh + 5px) + 4px
+      );
       overflow: hidden;
+    }
+  }
+  /* on a phone the run starts right under the command, not in the middle of the screen */
+  @media (max-width: 700px) and (min-height: 620px) {
+    .ag-r1__pin {
+      justify-content: flex-start;
+      padding-top: 128px;
+    }
+  }
+  /* short laptop screens (under ~760 px tall): tighter rows, so "done" and its note still fit */
+  @media (min-width: 701px) and (min-height: 620px) and (max-height: 760px) {
+    .ag .ag-r1__pin {
+      padding-top: calc(76px + 1.2 * clamp(13px, calc(var(--u) * 1.75), 28px) + 12px);
+    }
+    .ag .ag-rows li,
+    .ag .ag-rows__cmd,
+    .ag .ag-wait {
+      padding-block: 4px;
+    }
+    .ag .ag-wait {
+      margin-bottom: calc(-8px - 1.2em);
+    }
+  }
+  /* phones up to ~860 px tall (iPhone SE to iPhone 11 Pro): tighter rows, so "done" and its note still fit */
+  @media (max-width: 700px) and (min-height: 620px) and (max-height: 860px) {
+    .ag .ag-r1__pin {
+      padding-top: 118px;
+    }
+    .ag .ag-rows li,
+    .ag .ag-rows__cmd,
+    .ag .ag-wait {
+      padding-block: 4px;
+    }
+    .ag .ag-wait {
+      margin-bottom: calc(-8px - 1.2em);
+    }
+    .ag .ag-me {
+      padding-block: 16px;
+    }
+    .ag .ag-ok {
+      padding-top: 22px;
     }
   }
   /* the text that is read comes in once, in reading order: a heading rises out of its own line, the
      blocks after it are written in from the top, the note is laid down on the page */
   /* clip-path only animates between two insets, so the shown state is an inset too */
   .sp-reveal[data-rv-ready] [data-rv='rise'] {
-    clip-path: inset(-0.3em -0.3em -0.3em -0.3em);
+    clip-path: inset(-0.5em);
     transition:
       clip-path 0.9s var(--sp-in),
       transform 0.9s var(--sp-in);
   }
   .sp-reveal[data-rv-ready] [data-rv='rise']:not([data-in]) {
-    clip-path: inset(100% -0.3em -0.3em -0.3em);
+    clip-path: inset(100% -0.5em -0.5em -0.5em);
     transform: translateY(0.35em);
   }
   .sp-reveal[data-rv-ready] [data-rv='write'] {
-    clip-path: inset(-0.2em -0.2em -0.2em -0.2em);
+    clip-path: inset(-0.5em);
     transition:
       clip-path 1.1s cubic-bezier(0.4, 0, 0.2, 1) var(--d, 0s),
       transform 1.1s var(--sp-in) var(--d, 0s);
   }
   .sp-reveal[data-rv-ready] [data-rv='write']:not([data-in]) {
-    clip-path: inset(-0.2em -0.2em 100% -0.2em);
+    clip-path: inset(-0.5em -0.5em 100% -0.5em);
     transform: translateY(8px);
   }
   .sp-reveal[data-rv-ready] [data-rv='drop'] {
@@ -969,30 +1414,37 @@
       transform 0.42s cubic-bezier(0.3, 0, 0.2, 1),
       opacity 0.3s ease;
   }
+  /* 2 -> 3: the scroll brings rule 3's text and note in once the conversation has left the title
+     (files-title.tsx writes --text-in and --note-in): the text is written in from the top; where the
+     whole rule fits on the screen the note comes in from beyond the right edge onto the desk */
+  .sp-reveal[data-rv-ready] .ag-r3[data-seq] .ag-note[data-rv] {
+    opacity: 1;
+    transform: translateX(calc((1 - var(--note-in, 1)) * 85vw)) translateY(var(--hold-y, 0px))
+      rotate(var(--tilt));
+    transition: none;
+  }
+  .sp-reveal[data-rv-ready] .ag-r3[data-tight] .ag-r3__body [data-rv] {
+    clip-path: inset(-0.5em -0.5em calc((1 - var(--text-in, 1)) * (100% + 1em) - 0.5em) -0.5em);
+    transform: none;
+    transition: none;
+  }
   .sp-reveal[data-rv-ready] [data-rv='drop']:not([data-in]) {
     opacity: 0;
     transform: translateY(-24px) rotate(5deg);
   }
-  /* 1 -> 2: the paper of rule 2 slides up under the pinned "done" before the run lets go */
-  @media (min-width: 701px) and (min-height: 620px) {
+  /* 1 -> 2: the paper of rule 2 slides up under the pinned "done" before the run lets go. How far it
+     overlaps the run is set by ok-to-path.tsx (margin-top), so that when the run lets go the ink
+     under "done" is exactly as tall as the gap above it (owner, 2026-12-01) */
+  @media (min-height: 620px) {
     .ag-r2 {
       z-index: 1;
-      margin-top: -14svh;
     }
   }
+  /* 2 -> 3: rule 3's desk slides over rule 2, which goes on up slower (files-title.tsx) */
+  .ag-r3 {
+    z-index: 2;
+  }
   @supports (animation-timeline: view()) {
-    /* 3 -> 4: the note lags behind its plate as it leaves, so for a moment it lies across both grounds
-       and the sheet is the edge, not a line */
-    .ag-note-hold {
-      position: relative;
-      z-index: 2;
-      animation-name: ag-lag;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-duration: auto;
-      animation-timeline: view();
-      animation-range: exit 0% exit 100%;
-    }
     /* 5 -> 6: the ink comes in as the half it was in rule 5 and widens to the full screen */
     .ag-r6::before {
       animation-name: ag-widen;
@@ -1035,11 +1487,6 @@
   }
   to {
     width: calc(var(--n) * 1ch);
-  }
-}
-@keyframes ag-lag {
-  to {
-    transform: translateY(14svh);
   }
 }
 @keyframes ag-widen {
@@ -1171,6 +1618,7 @@
     font-size: 11px;
   }
   .ag-me {
+    --S: 3.4;
     display: block;
     padding: 26px var(--ag-x);
   }
@@ -1229,7 +1677,7 @@
   .ag-note {
     margin: 44px 4px 0 10px;
     padding: 28px 24px 34px;
-    transform: rotate(1.6deg);
+    --tilt: 1.6deg;
     font-size: 13px;
   }
   .ag-r4__say {
