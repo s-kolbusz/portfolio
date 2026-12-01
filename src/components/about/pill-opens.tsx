@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 
-import { pageY, readStop } from './stop'
+import { onResize, pageTimeline, pageY, readStop, viewAnim } from './stop'
 
 /** the scroll positions of the flight, as shares of the screen's height */
 const LAND = 0.38 // the photo's own place this far down the screen: it has landed
@@ -100,6 +100,48 @@ export function PillOpens() {
       }% round ${round / kx}px / ${round / ky}px)`
       const clipAll = 'inset(0% 0% 0% 0% round 0px / 0px)'
 
+      // phones (no stop): the house stands right under its heading. It flies out of the capsule and
+      // opens on its own way up the screen, from when its top is in the lower part of the screen
+      // (the heading and the capsule are on the screen above it) till it is a little above the middle;
+      // nothing here depends on page positions or the screen's height (stop.tsx, viewAnim)
+      if (!readStop(path)) {
+        const ease = 'cubic-bezier(0.37, 0, 0.63, 1)'
+        const atHome = `translate(0px, 0px) rotate(${homeTilt}deg) scale(1, 1)`
+        const photo = getComputedStyle(pill).backgroundImage
+        const from = 'cover 12%'
+        const to = 'cover 42%'
+        emptied = viewAnim(
+          pill,
+          [
+            { offset: 0, backgroundImage: photo, easing: 'steps(1, start)' },
+            { offset: 1, backgroundImage: 'none' },
+          ],
+          img,
+          from,
+          to
+        )
+        path.dataset.abArmed = ''
+        anim = viewAnim(
+          img,
+          [
+            {
+              offset: 0,
+              transform: onPill,
+              clipPath: clipPill,
+              opacity: 0,
+              easing: 'steps(1, start)',
+            },
+            { offset: 0.001, transform: onPill, clipPath: clipPill, opacity: 1, easing: ease },
+            { offset: 1, transform: atHome, clipPath: clipAll, opacity: 1 },
+          ],
+          img,
+          from,
+          to
+        )
+        path.dispatchEvent(new Event('ab-fence'))
+        return
+      }
+
       // the heading stands once its last line has risen (about.css: headings rise till cover 32%);
       // nothing leaves it before that (owner, 30.11: one thing at a time)
       const hr = heading.getBoundingClientRect()
@@ -154,7 +196,7 @@ export function PillOpens() {
       ]
       const keys = sinks ? path4(1, 1, 0) : path4(1, 1, 1)
       const photo = getComputedStyle(pill).backgroundImage
-      const view = () => new ScrollTimeline({ source: root, axis: 'block' })
+      const view = pageTimeline
       emptied = pill.animate(
         [
           { offset: 0, backgroundImage: photo },
@@ -181,7 +223,7 @@ export function PillOpens() {
       path.dataset.abArmed = ''
       anim = img.animate(keys, {
         fill: 'both',
-        timeline: new ScrollTimeline({ source: root, axis: 'block' }),
+        timeline: pageTimeline(),
       })
       // the screen out of the second capsule follows the fence's way back (screen-opens.tsx)
       path.dataset.abFence = `${s2},${s3}`
@@ -203,7 +245,8 @@ export function PillOpens() {
     ro.observe(pill.closest('h2') ?? pill)
     document.fonts?.ready.then(again)
     // the viewport's height alone (a phone's toolbar) does not resize the page
-    window.addEventListener('resize', again)
+    // the screen's height alone (a phone's toolbar) does not move anything
+    const unResize = onResize(again)
     still.addEventListener('change', again)
     // the first screen's entry moves things with transforms, which no observer sees: measure again
     // once it has played
@@ -212,7 +255,7 @@ export function PillOpens() {
       dead = true
       cancelAnimationFrame(raf)
       clearTimeout(late)
-      window.removeEventListener('resize', again)
+      unResize()
       still.removeEventListener('change', again)
       path.removeEventListener('ab-stop', again)
       ro.disconnect()

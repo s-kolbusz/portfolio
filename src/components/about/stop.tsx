@@ -9,6 +9,32 @@ const LEN = 1.1
 const TOP = 0.1
 const FOOT = 0.04
 
+/**
+ * Window resizes, but not the ones that only change the height on a touch screen: the browser's bar
+ * shows and hides as the page scrolls, and measuring every step again in the middle of a swipe made
+ * the page restart its motion. Nothing on a phone depends on the screen's height. Returns the
+ * cleanup.
+ */
+export function onResize(cb: () => void) {
+  const touch = matchMedia('(pointer: coarse)')
+  let width = window.innerWidth
+  const resized = () => {
+    const sameWidth = window.innerWidth === width
+    width = window.innerWidth
+    if (!(touch.matches && sameWidth)) cb()
+  }
+  window.addEventListener('resize', resized)
+  return () => window.removeEventListener('resize', resized)
+}
+
+let shared: ScrollTimeline | undefined
+/** the page's scroll as one timeline, shared by every step on the page (one per animation cost the
+ * browser a timeline to track each) */
+export function pageTimeline() {
+  shared ??= new ScrollTimeline({ source: document.documentElement, axis: 'block' })
+  return shared
+}
+
 /** where a stop is, once measured: the scroll position it starts at and how long it holds, in px */
 export interface StopAt {
   start: number
@@ -34,6 +60,30 @@ export function pageY(el: Element, rect = el.getBoundingClientRect()) {
 }
 
 /**
+ * Phones (owner, 2026-12-01): no step is timed against the page's scroll there. A part's column is
+ * taller than the screen and the iPhone's bar changes the screen's height as the page scrolls, so
+ * steps timed in page positions were measured again and again, restarted, and waited hidden on the
+ * screen. Instead each thing moves on its own view of the scroll (its way through the screen), which
+ * the browser keeps by itself whatever the bar does; the story's order is the column's order. The
+ * text rises in CSS on the same kind of view (about.css). Ranges are view ranges: 'entry 60%' is the
+ * moment 60% of the subject has come up into the screen, 'cover 50%' when its centre is mid-screen.
+ */
+export function viewAnim(
+  el: Element,
+  keys: Keyframe[],
+  subject: Element,
+  rangeStart: string,
+  rangeEnd: string
+) {
+  return el.animate(keys, {
+    fill: 'both',
+    timeline: new ViewTimeline({ subject, axis: 'block' }),
+    rangeStart,
+    rangeEnd,
+  } as KeyframeAnimationOptions)
+}
+
+/**
  * A stop (owner, 2026-11-30): on wider screens a part stands still while the scroll plays its steps
  * one after another, both ways, then goes on. The stage holds the part's heading and body; its
  * wrapper is made taller by the stop's length, and the stage is sticky inside it. The steps
@@ -53,6 +103,7 @@ export function Stop({ len = LEN }: { len?: number }) {
     const still = matchMedia('(prefers-reduced-motion: reduce)')
     const phone = matchMedia('(max-width: 700px)')
     let dead = false
+    let said: string | undefined
 
     const measure = () => {
       if (dead) return
@@ -73,6 +124,11 @@ export function Stop({ len = LEN }: { len?: number }) {
         const start = wrap.getBoundingClientRect().top + window.scrollY - top
         path.dataset.abStop = `${Math.round(start)},${P}`
       }
+      // the parts measure again only when the stop really changed: the site's bar changes its size
+      // as the page scrolls, and measuring in the middle of a scroll catches photos mid-flight
+      const now = path.dataset.abStop ?? ''
+      if (now === said) return
+      said = now
       path.dispatchEvent(new Event('ab-stop'))
     }
 
@@ -90,7 +146,7 @@ export function Stop({ len = LEN }: { len?: number }) {
     if (bar) ro.observe(bar)
     const late = window.setTimeout(again, 2600)
     document.fonts?.ready.then(again)
-    window.addEventListener('resize', again)
+    const unResize = onResize(again)
     still.addEventListener('change', again)
     phone.addEventListener('change', again)
     return () => {
@@ -98,7 +154,7 @@ export function Stop({ len = LEN }: { len?: number }) {
       cancelAnimationFrame(raf)
       clearTimeout(late)
       ro.disconnect()
-      window.removeEventListener('resize', again)
+      unResize()
       still.removeEventListener('change', again)
       phone.removeEventListener('change', again)
       wrap.style.removeProperty('height')

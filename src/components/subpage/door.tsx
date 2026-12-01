@@ -85,7 +85,9 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
   const router = useRouter()
   const lenis = useScrollStore((state) => state.lenis)
   const runRef = useRef<HTMLElement>(null)
-  const [pull, setPull] = useState(0)
+  /** pulled past half: the tail darkens and an unbuilt page says it is coming (the only thing the
+   * pull still sets through React; everything that moves runs on the page's scroll timeline) */
+  const [past, setPast] = useState(false)
   /** the history epoch in which this door was gone through; Back starts a new one */
   const left = useRef(-1)
 
@@ -192,13 +194,70 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
       }
       if (p < 1.01 || !armed()) to(start, 0.9) // the band springs back to the door at rest
     }
+    // what the pull moves, played by the browser on the page's scroll (owner, 2026-12-01: driven
+    // from React on every frame, the band stuttered on the iPhone, where the scroll runs apart from
+    // the page's scripts). Without a scroll timeline the frame sets --pull instead.
+    const timeline =
+      'ScrollTimeline' in window
+        ? new ScrollTimeline({ source: document.documentElement, axis: 'block' })
+        : undefined
+    let moves: Animation[] = []
+    const play = () => {
+      moves.forEach((a) => a.cancel())
+      moves = []
+      if (!timeline || !shown()) return
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      if (max <= 0) return
+      const { start, length } = bounds()
+      const a = Math.min(Math.max(start / max, 0), 1)
+      const b = Math.min(Math.max((start + length) / max, a), 1)
+      const phone = window.matchMedia('(max-width: 700px)').matches
+      // from the door at rest (a) to the band pulled all the way (b), or `share` of that way
+      const along = (el: Element | null, from: Keyframe, to: Keyframe, share = 1) => {
+        if (!el) return
+        moves.push(
+          el.animate(
+            [
+              { ...from, offset: 0 },
+              { ...from, offset: a },
+              { ...to, offset: a + (b - a) * share },
+              { ...to, offset: 1 },
+            ],
+            { fill: 'both', timeline }
+          )
+        )
+      }
+      along(
+        run.querySelector('.sp-door__seam'),
+        { transform: 'scaleX(0)' },
+        { transform: 'scaleX(1)' }
+      )
+      along(
+        run.querySelector('.sp-door__next'),
+        { transform: 'scale(1)' },
+        { transform: 'scale(1.25)' }
+      )
+      // gone by 1 / 1.6 of the pull, as before
+      along(run.querySelector('.sp-door__line'), { opacity: 1 }, { opacity: 0 }, 1 / 1.6)
+      along(
+        run.querySelector('.sp-door__peek'),
+        { transform: 'translate(0px, 0px) rotate(2.2deg)' },
+        { transform: `translate(60px, ${phone ? -90 : -120}px) rotate(0deg)` }
+      )
+      along(
+        run.querySelector('.sp-door__pull i'),
+        { transform: 'scaleX(0.2833)' },
+        { transform: 'scaleX(1)' }
+      )
+    }
     const measure = () => {
       raf = 0
       if (!shown()) return
       const { start, length } = bounds()
       const raw = (window.scrollY - start) / length
       const p = Math.min(Math.max(raw, 0), 1)
-      setPull((prev) => (Math.abs(prev - p) < 0.004 ? prev : p))
+      setPast(p > 0.5)
+      if (!timeline) run.style.setProperty('--pull', p.toFixed(4))
       window.clearTimeout(idle)
       idle = window.setTimeout(settle, 220)
     }
@@ -231,6 +290,16 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
     window.addEventListener('touchstart', onTouchStart, { passive: true })
     window.addEventListener('touchmove', onTouchMove, { passive: true })
     window.addEventListener('keydown', onKey)
+    // the page's length changes as its pictures load and its parts measure themselves
+    const replay = () => {
+      cancelAnimationFrame(again)
+      again = requestAnimationFrame(play)
+    }
+    let again = 0
+    const ro = new ResizeObserver(replay)
+    ro.observe(document.body)
+    window.addEventListener('resize', replay)
+    play()
     measure()
     if (next.built) router.prefetch(next.href)
     return () => {
@@ -241,6 +310,10 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
         lenis?.scrollTo(0, { immediate: true, force: true })
       }
       cancelAnimationFrame(raf)
+      cancelAnimationFrame(again)
+      ro.disconnect()
+      window.removeEventListener('resize', replay)
+      moves.forEach((a) => a.cancel())
       window.clearTimeout(idle)
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('wheel', onWheel)
@@ -259,12 +332,9 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
   )
 
   return (
-    <section
-      ref={runRef}
-      className="sp-door-run"
-      style={{ '--pull': pull.toFixed(4), '--run': RUN } as CSSProperties}
-    >
-      <div className="sp-door" data-pulled={pull > 0.5 || undefined}>
+    <section ref={runRef} className="sp-door-run" style={{ '--run': RUN } as CSSProperties}>
+      <span className="sp-door__seam" aria-hidden="true" />
+      <div className="sp-door" data-pulled={past || undefined}>
         <p className="sp-label">{t('next')}</p>
         {next.built ? (
           <Link href={next.href} className="sp-door__next">
@@ -278,8 +348,10 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
           {peek}
         </div>
         <p className="sp-door__pull" aria-hidden="true">
-          <span>{next.built || pull < 0.5 ? t('pull') : t('soon')}</span>
-          <b />
+          <span>{next.built || !past ? t('pull') : t('soon')}</span>
+          <b>
+            <i />
+          </b>
         </p>
       </div>
     </section>

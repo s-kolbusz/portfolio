@@ -188,15 +188,18 @@
   border-top: 1px solid rgba(43, 38, 32, 0.13);
   background: var(--sys-paper);
 }
-/* the stretch shows as a widening green seam under the band's top edge */
-.sp-door-run::before {
-  content: '';
+/* the stretch shows as a widening green seam under the band's top edge. Everything the pull moves
+   is a transform or an opacity: door.tsx plays them on the page's scroll timeline, so the browser
+   keeps them with the scroll (they read --pull only where there is no scroll timeline) */
+.sp-door__seam {
   position: absolute;
   left: var(--sys-margin);
+  right: var(--sys-margin);
   top: -1px;
   height: 3px;
-  width: calc((100% - 2 * var(--sys-margin)) * var(--pull));
   background: var(--sys-liquid);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--pull, 0));
 }
 .sp-door {
   position: sticky;
@@ -216,7 +219,7 @@
   color: var(--sys-ink);
   text-decoration: none;
   transform-origin: 0 100%;
-  transform: scale(calc(1 + var(--pull) * 0.25));
+  transform: scale(calc(1 + var(--pull, 0) * 0.25));
 }
 .sp-door__tail {
   color: #b5b0a7;
@@ -233,17 +236,18 @@
     system-ui,
     sans-serif;
   color: var(--sp-fg-2, rgba(43, 38, 32, 0.72));
-  opacity: calc(1 - var(--pull) * 1.6);
+  opacity: calc(1 - var(--pull, 0) * 1.6);
 }
 /* a glimpse of the next page's first screen: it rises and straightens as the band is pulled */
 .sp-door__peek {
   position: absolute;
   right: var(--sys-margin);
-  top: calc(200px - var(--pull) * 120px);
+  top: 200px;
   width: min(560px, 38vw);
   height: 420px;
   overflow: hidden;
-  transform: translateX(calc(var(--pull) * 60px)) rotate(calc(2.2deg - var(--pull) * 2.2deg));
+  transform: translate(calc(var(--pull, 0) * 60px), calc(var(--pull, 0) * -120px))
+    rotate(calc(2.2deg - var(--pull, 0) * 2.2deg));
   box-shadow: 0 30px 60px rgba(43, 38, 32, 0.18);
 }
 .sp-door__pull {
@@ -265,14 +269,16 @@
   height: 1px;
   background: var(--sys-ink);
 }
-.sp-door__pull b::after {
-  content: '';
+.sp-door__pull i {
   position: absolute;
   left: 0;
   top: -1px;
+  width: 100%;
   height: 3px;
-  width: calc(34px + var(--pull) * 86px);
   background: var(--sys-liquid);
+  transform-origin: 0 50%;
+  /* 34px of the 120px at rest, all of it pulled through */
+  transform: scaleX(calc(0.2833 + var(--pull, 0) * 0.7167));
 }
 
 /* going through the door: the next page's ground opens out of its glimpse to fill the screen */
@@ -334,10 +340,12 @@ html[data-door-in] .sp-open h1 .sp-word > span,
   }
   .sp-door__peek {
     top: auto;
-    bottom: calc(-40px + var(--pull) * 90px);
+    bottom: -40px;
     right: -30px;
     width: 300px;
     height: 240px;
+    transform: translate(calc(var(--pull, 0) * 60px), calc(var(--pull, 0) * -90px))
+      rotate(calc(2.2deg - var(--pull, 0) * 2.2deg));
   }
 }
 

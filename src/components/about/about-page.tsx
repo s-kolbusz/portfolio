@@ -74,7 +74,7 @@ const PRINT_CROP = `${260 / 1500},${660 / 2000},${980 / 1500},${272 / 2000}`
 const PRINT_HEAD = `${639 / 1500},${575 / 2000},${300 / 1500},${400 / 2000}`
 /** how long the printer part stands still, in screens (stop.tsx): the photo, the story with the move
  * in on the head, the decision and the price, one after another */
-const PRINT_STOP = 1.2
+const PRINT_STOP = 1.5
 /** the grid-to-house flow from the owner's Home Assistant energy dashboard */
 const ENERGY_PILL = '/images/about/energy-pill.webp'
 /** the plugin's crop previews for several aspect ratios, from its README screenshot */
@@ -177,9 +177,15 @@ function AboutOpen({
           <span className="ab-ph">
             <span className="ab-nw">
               {rise(w.printer, wave)}{' '}
-              <span className="ab-pp" data-tilt="r" role="img" aria-label={w.k1} style={at(wave)}>
-                <span aria-hidden="true">{w.k1}</span>
-              </span>
+              {/* the same slice of the printer as the printer part's heading (owner, 2026-12-01:
+                  the stand-in hatching read as an empty pill) */}
+              <span
+                className="ab-pp ab-pp--photo"
+                data-tilt="r"
+                role="img"
+                aria-label={w.k1}
+                style={{ ...at(wave), backgroundImage: `url(${PRINT_PILL})` }}
+              />
               {rise(',', wave)}
             </span>
           </span>{' '}
@@ -479,7 +485,7 @@ export async function AboutPage({ locale }: { locale: string }) {
       <section className="ab-path ab-work" data-sp-stop data-sp-name={t('parts.work')}>
         <div className="ab-stop">
           <div className="ab-stage">
-            <Stop len={0.75} />
+            <Stop len={0.85} />
             <PartStory kind="work" />
             <h2 className="ab-q ab-say">{rise(t.rich('work.say', sayWork))}</h2>
             <ul className="ab-jobs">

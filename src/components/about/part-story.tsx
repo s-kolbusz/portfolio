@@ -2,28 +2,23 @@
 
 import { useEffect, useRef } from 'react'
 
-import { pageY, readStop, riseLines } from './stop'
+import { onResize, pageTimeline, pageY, readStop, riseLines, viewAnim } from './stop'
 
 /** the part above has been told; nothing here moves for this many screens of scrolling after it */
 const CALM = 0.3
-/** cars: the readout scrolls by over this share of the stop (phones: screens), after the story */
+/** cars: the readout scrolls by over this share of the stop, after the story */
 const READ = 0.4
-const PHONE_READ = 0.28
 /** ...after the window has grown out of the heading's capsule over this much */
 const OPEN = 0.25
 /** the rows start this far down (a share of their own height), so the first ones show in the window
  * and in the band that leaves the capsule */
 const START_AT = 0.04
-const PHONE_OPEN = 0.18
-/** work: each project name comes in over this share of the stop (phones: screens) */
+/** work: each project name comes in over this share of the stop */
 const NAME = 0.08
-const PHONE_NAME = 0.08
 /** ...after its capsule has come down from the heading over this much */
 const FLY = 0.16
-const PHONE_FLY = 0.14
 /** ...and the rules between them are drawn over this much */
 const LINES = 0.14
-const PHONE_LINES = 0.22
 
 /**
  * The two parts that tell themselves in text and one thing (owner, 2026-11-30; the plan in the
@@ -33,8 +28,8 @@ const PHONE_LINES = 0.22
  * - work: the heading, then project by project its name comes in like a door's title, its sentence and
  *   its note, and the decision.
  * The heading waits for the part above to be told and a calm stretch. On wider screens the part is held
- * still while its steps play (stop.tsx); on phones each step waits for the one before but never past
- * the middle of the screen. Measured once and on every resize, then handed to the browser as
+ * still while its steps play (stop.tsx); on phones each thing moves on its own way through the
+ * screen and the text rises in CSS (owner, 2026-12-01). Measured once and on every resize, then handed to the browser as
  * animations on the page's scroll timeline. With reduced motion, or with no scroll timeline, everything
  * stands in its final place.
  */
@@ -59,6 +54,7 @@ export function PartStory({ kind }: { kind: 'cars' | 'work' }) {
       doors.forEach((d) => d.remove())
       doors = []
       delete path.dataset.abStory
+      delete path.dataset.abPhone
       delete path.dataset.abDone
       if (still.matches) return
 
@@ -66,18 +62,32 @@ export function PartStory({ kind }: { kind: 'cars' | 'work' }) {
       const vh = window.innerHeight
       const max = root.scrollHeight - vh
       if (max <= 0) return
-      const o = (s: number) => Math.min(Math.max(s / max, 0), 1)
+      const stop = readStop(path)
+      // phones (no stop, owner 2026-12-01): each thing moves on its own way through the screen
+      // (stop.tsx, viewAnim), so its steps are shares of that way, not page positions; the text
+      // and the decision rise in CSS on their own views (about.css)
+      const phone = !stop
+      let o = phone
+        ? (s: number) => Math.min(Math.max(s, 0), 1)
+        : (s: number) => Math.min(Math.max(s / max, 0), 1)
       const ease = 'cubic-bezier(0.37, 0, 0.63, 1)'
       const inEase = getComputedStyle(root).getPropertyValue('--sp-in').trim() || ease
-      const view = () => new ScrollTimeline({ source: root, axis: 'block' })
-      const run = (el: Element, keys: Keyframe[]) =>
+      const view = pageTimeline
+      let run = (el: Element, keys: Keyframe[]) => {
         anims.push(el.animate(keys, { fill: 'both', timeline: view() }))
-      const stop = readStop(path)
+      }
+      // on phones a run of steps on `subject`'s way through the screen, between two view ranges
+      const along = (subject: Element, from: string, to: string) => {
+        o = (s: number) => Math.min(Math.max(s, 0), 1)
+        run = (el: Element, keys: Keyframe[]) => {
+          anims.push(viewAnim(el, keys, subject, from, to))
+        }
+      }
       const held = Boolean(stop)
-      // a step's length: a share of the stop when the part is held, screens of scrolling on phones
-      const span = (inStop: number, onPhone: number) => (stop ? inStop * stop.len : onPhone * vh)
+      // a step's length: a share of the stop when the part is held
+      const span = (inStop: number) => (stop ? inStop * stop.len : 0)
       const text = (els: HTMLElement[], gate: number) =>
-        els.length
+        els.length && !phone
           ? riseLines(els, run, o, { held, gate, step: 0.035 * vh, dur: 0.12 * vh, own: 0.32 * vh })
           : gate
 
@@ -86,14 +96,15 @@ export function PartStory({ kind }: { kind: 'cars' | 'work' }) {
       const prevDone = Number(prev?.dataset.abDone)
       const calm = Number.isFinite(prevDone) ? prevDone + CALM * vh : 0
       const heading = path.querySelector<HTMLElement>('h2')
-      const stands = heading
-        ? riseLines(heading, run, o, {
-            gate: calm,
-            step: 0.04 * vh,
-            dur: 0.14 * vh,
-            own: 0.24 * vh,
-          })
-        : calm
+      const stands =
+        heading && !phone
+          ? riseLines(heading, run, o, {
+              gate: calm,
+              step: 0.04 * vh,
+              dur: 0.14 * vh,
+              own: 0.24 * vh,
+            })
+          : calm
       // in a held part the rest waits for the stop; it starts once the heading stands
       let at = stop ? Math.max(stands + 0.04 * vh, stop.start) : stands
 
@@ -110,9 +121,10 @@ export function PartStory({ kind }: { kind: 'cars' | 'work' }) {
           const H = win.offsetHeight
           const wr = win.getBoundingClientRect()
           const home = { x: wr.left + W / 2, y: pageY(win, wr) + H / 2 }
-          // on phones never before the window is up on the screen
-          const s0 = stop ? at : Math.max(at, home.y - 0.62 * vh)
-          const s1 = s0 + span(OPEN, PHONE_OPEN)
+          // phones: out of the capsule and open, then the rows, on the window's way up the screen
+          if (phone) along(win, 'cover 15%', 'cover 62%')
+          const s0 = phone ? 0 : at
+          const s1 = phone ? 0.45 : s0 + span(OPEN)
           if (pill?.offsetWidth && W && H) {
             const pw = pill.offsetWidth
             const ph = pill.offsetHeight
@@ -199,7 +211,7 @@ export function PartStory({ kind }: { kind: 'cars' | 'work' }) {
                 { offset: 1, visibility: 'hidden' },
               ])
           }
-          const r1 = s1 + span(READ, PHONE_READ)
+          const r1 = phone ? 1 : s1 + span(READ)
           run(rows, [
             { offset: 0, translate: `0 ${START_AT * 100}%` },
             { offset: o(s1), translate: `0 ${START_AT * 100}%`, easing: ease },
@@ -218,12 +230,13 @@ export function PartStory({ kind }: { kind: 'cars' | 'work' }) {
         jobs.forEach((job, i) => {
           const name = job.querySelector('.ab-job__n')
           if (name) {
-            const self = pageY(name) - 0.85 * vh
-            const n0 = stop ? at : Math.min(Math.max(at, self), self + 0.2 * vh)
+            // phones: the doors come down and open on the name's way up the screen
+            if (phone) along(name, 'cover 6%', 'cover 26%')
+            const n0 = phone ? 0 : at
             // the rules between the projects are drawn as the first one comes in, from opposite
             // sides (owner, 30.11: they hung there empty before), over a little longer than the name
             if (i === 0) {
-              const r1 = n0 + span(LINES, PHONE_LINES)
+              const r1 = phone ? 1 : n0 + span(LINES)
               jobs.forEach((each) => {
                 const rule = each.querySelector('.ab-job__rule')
                 if (rule)
@@ -239,8 +252,8 @@ export function PartStory({ kind }: { kind: 'cars' | 'work' }) {
             // like a pair of doors: the two halves fold into the name's edges and the name is there
             // (owner, 30.11). Its picture leaves the heading in the same frame.
             const pill = pills[i]
-            const f1 = n0 + span(FLY, PHONE_FLY)
-            const open = f1 + span(NAME, PHONE_NAME)
+            const f1 = phone ? 0.75 : n0 + span(FLY)
+            const open = phone ? 1 : f1 + span(NAME)
             if (pill?.offsetWidth) {
               const lr = job.getBoundingClientRect()
               const ly = pageY(job, lr) + job.clientTop
@@ -343,7 +356,7 @@ export function PartStory({ kind }: { kind: 'cars' | 'work' }) {
       const dec = path.querySelector<HTMLElement>('.ab-dec')
       const decIn = dec?.querySelector<HTMLElement>('.ab-dec__in')
       let done = at
-      if (dec && decIn) {
+      if (dec && decIn && !phone) {
         const self = pageY(dec) - 0.88 * vh
         const d0 = Math.max(self, at + 0.03 * vh)
         const d1 = d0 + (self >= at ? 0.3 : 0.2) * vh
@@ -356,6 +369,7 @@ export function PartStory({ kind }: { kind: 'cars' | 'work' }) {
         done = d1
       }
       path.dataset.abStory = ''
+      if (phone) path.dataset.abPhone = ''
       // the next part waits for this one to be told
       path.dataset.abDone = String(Math.round(done))
       path.dispatchEvent(new Event('ab-done'))
@@ -375,14 +389,15 @@ export function PartStory({ kind }: { kind: 'cars' | 'work' }) {
     ro.observe(path)
     ro.observe(document.body)
     document.fonts?.ready.then(again)
-    window.addEventListener('resize', again)
+    // the screen's height alone (a phone's toolbar) does not move anything
+    const unResize = onResize(again)
     still.addEventListener('change', again)
     const late = window.setTimeout(again, 2600)
     return () => {
       dead = true
       cancelAnimationFrame(raf)
       clearTimeout(late)
-      window.removeEventListener('resize', again)
+      unResize()
       still.removeEventListener('change', again)
       path.removeEventListener('ab-stop', again)
       above?.removeEventListener('ab-done', again)
@@ -390,6 +405,7 @@ export function PartStory({ kind }: { kind: 'cars' | 'work' }) {
       anims.forEach((a) => a.cancel())
       doors.forEach((d) => d.remove())
       delete path.dataset.abStory
+      delete path.dataset.abPhone
       delete path.dataset.abDone
     }
   }, [kind])

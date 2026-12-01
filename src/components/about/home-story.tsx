@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 
-import { pageY, readStop, riseLines } from './stop'
+import { pageTimeline, pageY, readStop, riseLines, viewAnim } from './stop'
 
 /** where the energy pill's picture lies in the dashboard screenshot (1600 x 1200): the grid-to-house
  * flow, x, y, w, h in its pixels (energy-pill.webp was cut from here) */
@@ -14,11 +14,6 @@ const TEXT_AT = 0.22
 const SCREEN_AT = 0.5
 const SCREEN = 0.16
 const APPS = 0.24
-/** phones: the capsule opens when the screen's centre is this far down the screen, over this many
- * screens of scrolling, and the apps gather over this many more */
-const PHONE_AT = 0.7
-const PHONE_OPEN = 0.18
-const PHONE_APPS = 0.22
 /** the apps grow at their places over this share of their stretch, then run into the screen */
 const GROW = 0.18
 
@@ -62,8 +57,14 @@ export function HomeStory() {
       anims.forEach((a) => a.cancel())
       anims = []
       delete path.dataset.abStory
+      delete path.dataset.abPhone
       delete path.dataset.abDone
       if (still.matches) return
+      // phones (no stop): each thing on its own way through the screen (stop.tsx, viewAnim)
+      if (!readStop(path)) {
+        phone()
+        return
+      }
       // the fence's way home, as it measured it; without its flight the part tells itself on its own
       const [across, landed] = (path.dataset.abFence ?? '').split(',').map(Number)
       if (!Number.isFinite(landed)) {
@@ -71,7 +72,9 @@ export function HomeStory() {
         path.dispatchEvent(new Event('ab-done'))
         return
       }
+      // wider screens: the part is held still while it plays (stop.tsx)
       const stop = readStop(path)
+      if (!stop) return
 
       const root = document.documentElement
       const vh = window.innerHeight
@@ -84,7 +87,7 @@ export function HomeStory() {
 
       const o = (s: number) => Math.min(Math.max(s / max, 0), 1)
       const ease = 'cubic-bezier(0.37, 0, 0.63, 1)'
-      const view = () => new ScrollTimeline({ source: root, axis: 'block' })
+      const view = pageTimeline
       const run = (el: Element, keys: Keyframe[]) =>
         anims.push(el.animate(keys, { fill: 'both', timeline: view() }))
 
@@ -94,9 +97,9 @@ export function HomeStory() {
       if (heading) riseLines(heading, run, o, { gate: 0, step: 0, dur: 0, own: 0.24 * vh })
 
       // 1. the story, once the fence is (nearly) home: in the room it leaves on wider screens
-      const textAt = stop ? stop.start + TEXT_AT * stop.len : landed
+      const textAt = stop.start + TEXT_AT * stop.len
       const told = riseLines(text, run, o, {
-        held: Boolean(stop),
+        held: true,
         gate: textAt,
         step: 0.035 * vh,
         dur: 0.12 * vh,
@@ -106,13 +109,9 @@ export function HomeStory() {
       // 2. the screen stands in its place from the start, switched off: the hardware. The software,
       // the dashboard, comes out of the "programowo" capsule and lights it up (owner, 30.11: the
       // empty place under the story looked like a hole; the fence covers it while it lies across)
-      const r = screen.getBoundingClientRect()
-      const centre = { x: r.left + W / 2, y: pageY(screen, r) + H / 2 }
-      const s0 = stop
-        ? Math.max(told, stop.start + SCREEN_AT * stop.len)
-        : Math.max(told, centre.y - PHONE_AT * vh)
-      const s2 = s0 + (stop ? SCREEN * stop.len : PHONE_OPEN * vh)
-      const s3 = s2 + (stop ? APPS * stop.len : PHONE_APPS * vh)
+      const s0 = Math.max(told, stop.start + SCREEN_AT * stop.len)
+      const s2 = s0 + SCREEN * stop.len
+      const s3 = s2 + APPS * stop.len
 
       // the picture at home in the glass, and the crop in its own box: it covers the box from the
       // top, centred across
@@ -141,7 +140,7 @@ export function HomeStory() {
       const p = pill.getBoundingClientRect()
       const lifted = getComputedStyle(pill.parentElement ?? pill).transform
       const lift = lifted && lifted !== 'none' ? new DOMMatrix(lifted).m42 : 0
-      const at = stop ? { x: p.left + pw / 2, y: pageY(pill, p) + ph / 2 - lift } : centre
+      const at = { x: p.left + pw / 2, y: pageY(pill, p) + ph / 2 - lift }
       const onPill = `translate(${at.x - home.x - rx}px, ${at.y - home.y - ry}px) rotate(${tilt}deg) scale(${kx}, ${ky})`
       const clipPill = `inset(${cy * 100}% ${(1 - cx - cw) * 100}% ${(1 - cy - ch) * 100}% ${
         cx * 100
@@ -159,7 +158,7 @@ export function HomeStory() {
       ])
       // on wider screens the switched-off screen is not there before the fence lies across over its
       // place: the fence uncovers it on its way home (owner, 30.11)
-      if (stop && Number.isFinite(across)) {
+      if (Number.isFinite(across)) {
         run(screen, [
           { offset: 0, visibility: 'hidden' },
           { offset: o(across - 1), visibility: 'hidden', easing: 'steps(1, end)' },
@@ -170,12 +169,12 @@ export function HomeStory() {
       run(shot, [
         // on wider screens it is in the heading's capsule till then, so it is not in the glass yet;
         // the capsule's picture and the flying one swap in one frame
-        { offset: 0, transform: onPill, clipPath: clipPill, opacity: stop ? 0 : 1 },
+        { offset: 0, transform: onPill, clipPath: clipPill, opacity: 0 },
         {
           offset: o(s0 - 1),
           transform: onPill,
           clipPath: clipPill,
-          opacity: stop ? 0 : 1,
+          opacity: 0,
           easing: 'steps(1, end)',
         },
         { offset: o(s0), transform: onPill, clipPath: clipPill, opacity: 1, easing: ease },
@@ -240,6 +239,113 @@ export function HomeStory() {
       path.dispatchEvent(new Event('ab-done'))
     }
 
+    /**
+     * Phones (owner, 2026-12-01): the screen stands in its place with only the capsule showing, in its
+     * own size; as the screen comes up the column, the dashboard opens out of the capsule with the
+     * screen's frame, and then the vendors' apps grow around it and run into it. The story, the names'
+     * wiring and the decision rise in CSS on their own views (about.css), so the column's order is the
+     * story's order and nothing waits on a page position.
+     */
+    const phone = () => {
+      const W = screen.offsetWidth
+      const H = screen.offsetHeight
+      const SW = shot.offsetWidth
+      const SH = shot.offsetHeight
+      const pw = pill.offsetWidth
+      const ph = pill.offsetHeight
+      if (!W || !H || !SW || !SH || !pw || !ph) return
+      const ease = 'cubic-bezier(0.37, 0, 0.63, 1)'
+      // the crop of the energy flow in the shot's own box (it covers the box from the top, centred)
+      const k0 = Math.max(SW / SHOT.w, SH / SHOT.h)
+      const cx = ((SW - SHOT.w * k0) / 2 + CROP.x * k0) / SW
+      const cy = (CROP.y * k0) / SH
+      const cw = (CROP.w * k0) / SW
+      const ch = (CROP.h * k0) / SH
+      const round = Math.min(parseFloat(getComputedStyle(pill).borderTopLeftRadius) || 0, ph / 2)
+      // the capsule: the crop at the pill's size, level, in the middle of the screen's place
+      const kx = pw / (cw * SW)
+      const ky = ph / (ch * SH)
+      const ox = (cx + cw / 2 - 0.5) * SW * kx
+      const oy = (cy + ch / 2 - 0.5) * SH * ky
+      const r = screen.getBoundingClientRect()
+      const sr = shot.getBoundingClientRect()
+      const dx = r.left + W / 2 - (sr.left + SW / 2)
+      const dy = r.top + H / 2 - (sr.top + SH / 2)
+      const onPill = `translate(${dx - ox}px, ${dy - oy}px) scale(${kx}, ${ky})`
+      const atHome = 'translate(0px, 0px) scale(1, 1)'
+      const clipPill = `inset(${cy * 100}% ${(1 - cx - cw) * 100}% ${(1 - cy - ch) * 100}% ${
+        cx * 100
+      }% round ${round / kx}px / ${round / ky}px)`
+      const clipAll = 'inset(0% 0% 0% 0% round 0px / 0px)'
+      const x = Math.max((W - pw) / 2, 0)
+      const y = Math.max((H - ph) / 2, 0)
+      // the frame, only as big as the capsule till it opens; at the end past its box, for its shadow
+      const shut = `inset(${y}px ${x}px ${y}px ${x}px round ${round}px)`
+      const open = 'inset(-80px -80px -80px -80px round 0px)'
+      const from = 'entry 100%'
+      const to = 'cover 45%'
+      anims.push(
+        viewAnim(
+          screen,
+          [
+            { offset: 0, clipPath: shut, easing: ease },
+            { offset: 1, clipPath: open },
+          ],
+          screen,
+          from,
+          to
+        ),
+        viewAnim(
+          shot,
+          [
+            { offset: 0, transform: onPill, clipPath: clipPill, easing: ease },
+            { offset: 1, transform: atHome, clipPath: clipAll },
+          ],
+          screen,
+          from,
+          to
+        ),
+        // the heading's capsule, far above by now, gives its picture up as the screen opens
+        viewAnim(
+          pill,
+          [
+            {
+              offset: 0,
+              backgroundImage: getComputedStyle(pill).backgroundImage,
+              easing: 'steps(1, start)',
+            },
+            { offset: 1, backgroundImage: 'none' },
+          ],
+          screen,
+          from,
+          to
+        )
+      )
+      // the apps grow at their places, then run into the screen
+      for (const li of screen.querySelectorAll<HTMLElement>('.ab-apps li')) {
+        const cs = getComputedStyle(li)
+        const out = `translate(${cs.getPropertyValue('--tx').trim() || '0'}, ${
+          cs.getPropertyValue('--ty').trim() || '0'
+        }) rotate(${cs.getPropertyValue('--r').trim() || '0deg'})`
+        anims.push(
+          viewAnim(
+            li,
+            [
+              { offset: 0, transform: `${out} scale(0)`, opacity: 1, easing: 'ease-out' },
+              { offset: GROW, transform: `${out} scale(1)`, opacity: 1, easing: ease },
+              { offset: 0.75, transform: 'translate(0, 0) rotate(0deg) scale(0.6)', opacity: 1 },
+              { offset: 1, transform: 'translate(0, 0) rotate(0deg) scale(0.2)', opacity: 0 },
+            ],
+            screen,
+            'cover 45%',
+            'cover 64%'
+          )
+        )
+      }
+      path.dataset.abStory = ''
+      path.dataset.abPhone = ''
+    }
+
     // the stop and the fence measure first and say so; the story follows each of their measurements
     path.addEventListener('ab-fence', measure)
     still.addEventListener('change', measure)
@@ -250,6 +356,7 @@ export function HomeStory() {
       still.removeEventListener('change', measure)
       anims.forEach((a) => a.cancel())
       delete path.dataset.abStory
+      delete path.dataset.abPhone
       delete path.dataset.abDone
     }
   }, [])

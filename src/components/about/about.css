@@ -133,7 +133,8 @@
 }
 .ab-prd > span {
   position: absolute;
-  left: 0.4em;
+  /* clear of the round end, so the rows' first letters are not cut */
+  left: 0.55em;
   top: 0.16em;
   display: flex;
   flex-direction: column;
@@ -445,14 +446,16 @@
   box-shadow: inset 0 0 0 1.5px rgba(43, 38, 32, 0.12);
 }
 .ab-path[data-ab-story] .ab-apps li,
-.ab-path[data-ab-story] .ab-w > span,
 .ab-path[data-ab-story] .ab-read__rows,
 .ab-path[data-ab-story] .ab-job__n,
-.ab-path[data-ab-story] .ab-calc > *,
-.ab-path[data-ab-story] .ab-dec__in,
-.ab-path[data-ab-story] .ab-home__text b {
+.ab-path[data-ab-story]:not([data-ab-phone]) .ab-w > span,
+.ab-path[data-ab-story]:not([data-ab-phone]) .ab-calc > *,
+.ab-path[data-ab-story]:not([data-ab-phone]) .ab-dec__in,
+.ab-path[data-ab-story]:not([data-ab-phone]) .ab-home__text b {
   animation-name: none !important;
 }
+/* phones (owner, 2026-12-01): the text, the names' wiring, the decision and the price keep their own
+   rises on their own views (below); only the things that fly are run by the parts' scripts */
 .ab-screen {
   position: absolute;
   right: 0;
@@ -1036,9 +1039,9 @@ a.ab-job__n:focus-visible {
   .ab-note {
     margin: 0.5em 0 0 0.4em;
   }
-  /* the stand-in captions are unreadable at this size; the pill keeps its label for screen readers */
-  .ab-pp span,
-  .ab-prd > span {
+  /* the stand-in captions are unreadable at this size; the pill keeps its label for screen readers.
+     The readout's rows stay: without them the cars pill was a plain black block (owner, 2026-12-01) */
+  .ab-pp span {
     display: none;
   }
   .ab-pn {
@@ -1067,8 +1070,14 @@ a.ab-job__n:focus-visible {
   .ab-cars__body {
     margin-top: 28px;
   }
+  /* the two paragraphs are the column's own items, so the drone view can stand between them, under
+     the one about the fence (owner, 2026-12-01: hanging at the side it read as pasted in) */
   .ab-home__text {
-    padding-top: 0;
+    display: contents;
+  }
+  .ab-home__text .ab-tx + .ab-tx {
+    order: 2;
+    margin-top: 0;
   }
   /* too narrow for the two pictures to overlap. The house with its fence comes right under the
      heading, so the photo out of the pill lands there and never slides over the text (owner,
@@ -1104,12 +1113,10 @@ a.ab-job__n:focus-visible {
   }
   .ab-fence--top {
     order: 1;
-    width: 64%;
-    justify-self: end;
-    margin-top: -12px;
+    width: 100%;
   }
   .ab-screen {
-    order: 2;
+    order: 3;
   }
   .ab-apps li {
     width: 60px;
@@ -1121,11 +1128,28 @@ a.ab-job__n:focus-visible {
   .ab-apps li:nth-child(4) {
     --tx: 140%;
   }
+  /* the photo right under its heading, so the slice flies out of the heading's capsule on the screen
+     like on wider screens; the story follows under it (owner, 2026-12-01) */
+  .ab-prn .ab-stage {
+    display: flex;
+    flex-direction: column;
+  }
+  .ab-prn__text {
+    display: contents;
+  }
   .ab-prn__text .ab-q {
-    margin-bottom: 24px;
+    margin-bottom: 0;
+  }
+  .ab-prn__text .ab-tx {
+    order: 2;
   }
   .ab-prn__layers {
-    margin: 32px 0 0;
+    order: 1;
+    margin: 28px 0;
+  }
+  .ab-prn .ab-dec,
+  .ab-prn .ab-calc {
+    order: 3;
   }
   .ab-prn__close {
     position: relative;
@@ -1145,8 +1169,16 @@ a.ab-job__n:focus-visible {
   .ab-hint {
     font-size: 11px;
   }
+  /* the readout right under its heading, the story under it (owner, 2026-12-01) */
+  .ab-cars__body {
+    display: flex;
+    flex-direction: column;
+  }
+  .ab-cars__body .ab-tx {
+    order: 1;
+  }
   .ab-read {
-    margin-top: 28px;
+    margin: 0 0 28px;
   }
   .ab-read__rows {
     font-size: 11px;
