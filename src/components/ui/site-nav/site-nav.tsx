@@ -357,15 +357,46 @@ export function SiteNav() {
   // the menu never outlives a page change
   useEffect(() => () => lock(false), [lock])
 
-  const scrollTo = (id: string) => {
-    const target = id === 'hero' ? 0 : document.getElementById(id)
-    if (target === null) return
-    // a part laid over the one before it is landed on where it covers the screen
-    const offset = (STOPS.find((stop) => stop.id === id)?.land ?? 0) * window.innerHeight
-    if (lenis) lenis.scrollTo(target, { immediate: true, force: true, offset })
-    else if (target === 0) window.scrollTo(0, 0)
-    else window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY + offset)
-  }
+  const scrollTo = useCallback(
+    (id: string) => {
+      const target = id === 'hero' ? 0 : document.getElementById(id)
+      if (target === null) return
+      // a part laid over the one before it is landed on where it covers the screen
+      const offset = (STOPS.find((stop) => stop.id === id)?.land ?? 0) * window.innerHeight
+      if (lenis) {
+        // Lenis measures the page when it is told the page resized, a beat after the fact: right after
+        // a page change it still holds the subpage's height and the router's scroll position, and
+        // would clamp the jump to the shorter page
+        lenis.resize()
+        lenis.scrollTo(target, { immediate: true, force: true, offset })
+      } else if (target === 0) window.scrollTo(0, 0)
+      else window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY + offset)
+    },
+    [lenis]
+  )
+
+  // Arriving on the home page with a part's hash (CENNIK from a subpage is a plain link to /#prices,
+  // or an address typed or shared), the router scrolls to the part's top; a part with a landing
+  // point is moved on to it, as a jump from the bar would land.
+  // Once per arrival: Lenis appears a moment after a direct load, and must not pull back a reader who
+  // has started scrolling.
+  const arrived = useRef(false)
+  useEffect(() => {
+    if (!isHome) {
+      arrived.current = false
+      return
+    }
+    if (arrived.current) return
+    const id = decodeURIComponent(window.location.hash.slice(1))
+    if (!STOPS.some((stop) => stop.id === id && stop.land)) return
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        arrived.current = true
+        scrollTo(id)
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [isHome, scrollTo])
 
   // choosing: the liquid floods from the chosen tick, the page moves while covered, the flood drains
   const go = (e: React.MouseEvent, i: number) => {
