@@ -876,15 +876,98 @@
     },
     "r4": {
       "say": "One session,|one topic,|one agent.",
-      "caps": "one subpage|one stage",
-      "main": "the session that keeps the direction",
-      "out": "brief",
       "file": "a file and a few sentences",
       "brief": "Brief",
       "brief_l": "what to do|what not to touch|what not to do|how to tell it's finished",
       "p1": "One session keeps the direction, and concrete pieces are done by separate, small sessions. Heavy work comes back as a file and a few sentences of summary. I took this split from the Elephant-Goldfish model (egm.dev).",
       "p2": "By default one agent does the work. Before I'm shown a result there is at most one round of fixes; after that I look at it myself instead of letting the agent keep fixing it in circles.",
-      "p3": "A long session that mixes topics loses details: once the conversation is summarized, some of what was agreed is gone, and the result is harder to check. Its cost grows too, but that is a side effect, not the reason for this rule."
+      "p3": "A long session that mixes topics loses details: once the conversation is summarized, some of what was agreed is gone, and the result is harder to check. Its cost grows too, but that is a side effect, not the reason for this rule.",
+      "chat": {
+        "main": "main session",
+        "side": "session:",
+        "you": "you ›",
+        "agent": "agent ›",
+        "stage": "stage 2: tackle five pages in order",
+        "out": "→ separate session",
+        "back": "+ 3-sentence summary",
+        "found": "note:",
+        "closed": "closed",
+        "working": "working",
+        "summary": "all five pages are ready",
+        "bar": "if all five tasks ran in one session",
+        "barTotal": "about 1M tokens",
+        "k": "{n}k"
+      },
+      "tasks": [
+        {
+          "name": "pricing",
+          "file": "pricing.md",
+          "found": "two files calculated VAT",
+          "k": 240,
+          "log": [
+            "reading brief and prior decisions",
+            "reading pricing.tsx",
+            "reading data/prices.ts",
+            "reading pl.json and en.json",
+            "searching for VAT",
+            "matches in two files",
+            "moving prices into one file",
+            "4 tests failed",
+            "fixing price formatting",
+            "1 test failed",
+            "fixing rounding",
+            "all tests passed",
+            "screenshots: 1600/390 px, pl/en",
+            "saving pricing.md"
+          ]
+        },
+        {
+          "name": "contact",
+          "file": "contact.md",
+          "found": "the form allowed unlimited messages",
+          "k": 210,
+          "log": [
+            "reading the brief",
+            "reading contact.tsx",
+            "reading api/send/route.ts",
+            "no limit on submissions",
+            "limiting submissions to 3 per hr",
+            "2 tests failed",
+            "fixing email validation",
+            "all tests passed",
+            "screenshots: 390 px, pl/en",
+            "saving contact.md"
+          ]
+        },
+        {
+          "name": "about",
+          "file": "about.md",
+          "k": 190,
+          "log": ["reading about.tsx", "fixing the headings", "all tests passed", "saving about.md"]
+        },
+        {
+          "name": "blog",
+          "file": "blog.md",
+          "k": 180,
+          "log": [
+            "reading blog/[slug]",
+            "adding a table of contents",
+            "all tests passed",
+            "saving blog.md"
+          ]
+        },
+        {
+          "name": "work",
+          "file": "work.md",
+          "k": 180,
+          "log": [
+            "reading projects-en.ts",
+            "adding two projects",
+            "all tests passed",
+            "saving work.md"
+          ]
+        }
+      ]
     },
     "r5": {
       "say": "A tool enters the stack <g>after a read test and a measurement.</g>",

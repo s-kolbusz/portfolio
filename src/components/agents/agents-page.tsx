@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { Fragment } from 'react'
 
 import { getTranslations } from 'next-intl/server'
@@ -17,7 +17,7 @@ import { NoteToBrief } from './note-to-brief'
 import { OkToPath } from './ok-to-path'
 import { OpenToRun } from './open-to-run'
 import { Progress } from './progress'
-import { SessionsDrop } from './sessions-drop'
+import { type SessionTask, SessionsLog } from './sessions-log'
 
 import './agents.css'
 
@@ -335,7 +335,7 @@ export async function AgentsPage({ locale }: { locale: string }) {
         </Progress>
       </div>
 
-      {/* 3 -> 4: the note folds into the brief the first small drop carries */}
+      {/* 3 -> 4: the note is rewritten into the brief the main session sends out first */}
       <NoteToBrief
         note={t('r3.note')}
         sub={t('r3.note_s')}
@@ -347,22 +347,22 @@ export async function AgentsPage({ locale }: { locale: string }) {
         lines={t('r4.brief_l').split('|')}
       />
 
-      {/* 4: the only liquid on the page; pinned, the scroll tells it one event at a time */}
+      {/* 4: two conversations with an agent; pinned, the scroll is the clock of the story */}
       <section className="ag-plate ag-r4" data-sp-stop data-sp-name={t('parts.sessions')}>
-        <div className="ag-r4__track" data-scroll-heavy="0.7">
-          <SessionsDrop
+        <div className="ag-r4__track">
+          <SessionsLog
             say={t('r4.say').split('|')}
-            main={t('r4.main')}
-            caps={t('r4.caps').split('|')}
-            file={t('r4.file')}
+            notes={[t('r4.p1'), t('r4.p2'), t('r4.p3')]}
             brief={t('r4.brief')}
             briefLines={t('r4.brief_l').split('|')}
-            notes={[t('r4.p1'), t('r4.p2'), t('r4.p3')]}
+            tasks={t.raw('r4.tasks') as SessionTask[]}
+            file={t('r4.file')}
+            t={t.raw('r4.chat') as ComponentProps<typeof SessionsLog>['t']}
           />
         </div>
       </section>
 
-      {/* 4 -> 5: the file on top of the stack goes over to the Linear half and becomes its document */}
+      {/* 4 -> 5: the stage's summary goes over to the Linear half and becomes its document */}
       <FileToDoc file={t('r4.file')} title={t('r5.linear_h')} />
 
       {/* 5: the screen cut in half. the tool without read access stays empty, Linear fills in */}

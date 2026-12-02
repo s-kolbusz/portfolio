@@ -755,42 +755,40 @@
   }
 }
 
-/* ---------- 4: sessions, the only liquid ---------- */
-/* pinned (data-pin, set by sessions-drop.tsx) where the small viewport is tall enough and motion is
-   welcome: the scroll tells the story one event at a time; elsewhere the plate stands in its end state */
+/* ---------- 4: sessions, told as two conversations with an agent ---------- */
+/* pinned (data-pin, set by sessions-log.tsx) where the small viewport is tall enough and motion is
+   welcome: the scroll is the clock of the story; elsewhere the plate stands in its end state.
+   The stage is a grid: the title and its note over the main session on the left, the task's own
+   session on the right, the bar of what the task sessions used along the foot. */
 .ag-r4 {
   padding: 0;
 }
 .ag-r4__stage {
+  --r4-line: rgba(43, 38, 32, 0.16);
   position: relative;
   height: max(100svh, 680px);
+  box-sizing: border-box;
   overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(36vw, 560px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: calc(var(--u) * 5);
+  padding: calc(var(--sys-s7) + 2svh) var(--ag-x) 5svh;
 }
 .ag-r4__track[data-pin] {
-  height: 550svh;
+  height: 320svh;
 }
 .ag-r4__track[data-pin] > .ag-r4__stage {
   position: sticky;
   top: 0;
   height: 100svh;
 }
-.ag-r4__liquid,
-.ag-r4__canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-/* the title, and the notes written under it as the story goes */
 .ag-r4__lead {
-  position: absolute;
-  z-index: 2;
-  left: var(--ag-x);
-  top: calc(var(--sys-s7) + 2svh);
+  grid-area: 1 / 1;
   pointer-events: none;
 }
 .ag-r4__say {
-  font-size: min(calc(var(--u) * 5.3), 9.5svh);
+  font-size: min(calc(var(--u) * 4.4), 7.6svh);
   line-height: 1;
   letter-spacing: -0.04em;
   margin-left: -0.04em;
@@ -798,153 +796,307 @@
 .ag-r4__say span {
   display: block;
 }
+/* the notes, one at a time: the next pushes the one before up, under the title, with a hard edge */
 .ag-r4__notes {
-  width: min(500px, 36vw);
-  margin-top: min(calc(var(--u) * 2.6), 4svh);
+  width: min(520px, 38vw);
+  margin-top: min(calc(var(--u) * 2), 3svh);
+}
+.ag-r4__stage[data-play] .ag-r4__notes {
+  overflow: clip;
 }
 .ag-r4__tx {
   max-width: none;
   font-size: clamp(14px, calc(var(--u) * 1.05), 17px);
   line-height: 1.55;
 }
-/* a note is written a line at a time (--w from sessions-drop.tsx); the mask reaches 0.4em past the
-   box on every side, so it never cuts accents or tails */
-.ag-r4__stage[data-play] .ag-r4__tx {
-  clip-path: inset(-0.4em -0.4em calc((1 - var(--w, 0)) * (100% + 0.4em) - 0.4em) -0.4em);
+.ag-r4__stage[data-play] .ag-r4__tx + .ag-r4__tx {
+  margin-top: 24px;
 }
-@supports (height: round(down, 10px, 1px)) {
-  .ag-r4__stage[data-play] .ag-r4__tx {
-    clip-path: inset(
-      -0.4em -0.4em
-        calc(
-          100% - round(down, var(--w, 0) * 100% + 0.01px, 1lh) - 0.4em * round(down, var(--w, 0), 1)
-        ) -0.4em
-    );
-  }
+
+/* the two conversations */
+.ag-r4__chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font: 400 clamp(12px, calc(var(--u) * 1), 15px) / 1.75 var(--sys-mono);
+  color: rgba(43, 38, 32, 0.8);
 }
-/* the jobs: placed by sessions-drop.tsx, written as their drop sets off */
-.ag-r4__cap {
-  position: absolute;
-  z-index: 2;
-  left: var(--ag-x);
-  top: 86%;
-  margin: 0;
-  padding-bottom: 6px;
-  font: 400 clamp(12px, calc(var(--u) * 1.1), 17px) / 1.4 var(--sys-mono);
+.ag-r4__main {
+  grid-area: 2 / 1;
+  position: relative;
+  width: min(100%, 620px);
+  margin-top: 4svh;
+}
+.ag-r4__side {
+  grid-area: 1 / 2 / 3 / 3;
+  padding-left: calc(var(--u) * 2.4);
+  border-left: 1px solid var(--r4-line);
+}
+.ag-r4__hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--r4-line);
+  font-size: 0.86em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(43, 38, 32, 0.6);
   white-space: nowrap;
-  color: rgb(43 38 32 / calc(0.5 + var(--on, 0) * 0.5));
-  pointer-events: none;
 }
-.ag-r4__cap [data-rest] {
+.ag-r4__hd b {
+  font-size: 1.6em;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--sys-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ag-r4__hd em {
+  font-style: normal;
+  color: var(--sys-liquid);
+}
+.ag-r4__hd em[data-closed],
+.ag-r4__side[data-closed] .ag-r4__hd b {
+  color: rgba(43, 38, 32, 0.42);
+}
+.ag-r4__side:not([data-open]) .ag-r4__hd {
   visibility: hidden;
 }
-/* while its drop works there, the job is underlined in green */
-.ag-r4__cap::after {
+/* the main session's thread: it grows down, and once full the oldest lines go up out of it */
+.ag-r4__thread {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.ag-r4__turn {
+  display: contents;
+}
+.ag-r4__ln {
+  margin: 0;
+  white-space: nowrap;
+}
+.ag-r4__ln i {
+  font-style: normal;
+  color: rgba(43, 38, 32, 0.42);
+}
+.ag-r4__ln[hidden],
+[data-summary-room][hidden],
+.ag-r4__thread [data-off],
+.ag-r4__log > [data-off],
+.ag-r4__card[hidden],
+.ag-r4__log[hidden],
+.ag-r4__log > [hidden],
+.ag-r4__ask[hidden] {
+  display: none;
+}
+/* a card that came back: a file, a few sentences, maybe a finding */
+.ag-r4__card {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0 16px 22px;
+  padding: 10px 16px;
+  font-size: inherit;
+  line-height: 1.6;
+  transform: rotate(-1.2deg);
+}
+.ag-r4__card b {
+  display: block;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ag-r4__card span {
+  display: block;
+}
+.ag-r4__card em {
+  font-style: normal;
+  color: var(--sys-liquid);
+}
+/* once a newer card is back, the one before is kept as one line of the thread */
+.ag-r4__thread .ag-r4__card[data-short] {
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+.ag-r4__thread .ag-r4__card[data-short] b {
+  font-weight: 400;
+}
+.ag-r4__card[data-short] span {
+  display: none;
+}
+.ag-r4__fly {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  margin: 0;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-r4__fly[hidden] {
+  display: none;
+}
+/* the task's session: its brief on top, the log under it, the newest line at the foot */
+.ag-r4__ask {
+  align-self: flex-start;
+  margin: 4px 0 18px;
+  padding: 10px 16px;
+  transform: rotate(-1deg);
+  transform-origin: 50% 50%;
+}
+.ag-r4__ask b {
+  font:
+    700 clamp(13px, calc(var(--u) * 1.1), 16px) / 1.35 'Mattone',
+    system-ui,
+    sans-serif;
+  color: var(--sys-ink);
+}
+.ag-r4__ask--brief {
+  width: clamp(230px, calc(var(--u) * 22), 330px);
+  box-sizing: border-box;
+  padding: 24px 28px 28px;
+}
+.ag-r4__ask--brief b {
+  display: block;
+  margin-bottom: 10px;
+  font-size: clamp(15px, calc(var(--u) * 1.25), 18px);
+  line-height: 1;
+}
+.ag-r4__ask--brief span {
+  display: block;
+}
+.ag-r4__well {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.ag-r4__log {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.ag-r4__log p {
+  margin: 0;
+  font-size: 0.9em;
+  white-space: nowrap;
+  color: rgba(43, 38, 32, 0.5);
+}
+.ag-r4__log p[data-now] {
+  color: var(--sys-ink);
+}
+.ag-r4__side[data-closed] .ag-r4__log p {
+  color: rgba(43, 38, 32, 0.3);
+}
+
+/* the bar: what the five task sessions used, what one session doing all five would have held */
+.ag-r4__bar {
+  grid-area: 3 / 1 / 4 / 3;
+  margin-top: 4svh;
+  font: 400 clamp(11px, calc(var(--u) * 0.9), 13px) / 1.4 var(--sys-mono);
+  color: rgba(43, 38, 32, 0.6);
+}
+.ag-r4__barhd {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin: 0 0 10px;
+}
+.ag-r4__barhd b {
+  font-size: 1.7em;
+  font-weight: 500;
+  color: var(--sys-ink);
+}
+.ag-r4__segs {
+  display: flex;
+  gap: 2px;
+}
+.ag-r4__seg {
+  position: relative;
+  flex-basis: 0;
+  min-width: 0;
+  margin: 0;
+  padding-top: calc(min(28px, 3.2svh) + 8px);
+}
+.ag-r4__seg::before,
+.ag-r4__fill {
   content: '';
   position: absolute;
   left: 0;
-  bottom: 0;
+  top: 0;
   width: 100%;
-  height: 2px;
+  height: min(28px, 3.2svh);
+  box-sizing: border-box;
+}
+.ag-r4__seg::before {
+  border: 1px dashed rgba(43, 38, 32, 0.3);
+}
+.ag-r4__fill {
   background: var(--sys-liquid);
   transform-origin: 0 50%;
-  transform: scaleX(var(--on, 0));
+  transform: scaleX(var(--f, 0));
 }
-.ag-r4__stage:not([data-play]) .ag-r4__cap {
-  --on: 0 !important;
+.ag-r4__seg[data-closed] .ag-r4__fill {
+  background: rgba(43, 38, 32, 0.22);
 }
-/* the big drop's name, on its upper edge */
-.ag-r4__main {
-  position: absolute;
-  z-index: 2;
-  margin: 0;
-  font: 400 clamp(12px, calc(var(--u) * 1.1), 17px) / 1.4 var(--sys-mono);
+.ag-r4__segl {
+  display: block;
   white-space: nowrap;
-  color: var(--sp-fg-2);
-  pointer-events: none;
+  overflow: hidden;
+  text-overflow: clip;
 }
+.ag-r4__segl b {
+  display: block;
+  font-weight: 400;
+  color: var(--sys-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ag-r4__seg:not([data-on]) .ag-r4__segl {
+  visibility: hidden;
+}
+.ag-r4__stage:not([data-play]) .ag-r4__seg .ag-r4__fill {
+  transform: none;
+}
+
+/* without the pin the plate stands whole: as tall as it needs, nothing cut */
+.ag-r4__stage:not([data-play]) {
+  height: auto;
+  min-height: max(100svh, 680px);
+}
+.ag-r4__stage:not([data-play]) .ag-r4__thread,
+.ag-r4__stage:not([data-play]) .ag-r4__well {
+  overflow: visible;
+}
+.ag-r4__stage:not([data-play]) .ag-r4__log {
+  position: static;
+}
+/* a sheet of paper: the brief, the cards, the summary, the file that goes on to rule 5 */
 .ag-slip {
   margin: 0;
   background: var(--ag-sheet);
   box-shadow: 0 22px 44px rgba(43, 38, 32, 0.18);
   font: 400 clamp(12px, calc(var(--u) * 1.05), 16px) / 1.75 var(--sys-mono);
 }
-/* a strip a small drop carries: the brief folded (or one the big drop wrote), then rewritten into
-   the file; sessions-drop.tsx moves it and writes its in-between padding and title size */
-.ag-r4__strip {
-  position: absolute;
-  z-index: 3;
-  left: 0;
-  top: 0;
-  box-sizing: border-box;
-  padding: 10px 16px;
-  white-space: nowrap;
-  transform-origin: 50% 50%;
-  pointer-events: none;
-  will-change: transform;
-}
-.ag-r4__strip[hidden] {
-  display: none;
-}
-.ag-r4__strip b {
-  display: inline-block;
-  font:
-    700 var(--title, clamp(13px, calc(var(--u) * 1.1), 16px)) / 1.35 'Mattone',
-    system-ui,
-    sans-serif;
-  color: var(--sys-ink);
-}
-.ag-r4__strip [data-line] {
-  display: block;
-}
-/* the brief's gap under its title, closing as it folds */
-.ag-r4__strip b + [data-line] {
-  margin-top: calc(10px * (1 - var(--z, 1)));
-}
-.ag-r4__strip [data-line][hidden] {
-  display: none;
-}
-.ag-r4__strip[data-file-on] b {
-  display: none;
-}
-.ag-r4__strip [data-caret] {
-  display: inline-block;
-  width: 2px;
-  height: 1.05em;
-  margin-left: 1px;
-  vertical-align: -0.15em;
-  background: var(--sys-ink);
-}
-.ag-r4__strip [data-caret][hidden] {
-  display: none;
-}
-/* the files that came back, stacked by the big drop; each takes over from its strip exactly */
-.ag-r4__stack {
-  position: absolute;
-  z-index: 3;
-  padding: 10px 16px;
-  white-space: nowrap;
-  visibility: hidden;
-  transform: rotate(calc(-3deg + var(--r, 0deg)));
-  pointer-events: none;
-}
-.ag-r4__stack[data-stack='1'] {
-  --r: 4deg;
-}
-.ag-r4__stack[data-on],
-.ag-r4__stage:not([data-play]) .ag-r4__stack {
-  visibility: visible;
-}
+/* the brief as it landed from rule 3, in the main session under its first line; the summary card */
 .ag-r4__brief {
   position: absolute;
   z-index: 3;
-  left: var(--ag-x);
-  bottom: 6svh;
+  left: 22px;
+  top: 6.4em;
   width: clamp(230px, calc(var(--u) * 22), 330px);
   padding: 24px 28px 28px;
   transform: rotate(-3deg);
+  font-size: clamp(12px, calc(var(--u) * 1.05), 16px);
+  line-height: 1.75;
 }
-/* the first small drop has it: from here on it is the strip on that drop */
 .ag-r4__stage[data-took] .ag-r4__brief {
   visibility: hidden;
 }
@@ -959,6 +1111,16 @@
 }
 .ag-r4__brief span {
   display: block;
+}
+.ag-r4__stack {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  padding: 10px 16px;
+  white-space: nowrap;
+  transform: rotate(1deg);
+  pointer-events: none;
 }
 
 /* handoff 3 -> 4 (note-to-brief.tsx): one sheet, rewritten from the note into the brief on its way
@@ -1871,57 +2033,110 @@
     --tilt: 1.6deg;
     font-size: 13px;
   }
-  .ag-r4__lead {
-    right: var(--ag-x);
-    top: 84px;
+  /* rule 4 on a phone: one column, the title and its note, the main session, the task's session,
+     the bar */
+  .ag-r4__stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.25fr) auto;
+    padding: 76px var(--ag-x) 18px;
   }
   .ag-r4__say {
-    font-size: 9.2vw;
-    line-height: 1.06;
+    font-size: 8.2vw;
+    line-height: 1.04;
   }
-  /* one note at a time: the next pushes the one before up, under the title, with a hard edge */
   .ag-r4__notes {
     width: auto;
-    margin-top: 18px;
-  }
-  .ag-r4__stage[data-play] .ag-r4__notes {
-    overflow: clip;
+    margin-top: 10px;
   }
   .ag-r4__tx {
-    font-size: 14.5px;
+    font-size: 13px;
+    line-height: 1.5;
   }
-  .ag-r4__tx + .ag-r4__tx {
-    margin-top: 18px;
+  .ag-r4__chat {
+    font-size: 12px;
   }
-  .ag-r4__cap {
-    font-size: 12.5px;
+  .ag-r4__main {
+    grid-area: 2 / 1;
+    width: 100%;
+    margin-top: 12px;
+  }
+  .ag-r4__side {
+    grid-area: 3 / 1;
+    margin-top: 8px;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .ag-r4__hd {
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+  }
+  .ag-r4__card {
+    margin: 4px 0 8px 0;
+    padding: 6px 10px;
+    line-height: 1.5;
+  }
+  .ag-r4__ask {
+    margin: 2px 0 10px;
+    padding: 8px 12px;
+  }
+  .ag-r4__brief {
+    width: 62%;
+    padding: 14px 16px 16px;
+  }
+  /* on a phone the task's brief is kept as its title line, so its log has room */
+  .ag-r4__ask--brief {
+    width: auto;
+    padding: 8px 12px;
+  }
+  .ag-r4__ask--brief b {
+    margin: 0;
+    font-size: 13px;
+  }
+  .ag-r4__ask--brief span {
+    display: none;
+  }
+  .ag-r4__brief {
+    left: 0;
+    top: 5.6em;
+  }
+  .ag-r4__bar {
+    grid-area: 4 / 1;
+    margin-top: 14px;
+    font-size: 10px;
+  }
+  .ag-r4__barhd {
+    margin-bottom: 6px;
+  }
+  .ag-r4__barhd b {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .ag-r4__segl {
+    display: none;
+  }
+  .ag-r4__seg {
+    padding-top: 18px;
+  }
+  .ag-r4__seg::before,
+  .ag-r4__fill {
+    height: 18px;
   }
   .ag-slip {
     font-size: 12px;
     line-height: 1.6;
   }
-  .ag-r4__brief {
-    bottom: 4svh;
-    width: 44%;
-    padding: 16px 16px 18px;
-  }
-  .ag-r4__stack,
-  .ag-r4__strip {
+  .ag-r4__stack {
     padding: 8px 12px;
   }
-  /* without the pin the plate grows: the title and all notes, then the scene under them */
+  /* without the pin the plate grows: everything in one column, the thread and log whole */
   .ag-r4__stage:not([data-play]) {
     height: auto;
     min-height: 100svh;
-    padding: 84px 0 min(440px, 60svh);
-    box-sizing: border-box;
+    grid-template-rows: auto auto auto auto;
+    padding-bottom: 72px;
   }
-  .ag-r4__stage:not([data-play]) .ag-r4__lead {
-    position: relative;
-    top: 0;
-    left: 0;
-    right: 0;
-    padding: 0 var(--ag-x);
+  .ag-r4__stage:not([data-play]) .ag-r4__log {
+    position: static;
   }
   .ag-r5 {
     padding-top: 96px;

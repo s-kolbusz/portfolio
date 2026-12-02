@@ -872,15 +872,93 @@
     },
     "r4": {
       "say": "Jedna sesja,|jeden temat,|jeden wykonawca.",
-      "caps": "jedna podstrona|jeden etap",
-      "main": "sesja, która trzyma kierunek",
-      "out": "zlecenie",
       "file": "plik i kilka zdań",
       "brief": "Zlecenie",
       "brief_l": "co zrobić|czego nie dotykać|czego nie robić|po czym poznać koniec",
       "p1": "Jedna sesja pilnuje kierunku, a konkretne rzeczy robią osobne, małe sesje. Ciężka praca wraca jako plik i kilka zdań podsumowania. Ten podział wziąłem z modelu Elephant-Goldfish (egm.dev).",
       "p2": "Domyślnie pracuje jeden wykonawca. Przed pokazaniem wyniku jest najwyżej jedna pętla poprawek; potem wynik oglądam ja, zamiast pozwalać agentowi poprawiać go w kółko.",
-      "p3": "Długa sesja, która miesza tematy, gubi szczegóły: po streszczeniu rozmowy część ustaleń znika, a wynik trudniej sprawdzić. Rośnie też jej koszt, ale to skutek uboczny, nie powód tej reguły."
+      "p3": "Długa sesja, która miesza tematy, gubi szczegóły: po streszczeniu rozmowy część ustaleń znika, a wynik trudniej sprawdzić. Rośnie też jej koszt, ale to skutek uboczny, nie powód tej reguły.",
+      "chat": {
+        "main": "sesja główna",
+        "side": "sesja:",
+        "you": "ty ›",
+        "agent": "agent ›",
+        "stage": "etap 2: zrób po kolei pięć podstron",
+        "out": "→ osobna sesja",
+        "back": "+ 3 zdania podsumowania",
+        "found": "uwaga:",
+        "closed": "zamknięta",
+        "working": "w toku",
+        "summary": "pięć podstron gotowych",
+        "bar": "gdyby pięć zadań szło w jednej sesji",
+        "barTotal": "ok. 1 mln tokenów",
+        "k": "{n} tys."
+      },
+      "tasks": [
+        {
+          "name": "cennik",
+          "file": "cennik.md",
+          "found": "kod liczył VAT w dwóch miejscach",
+          "k": 240,
+          "log": [
+            "czytam zadanie i ustalenia",
+            "czytam pricing.tsx",
+            "czytam data/prices.ts",
+            "czytam pl.json i en.json",
+            "szukam kodu od VAT",
+            "widzę wyniki w dwóch plikach",
+            "zbieram ceny w jednym pliku",
+            "4 testy nie przeszły",
+            "poprawiam format kwot",
+            "1 test nie przeszedł",
+            "poprawiam zaokrąglanie",
+            "testy przeszły",
+            "zrzuty: 1600 i 390 px, pl/en",
+            "zapisuję cennik.md"
+          ]
+        },
+        {
+          "name": "kontakt",
+          "file": "kontakt.md",
+          "found": "formularz nie miał limitu wysyłek",
+          "k": 210,
+          "log": [
+            "czytam zadanie",
+            "czytam contact.tsx",
+            "czytam api/send/route.ts",
+            "brak limitu wiadomości",
+            "ustawiam limit 3 wysyłek na godz.",
+            "2 testy nie przeszły",
+            "poprawiam sprawdzanie adresu",
+            "testy przeszły",
+            "zrzuty: 390 px, pl/en",
+            "zapisuję kontakt.md"
+          ]
+        },
+        {
+          "name": "o mnie",
+          "file": "o-mnie.md",
+          "k": 190,
+          "log": ["czytam about.tsx", "poprawiam nagłówki", "testy przeszły", "zapisuję o-mnie.md"]
+        },
+        {
+          "name": "blog",
+          "file": "blog.md",
+          "k": 180,
+          "log": ["czytam blog/[slug]", "dodaję spis treści", "testy przeszły", "zapisuję blog.md"]
+        },
+        {
+          "name": "realizacje",
+          "file": "realizacje.md",
+          "k": 180,
+          "log": [
+            "czytam projects-pl.ts",
+            "dodaję dwie realizacje",
+            "testy przeszły",
+            "zapisuję realizacje.md"
+          ]
+        }
+      ]
     },
     "r5": {
       "say": "Narzędzie wchodzi do stosu <g>po teście odczytu i po pomiarze.</g>",
