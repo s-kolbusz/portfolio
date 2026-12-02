@@ -48,10 +48,12 @@ export function SmoothScroller() {
       // with the system's own momentum (running touch through Lenis, and
       // braking it, made swipes feel detached). The brake below is wheel-only.
       touchMultiplier: 2,
-      // Same-page #hash links go through Lenis. Without this the Next router
-      // swallows the click and refuses to re-scroll when the URL already
-      // carries that hash, so every repeat click is a no-op.
-      anchors: true,
+      // Same-page #hash links are scrolled by the listener below, not by
+      // Lenis's `anchors`: Lenis took every such click, even one whose own
+      // handler had called preventDefault and jumped elsewhere (the bar's
+      // CENNIK and KONTAKT), and glided back to the anchor's top afterwards,
+      // so the jump to the prices ended in piczura.com's last frame.
+      anchors: false,
     })
 
     // Synchronize Lenis scroll with GSAP ScrollTrigger
@@ -103,24 +105,30 @@ export function SmoothScroller() {
     }
   }, [setLenis, prefersReducedMotion])
 
-  // Without Lenis there is nothing to honour `anchors: true`, so the same
-  // repeat-click no-op comes back. Jump instantly — smooth is off by request.
+  // Same-page #hash links. Without this the Next router swallows the click and
+  // refuses to re-scroll when the URL already carries that hash, so every
+  // repeat click is a no-op. Links inside [data-scroll-own] are scrolled by
+  // their own handler (the bar's jump lands deeper than the anchor's top) and
+  // are left alone; defaultPrevented cannot tell them apart, since next/link
+  // prevents every click. Without Lenis (reduced motion) the jump is instant.
+  const lenis = useScrollStore((state) => state.lenis)
   useEffect(() => {
-    if (!prefersReducedMotion) return
-
     const onClick = (event: MouseEvent) => {
       const anchor = (event.target as Element | null)?.closest?.('a[href*="#"]')
-      if (!(anchor instanceof HTMLAnchorElement)) return
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.closest('[data-scroll-own]')) return
 
       const url = new URL(anchor.href)
       if (url.host !== location.host || url.pathname !== location.pathname || !url.hash) return
 
-      document.getElementById(url.hash.slice(1))?.scrollIntoView()
+      const target = document.getElementById(decodeURIComponent(url.hash.slice(1)))
+      if (!target) return
+      if (lenis) lenis.scrollTo(target)
+      else target.scrollIntoView()
     }
 
     window.addEventListener('click', onClick)
     return () => window.removeEventListener('click', onClick)
-  }, [prefersReducedMotion])
+  }, [lenis])
 
   return null
 }

@@ -27,8 +27,12 @@ export const STOPS: Stop[] = [
   { id: 'piczura', href: '/#piczura', label: 'piczura.com', brand: true },
   // the close starts 150svh over piczura's last frame (how-i-work-end.css); its paper covers half the
   // screen a quarter of a screen after the close pins and all of it after half (S.cover in
-  // how-i-work-end.tsx); a jump lands on the covered sheet
-  { id: 'prices', href: '/#prices', label: 'prices', at: 0.25, land: 0.5 },
+  // how-i-work-end.tsx). A jump lands on the finished price list, as a full scroll leaves it: both
+  // cards written, the tiles grown, the sheet lifted off stronypodhale.pl. The lift ends at
+  // S.written + 0.2 + S.lift = 2.84 screens (the 284svh–384svh range in how-i-work-end.css) and the
+  // stage stays pinned till 3.9; 2.9 leaves a margin for 1svh being shorter than innerHeight. Landing
+  // on the covered sheet (0.5) showed the first heading alone, with the tiles not grown yet.
+  { id: 'prices', href: '/#prices', label: 'prices', at: 0.25, land: 2.9 },
   // about, projects, services and the print calculator left the home page on 2026-11-24 (owner): the
   // contact comes right after the prices; the old parts come back only in the new design
   { id: 'contact', href: '/#contact', label: 'contact' },

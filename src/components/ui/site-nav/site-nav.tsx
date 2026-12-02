@@ -457,7 +457,8 @@ export function SiteNav() {
         </Link>
         {sk.node}
         {/* beside SK on desktop, so the words stay put while the part's name changes in the button */}
-        <nav className="site-bar__short" aria-label={t('short')}>
+        {/* data-scroll-own: jump() scrolls these itself (smooth-scroller.tsx leaves them alone) */}
+        <nav className="site-bar__short" aria-label={t('short')} data-scroll-own>
           {SHORT.map((i) => (
             <Link
               key={STOPS[i].id}
@@ -560,6 +561,7 @@ export function SiteNav() {
           <ol
             className="ruler"
             data-scale
+            data-scroll-own
             style={
               {
                 '--here': index,
