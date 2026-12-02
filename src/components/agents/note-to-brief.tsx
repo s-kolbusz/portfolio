@@ -154,6 +154,12 @@ export function NoteToBrief({
         rot: parseFloat(getComputedStyle(noteEl).getPropertyValue('--tilt')) || 0,
       }
       B = box(briefEl)
+      // rule 4's screen is pinned (sessions-drop.tsx): while it is stuck it is not where its layout
+      // puts it, so take off how far it has been carried down its track
+      const stage = briefEl.closest<HTMLElement>('.ag-r4__stage')
+      const track = stage?.parentElement
+      if (stage && track)
+        B.y -= stage.getBoundingClientRect().top - track.getBoundingClientRect().top
       pads = [padOf(noteEl), padOf(briefEl)]
       const h3 = noteEl.querySelector('h3')
       const sub = noteEl.querySelector('h3 + p')
@@ -184,10 +190,11 @@ export function NoteToBrief({
     let braking = false
     const write = () => {
       raf = 0
-      const t = clamp01((window.scrollY - start) / (end - start))
-      const q = Math.round(t * 1000) / 1000
-      if (q === last) return
-      last = q
+      // the rounded value decides everything: with the exact one, a scroll that stopped a hair short
+      // of the end (rounded to 1) left the sheet flying and rule 4 waiting until the scroll came back
+      const t = Math.round(clamp01((window.scrollY - start) / (end - start)) * 1000) / 1000
+      if (t === last) return
+      last = t
       const flying = t > 0 && t < 1
       // the note stays until the sheet leaves it; the brief shows only once the sheet is on it
       hold.style.visibility = t > 0 ? 'hidden' : ''

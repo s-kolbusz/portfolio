@@ -9,6 +9,7 @@ import { Words } from '@/components/subpage/words'
 import { nextSubpage } from '@/data/subpages'
 
 import { DarkBar } from './dark-bar'
+import { FileToDoc } from './file-to-doc'
 import { FilesTitle } from './files-title'
 import { MeLift } from './me-lift'
 import { NoteToBrief } from './note-to-brief'
@@ -329,29 +330,23 @@ export async function AgentsPage({ locale }: { locale: string }) {
         lines={t('r4.brief_l').split('|')}
       />
 
-      {/* 4: the only liquid on the page */}
+      {/* 4: the only liquid on the page; pinned, the scroll tells it one event at a time */}
       <section className="ag-plate ag-r4" data-sp-stop data-sp-name={t('parts.sessions')}>
-        <SessionsDrop
-          say={t('r4.say').split('|')}
-          main={t('r4.main')}
-          caps={t('r4.caps').split('|')}
-          out={t('r4.out')}
-          file={t('r4.file')}
-          brief={t('r4.brief')}
-          briefLines={t('r4.brief_l').split('|')}
-        />
-        <div className="ag-r4__body">
-          <p className="ag-tx" data-rv="write">
-            {t('r4.p1')}
-          </p>
-          <p className="ag-tx" data-rv="write" style={w(0.15)}>
-            {t('r4.p2')}
-          </p>
-          <p className="ag-tx" data-rv="write" style={w(0.3)}>
-            {t('r4.p3')}
-          </p>
+        <div className="ag-r4__track" data-scroll-heavy="0.7">
+          <SessionsDrop
+            say={t('r4.say').split('|')}
+            main={t('r4.main')}
+            caps={t('r4.caps').split('|')}
+            file={t('r4.file')}
+            brief={t('r4.brief')}
+            briefLines={t('r4.brief_l').split('|')}
+            notes={[t('r4.p1'), t('r4.p2'), t('r4.p3')]}
+          />
         </div>
       </section>
+
+      {/* 4 -> 5: the file on top of the stack goes over to the Linear half and becomes its document */}
+      <FileToDoc file={t('r4.file')} title={t('r5.linear_h')} />
 
       {/* 5: the screen cut in half. the tool without read access stays empty, Linear fills in */}
       <Progress className="ag-plate ag-r5" at={0.7} data-sp-stop data-sp-name={t('parts.tools')}>
@@ -379,9 +374,7 @@ export async function AgentsPage({ locale }: { locale: string }) {
           </div>
           <div className="ag-split__linear">
             <h3>Linear</h3>
-            <h4 className="ag-line" style={k(0)}>
-              {t('r5.linear_h')}
-            </h4>
+            <h4 className="ag-slip ag-r5__file">{t('r5.linear_h')}</h4>
             {linear.map((line, i) => (
               <p key={line} className="ag-line" style={k(1 + i)}>
                 {line}

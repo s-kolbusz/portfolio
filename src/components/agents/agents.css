@@ -756,6 +756,8 @@
 }
 
 /* ---------- 4: sessions, the only liquid ---------- */
+/* pinned (data-pin, set by sessions-drop.tsx) where the small viewport is tall enough and motion is
+   welcome: the scroll tells the story one event at a time; elsewhere the plate stands in its end state */
 .ag-r4 {
   padding: 0;
 }
@@ -764,6 +766,14 @@
   height: max(100svh, 680px);
   overflow: hidden;
 }
+.ag-r4__track[data-pin] {
+  height: 550svh;
+}
+.ag-r4__track[data-pin] > .ag-r4__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
 .ag-r4__liquid,
 .ag-r4__canvas {
   position: absolute;
@@ -771,31 +781,64 @@
   width: 100%;
   height: 100%;
 }
-.ag-r4__say {
+/* the title, and the notes written under it as the story goes */
+.ag-r4__lead {
   position: absolute;
   z-index: 2;
   left: var(--ag-x);
   top: calc(var(--sys-s7) + 2svh);
+  pointer-events: none;
+}
+.ag-r4__say {
   font-size: min(calc(var(--u) * 5.3), 9.5svh);
   line-height: 1;
   letter-spacing: -0.04em;
   margin-left: -0.04em;
-  pointer-events: none;
 }
 .ag-r4__say span {
   display: block;
 }
+.ag-r4__notes {
+  width: min(500px, 36vw);
+  margin-top: min(calc(var(--u) * 2.6), 4svh);
+}
+.ag-r4__tx {
+  max-width: none;
+  font-size: clamp(14px, calc(var(--u) * 1.05), 17px);
+  line-height: 1.55;
+}
+/* a note is written a line at a time (--w from sessions-drop.tsx); the mask reaches 0.4em past the
+   box on every side, so it never cuts accents or tails */
+.ag-r4__stage[data-play] .ag-r4__tx {
+  clip-path: inset(-0.4em -0.4em calc((1 - var(--w, 0)) * (100% + 0.4em) - 0.4em) -0.4em);
+}
+@supports (height: round(down, 10px, 1px)) {
+  .ag-r4__stage[data-play] .ag-r4__tx {
+    clip-path: inset(
+      -0.4em -0.4em
+        calc(
+          100% - round(down, var(--w, 0) * 100% + 0.01px, 1lh) - 0.4em *
+            round(down, var(--w, 0), 1)
+        )
+        -0.4em
+    );
+  }
+}
+/* the jobs: placed by sessions-drop.tsx, written as their drop sets off */
 .ag-r4__cap {
   position: absolute;
   z-index: 2;
-  left: calc(var(--ag-x) + var(--c) * var(--u) * 5);
-  top: calc(53% + var(--c) * 11%);
+  left: var(--ag-x);
+  top: 86%;
   margin: 0;
   padding-bottom: 6px;
   font: 400 clamp(12px, calc(var(--u) * 1.1), 17px) / 1.4 var(--sys-mono);
   white-space: nowrap;
   color: rgb(43 38 32 / calc(0.5 + var(--on, 0) * 0.5));
   pointer-events: none;
+}
+.ag-r4__cap [data-rest] {
+  visibility: hidden;
 }
 /* while its drop works there, the job is underlined in green */
 .ag-r4__cap::after {
@@ -808,6 +851,9 @@
   background: var(--sys-liquid);
   transform-origin: 0 50%;
   transform: scaleX(var(--on, 0));
+}
+.ag-r4__stage:not([data-play]) .ag-r4__cap {
+  --on: 0 !important;
 }
 /* the big drop's name, on its upper edge */
 .ag-r4__main {
@@ -825,47 +871,71 @@
   box-shadow: 0 22px 44px rgba(43, 38, 32, 0.18);
   font: 400 clamp(12px, calc(var(--u) * 1.05), 16px) / 1.75 var(--sys-mono);
 }
-/* the slip a small drop carries: out with the brief, back with the file (sessions-drop.tsx moves it) */
-.ag-r4__carry {
+/* a strip a small drop carries: the brief folded (or one the big drop wrote), then rewritten into
+   the file; sessions-drop.tsx moves it and writes its in-between padding and title size */
+.ag-r4__strip {
   position: absolute;
   z-index: 3;
   left: 0;
   top: 0;
-  padding: 6px 12px;
+  box-sizing: border-box;
+  padding: 10px 16px;
   white-space: nowrap;
-  opacity: 0;
+  transform-origin: 50% 50%;
   pointer-events: none;
-  will-change: transform, opacity;
+  will-change: transform;
 }
-.ag-r4__carry .ag-r4__in,
-.ag-r4__carry[data-kind='back'] .ag-r4__out {
+.ag-r4__strip[hidden] {
   display: none;
 }
-.ag-r4__carry[data-kind='back'] .ag-r4__in {
-  display: inline;
+.ag-r4__strip b {
+  display: inline-block;
+  font:
+    700 var(--title, clamp(13px, calc(var(--u) * 1.1), 16px)) / 1.35 'Mattone',
+    system-ui,
+    sans-serif;
+  color: var(--sys-ink);
 }
-/* the files that came back, stacked by the big drop; each lands as its drop merges */
+.ag-r4__strip [data-line] {
+  display: block;
+}
+/* the brief's gap under its title, closing as it folds */
+.ag-r4__strip b + [data-line] {
+  margin-top: calc(10px * (1 - var(--z, 1)));
+}
+.ag-r4__strip [data-line][hidden] {
+  display: none;
+}
+.ag-r4__strip[data-file-on] b {
+  display: none;
+}
+.ag-r4__strip [data-caret] {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--sys-ink);
+}
+.ag-r4__strip [data-caret][hidden] {
+  display: none;
+}
+/* the files that came back, stacked by the big drop; each takes over from its strip exactly */
 .ag-r4__stack {
   position: absolute;
   z-index: 3;
   padding: 10px 16px;
   white-space: nowrap;
-  opacity: 0;
-  transform: translateY(-14px) rotate(calc(-3deg + var(--r, 0deg)));
-  transition:
-    opacity 0.35s ease,
-    transform 0.45s var(--sp-in);
+  visibility: hidden;
+  transform: rotate(calc(-3deg + var(--r, 0deg)));
   pointer-events: none;
 }
 .ag-r4__stack[data-stack='1'] {
   --r: 4deg;
 }
-.ag-r4__stack[data-stack='2'] {
-  --r: -1deg;
-}
-.ag-r4__stack[data-on] {
-  opacity: 1;
-  transform: rotate(calc(-3deg + var(--r, 0deg)));
+.ag-r4__stack[data-on],
+.ag-r4__stage:not([data-play]) .ag-r4__stack {
+  visibility: visible;
 }
 .ag-r4__brief {
   position: absolute;
@@ -875,6 +945,10 @@
   width: clamp(230px, calc(var(--u) * 22), 330px);
   padding: 24px 28px 28px;
   transform: rotate(-3deg);
+}
+/* the first small drop has it: from here on it is the strip on that drop */
+.ag-r4__stage[data-took] .ag-r4__brief {
+  visibility: hidden;
 }
 .ag-r4__brief b {
   display: block;
@@ -954,13 +1028,6 @@
 .ag-hand__caret[hidden] {
   display: none;
 }
-.ag-r4__body {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0 5vw;
-  padding: calc(var(--u) * 7) var(--ag-x) calc(var(--u) * 12);
-}
-
 /* ---------- 5: the screen cut in half ---------- */
 .ag-r5 {
   padding-top: calc(var(--u) * 13);
@@ -1059,6 +1126,48 @@
     700 clamp(19px, calc(var(--u) * 2.1), 30px) / 1.2 var(--font-sans),
     system-ui,
     sans-serif;
+}
+/* the file that came back from rule 4, rewritten into the document's title (file-to-doc.tsx): in
+   Linear the document is a real sheet; on the other half only its title, and nothing under it */
+.ag-split__linear h4.ag-r5__file {
+  display: inline-block;
+  padding: 0.3em 0.6em;
+  color: var(--sys-ink);
+  transform: rotate(-2deg);
+}
+/* the sheet on its way over from the stack (file-to-doc.tsx writes its in-between values) */
+.ag-file {
+  position: fixed;
+  color: var(--sys-ink);
+  z-index: 4;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  margin: 0;
+  white-space: nowrap;
+  font-size: var(--fs);
+  line-height: var(--lh);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-file[hidden] {
+  display: none;
+}
+.ag-file[data-doc] {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 700;
+}
+.ag-file i {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--sys-ink);
+}
+.ag-file i[hidden] {
+  display: none;
 }
 .ag-split__linear p.ag-line {
   margin: calc(var(--u) * 2.2) 0 0;
@@ -1594,7 +1703,6 @@
   .ag-r1__body,
   .ag-r2__body,
   .ag-r3__grid,
-  .ag-r4__body,
   .ag-r5__foot,
   .ag-r6__top,
   .ag-board {
@@ -1604,8 +1712,7 @@
     padding: 56px var(--ag-x) 48px;
   }
   .ag-r1__body > * + *,
-  .ag-r2__body > * + *,
-  .ag-r4__body > * + * {
+  .ag-r2__body > * + * {
     margin-top: 22px;
   }
   .ag-rows {
@@ -1680,14 +1787,29 @@
     --tilt: 1.6deg;
     font-size: 13px;
   }
-  .ag-r4__say {
+  .ag-r4__lead {
+    right: var(--ag-x);
     top: 84px;
+  }
+  .ag-r4__say {
     font-size: 9.2vw;
     line-height: 1.06;
   }
+  /* one note at a time: the next pushes the one before up, under the title, with a hard edge */
+  .ag-r4__notes {
+    width: auto;
+    margin-top: 18px;
+  }
+  .ag-r4__stage[data-play] .ag-r4__notes {
+    overflow: clip;
+  }
+  .ag-r4__tx {
+    font-size: 14.5px;
+  }
+  .ag-r4__tx + .ag-r4__tx {
+    margin-top: 18px;
+  }
   .ag-r4__cap {
-    left: var(--ag-x);
-    top: calc(70% + var(--c) * 8%);
     font-size: 12.5px;
   }
   .ag-slip {
@@ -1695,17 +1817,27 @@
     line-height: 1.6;
   }
   .ag-r4__brief {
-    left: auto;
-    right: var(--ag-x);
     bottom: 4svh;
-    width: 47%;
+    width: 44%;
     padding: 16px 16px 18px;
   }
-  .ag-r4__stack {
+  .ag-r4__stack,
+  .ag-r4__strip {
     padding: 8px 12px;
   }
-  .ag-r4__body {
-    padding: 56px var(--ag-x) 96px;
+  /* without the pin the plate grows: the title and all notes, then the scene under them */
+  .ag-r4__stage:not([data-play]) {
+    height: auto;
+    min-height: 100svh;
+    padding: 84px 0 min(440px, 60svh);
+    box-sizing: border-box;
+  }
+  .ag-r4__stage:not([data-play]) .ag-r4__lead {
+    position: relative;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 0 var(--ag-x);
   }
   .ag-r5 {
     padding-top: 96px;
