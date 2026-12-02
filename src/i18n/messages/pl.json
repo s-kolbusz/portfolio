@@ -896,7 +896,7 @@
       "p2": "Druga połowa reguły: wybór poprzedza pomiar. Narzędzie do przeszukiwania kodu wybrałem po teście <b>trzech kandydatów na tym samym zadaniu</b>. Agent może zmierzyć i przedstawić wynik. Decyzja, co zostaje, jest moja."
     },
     "r6": {
-      "p1": "Na tablicę pracy wchodzi tylko to, co jest <b>zdecydowane i ma następny krok</b>; pomysły mają osobne miejsce.",
+      "p1": "Na tablicę pracy wchodzi tylko to, co jest <b>zdecydowane i ma następny krok</b><t>; pomysły mają osobne miejsce.</t>",
       "p2": "Agent może zamknąć zadanie, które już istnieje, gdy praca jest skończona i zweryfikowana. Nowych zadań nie zakłada: zgłasza je w rozmowie.",
       "p3": "Przy mnie zostają też wybór narzędzi, moment wydania i każde zdanie, które mówi o mnie. Otwarte pytania o siebie u mnie nie działają.",
       "work": "Praca",

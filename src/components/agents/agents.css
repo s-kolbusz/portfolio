@@ -817,10 +817,8 @@
     clip-path: inset(
       -0.4em -0.4em
         calc(
-          100% - round(down, var(--w, 0) * 100% + 0.01px, 1lh) - 0.4em *
-            round(down, var(--w, 0), 1)
-        )
-        -0.4em
+          100% - round(down, var(--w, 0) * 100% + 0.01px, 1lh) - 0.4em * round(down, var(--w, 0), 1)
+        ) -0.4em
     );
   }
 }
@@ -1040,12 +1038,36 @@
 .ag-split {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  min-height: min(880px, 88svh);
   margin-top: calc(var(--u) * 7);
 }
-.ag-split > div {
+.ag-split__plane,
+.ag-split__linear {
   position: relative;
   padding: calc(var(--u) * 5) calc(var(--u) * 5) calc(var(--u) * 8);
+}
+.ag-split__plane {
+  grid-column: 1;
+  grid-row: 1;
+  min-height: min(880px, 88svh);
+  box-sizing: border-box;
+}
+/* Linear's half runs down beside the measurement (the foot, under the plane): its document is held
+   on the screen while the foot passes, and its room reaches past this rule's end into rule 6, where
+   it lets go (linear-to-board.tsx sets the hold and the room's height). It is laid over rule 6 */
+.ag-split__linear {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  z-index: 3;
+}
+/* the parts this script resizes while measuring never steer the browser's scroll anchoring */
+.ag-split__room,
+.ag-r6__track,
+.ag-r6__top {
+  overflow-anchor: none;
+}
+.ag-split__doc {
+  position: relative;
+  min-height: calc(min(880px, 88svh) - var(--u) * 13);
 }
 .ag-split__plane {
   padding-left: var(--ag-x) !important;
@@ -1108,6 +1130,12 @@
 .ag-split__plane .ag-split__c {
   left: var(--ag-x);
 }
+/* the document's note sits at the foot of the document, not of the long half */
+.ag-split__doc .ag-split__c {
+  left: 0;
+  right: 0;
+  bottom: calc(var(--u) * -4.5);
+}
 .ag-r5 {
   overflow-x: clip;
 }
@@ -1117,6 +1145,8 @@
   transform: translateX(calc((1 - var(--in)) * 101%));
   --sp-fg-2: rgba(251, 249, 244, 0.72);
   background: var(--sys-ink);
+  /* no hairline where the half meets rule 6's ink under it */
+  box-shadow: 0 2px 0 var(--sys-ink);
   color: var(--sys-paper);
   padding-right: var(--ag-x) !important;
 }
@@ -1184,11 +1214,12 @@
   transform: translateY(calc((1 - var(--w)) * 16px));
 }
 .ag-r5__foot {
-  display: grid;
-  grid-template-columns: 6fr 6fr;
-  gap: 0 6vw;
-  align-items: center;
-  padding: calc(var(--u) * 9) var(--ag-x) calc(var(--u) * 12);
+  grid-column: 1;
+  grid-row: 2;
+  padding: calc(var(--u) * 9) calc(var(--u) * 5) calc(var(--u) * 12) var(--ag-x);
+}
+.ag-r5__foot .ag-three {
+  margin-bottom: calc(var(--u) * 5);
 }
 .ag-three {
   margin: 0;
@@ -1221,6 +1252,59 @@
   text-decoration: none;
   background: linear-gradient(var(--sys-liquid), var(--sys-liquid)) no-repeat 0 100% /
     calc(clamp(0, (var(--p, 1) - 0.78) / 0.08, 1) * 100%) 0.09em;
+}
+
+/* ---------- 5 -> 6: the document's first line goes over to rule 6 (linear-to-board.tsx) ---------- */
+.ag-carry[hidden],
+.ag-carry i[hidden],
+.ag-carry .ag-carry__dot[hidden] {
+  display: none;
+}
+/* the line itself on its way: its size, weight, width and colour go from the document's to the
+   paragraph's, written each frame */
+.ag-carry.ag-tx {
+  position: fixed;
+  z-index: 61;
+  top: 0;
+  left: 0;
+  max-width: none;
+  white-space: nowrap;
+  font-size: var(--fs);
+  line-height: var(--lh);
+  font-weight: var(--wt);
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-carry i,
+.ag-r6__p1[data-typing] .ag-tail__l[data-next]::before {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--sys-paper);
+  animation: ag-blink 1.06s steps(1) infinite;
+}
+/* the line's end, typed letter by letter; untyped letters keep their room */
+.ag-tail__l {
+  position: relative;
+}
+.ag-r6__p1[data-live] .ag-tail__l:not([data-on]) {
+  color: transparent;
+}
+.ag-r6__p1[data-typing] .ag-tail__l[data-next]::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 0.2em;
+  margin: 0;
+}
+.ag-r6__brake {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* ---------- 6: the board, then what stays with me ---------- */
@@ -1260,6 +1344,15 @@
 }
 .ag-board__ideas h3 {
   color: var(--sp-fg-3);
+}
+/* the columns' names are laid first, each just before its column's cards */
+.ag-board h3 {
+  --w: clamp(0, (var(--p, 1) - var(--h, 0)) / 0.06, 1);
+  opacity: var(--w);
+  transform: translateY(calc((1 - var(--w)) * -20px));
+}
+.ag-board__ideas h3 {
+  --h: 0.34;
 }
 /* the tasks are laid on the board one by one */
 .ag-task {
@@ -1553,16 +1646,15 @@
   .ag-r3 {
     z-index: 2;
   }
-  @supports (animation-timeline: view()) {
-    /* 5 -> 6: the ink comes in as the half it was in rule 5 and widens to the full screen */
-    .ag-r6::before {
-      animation-name: ag-widen;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-duration: auto;
-      animation-timeline: view();
-      animation-range: entry 0% entry 35%;
-    }
+  /* 5 -> 6: the ink comes in as the half the strategy was on and widens to the full screen once it
+     meets the held line (linear-to-board.tsx writes --widen; on phones it is whole) */
+  .ag-r6::before {
+    clip-path: inset(0 0 0 calc((1 - var(--widen, 1)) * 50%));
+  }
+  /* rule 6's other paragraphs are written only once the line's end is typed */
+  .sp-reveal[data-rv-ready] .ag-r6[data-wait] [data-rv='write'] {
+    clip-path: inset(-0.5em -0.5em 100% -0.5em);
+    transform: translateY(8px);
   }
   /* the closing sentence slower than the rest, "I decide" after a short pause */
   .sp-reveal[data-rv-ready] .ag-final .sp-word > span {
@@ -1596,14 +1688,6 @@
   }
   to {
     width: calc(var(--n) * 1ch);
-  }
-}
-@keyframes ag-widen {
-  from {
-    clip-path: inset(0 0 0 50%);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
   }
 }
 @keyframes ag-band-in {
@@ -1844,14 +1928,26 @@
   }
   .ag-split {
     display: block;
-    min-height: 0;
     margin-top: 48px;
   }
-  .ag-split > div {
+  .ag-split__plane,
+  .ag-split__linear {
     padding: 32px var(--ag-x) 110px !important;
   }
   .ag-split > .ag-split__plane {
+    min-height: 0;
     padding-bottom: 150px !important;
+  }
+  /* on phones the document carries its own ink (the half's padding included): it is held under the
+     bar on its own while the measurement comes up over it (linear-to-board.tsx) */
+  .ag-split__doc {
+    min-height: 0;
+    margin: -32px calc(var(--ag-x) * -1) -110px;
+    padding: 32px var(--ag-x) 110px;
+    background: var(--sys-ink);
+  }
+  .ag-split__doc .ag-split__c {
+    bottom: 28px;
   }
   .ag-split__plane h4 {
     margin-top: 32px;
@@ -1865,6 +1961,10 @@
     right: var(--ag-x);
     bottom: 28px;
     font-size: 11.5px;
+  }
+  .ag-split__doc .ag-split__c {
+    left: var(--ag-x) !important;
+    right: var(--ag-x);
   }
   .ag-split__linear h4 {
     margin-top: 32px;

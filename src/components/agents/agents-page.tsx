@@ -11,6 +11,7 @@ import { nextSubpage } from '@/data/subpages'
 import { DarkBar } from './dark-bar'
 import { FileToDoc } from './file-to-doc'
 import { FilesTitle } from './files-title'
+import { LinearToBoard } from './linear-to-board'
 import { MeLift } from './me-lift'
 import { NoteToBrief } from './note-to-brief'
 import { OkToPath } from './ok-to-path'
@@ -21,6 +22,22 @@ import { SessionsDrop } from './sessions-drop'
 import './agents.css'
 
 const k = (i: number) => ({ '--k': i }) as CSSProperties
+/** the end of rule 6's first line, letter by letter, so a caret can type it (linear-to-board.tsx) */
+const tail = (chunks: ReactNode) => (
+  <span className="ag-tail">
+    {/* the tagged end is plain text in both languages; anything else in it is left out */}
+    {Array.from(
+      [chunks]
+        .flat()
+        .filter((c) => typeof c === 'string')
+        .join('')
+    ).map((c, i) => (
+      <span key={i} className="ag-tail__l">
+        {c}
+      </span>
+    ))}
+  </span>
+)
 /** a text block's delay after its heading, in seconds: blocks come in in the order they are read */
 const w = (s: number) => ({ '--d': `${s}s` }) as CSSProperties
 /** a heading's words one by one, so a script can move its lines (files-title.tsx) */
@@ -372,83 +389,96 @@ export async function AgentsPage({ locale }: { locale: string }) {
             </div>
             <p className="ag-split__c">{t('r5.plane_c')}</p>
           </div>
+          {/* Linear's half; its document stays on the screen beside the measurement below, until its
+            first line goes over to rule 6 (linear-to-board.tsx) */}
           <div className="ag-split__linear">
-            <h3>Linear</h3>
-            <h4 className="ag-slip ag-r5__file">{t('r5.linear_h')}</h4>
-            {linear.map((line, i) => (
-              <p key={line} className="ag-line" style={k(1 + i)}>
-                {line}
-              </p>
-            ))}
-            <p className="ag-split__c">{t('r5.linear_c')}</p>
+            <div className="ag-split__room">
+              <div className="ag-split__doc">
+                <h3>Linear</h3>
+                <h4 className="ag-slip ag-r5__file">{t('r5.linear_h')}</h4>
+                {linear.map((line, i) => (
+                  <p key={line} className="ag-line" style={k(1 + i)}>
+                    {line}
+                  </p>
+                ))}
+                <p className="ag-split__c">{t('r5.linear_c')}</p>
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="ag-r5__foot">
-          <p className="ag-three" role="img" aria-label={t('r5.three')}>
-            <span aria-hidden="true">
-              1 <b style={k(0)} />
-            </span>
-            <span aria-hidden="true">
-              2 <b style={k(1)} />
-            </span>
-            <span aria-hidden="true">
-              3 <u>trail</u>
-            </span>
-          </p>
-          <div>
-            <p className="ag-tx" data-rv="write">
-              {t('r5.p1')}
+          <div className="ag-r5__foot">
+            <p className="ag-three" role="img" aria-label={t('r5.three')}>
+              <span aria-hidden="true">
+                1 <b style={k(0)} />
+              </span>
+              <span aria-hidden="true">
+                2 <b style={k(1)} />
+              </span>
+              <span aria-hidden="true">
+                3 <u>trail</u>
+              </span>
             </p>
-            <p className="ag-tx" data-rv="write" style={w(0.15)}>
-              {t.rich('r5.p2', rich)}
-            </p>
+            <div>
+              <p className="ag-tx" data-rv="write">
+                {t('r5.p1')}
+              </p>
+              <p className="ag-tx" data-rv="write" style={w(0.15)}>
+                {t.rich('r5.p2', rich)}
+              </p>
+            </div>
           </div>
         </div>
       </Progress>
 
+      {/* 5 -> 6: Linear's document gives its first line to rule 6 and leaves */}
+      <LinearToBoard>
+        {t.rich('r6.p1', { ...rich, t: () => <span className="ag-carry__dot">.</span> })}
+      </LinearToBoard>
+
       {/* 6: the board, then what stays with me */}
       <section className="ag-r6" data-sp-stop data-sp-name={t('parts.mine')} data-dark>
-        <div className="ag-r6__top">
-          <div>
-            <p className="ag-tx" data-rv="write">
-              {t.rich('r6.p1', rich)}
-            </p>
-            <p className="ag-tx" data-rv="write" style={w(0.15)}>
-              {t('r6.p2')}
-            </p>
-            <p className="ag-tx" data-rv="write" style={w(0.3)}>
-              {t('r6.p3')}
-            </p>
-          </div>
-          <Progress className="ag-board" at={0.8} doneAt={0.8}>
+        <div className="ag-r6__track">
+          <div className="ag-r6__top">
             <div>
-              <h3>{t('r6.work')}</h3>
-              <div className="ag-task" style={k(0)}>
-                {t('r6.t1')}
-                <small>{t('r6.t1_n')}</small>
+              {/* the line that came down from the strategy; its end is typed once it lands */}
+              <p className="ag-tx ag-r6__p1">{t.rich('r6.p1', { ...rich, t: tail })}</p>
+              <p className="ag-tx" data-rv="write" style={w(0.15)}>
+                {t('r6.p2')}
+              </p>
+              <p className="ag-tx" data-rv="write" style={w(0.3)}>
+                {t('r6.p3')}
+              </p>
+            </div>
+            {/* the board's --p is written by linear-to-board.tsx: it is laid once the line is typed */}
+            <div className="ag-board">
+              <div>
+                <h3>{t('r6.work')}</h3>
+                <div className="ag-task" style={k(0)}>
+                  {t('r6.t1')}
+                  <small>{t('r6.t1_n')}</small>
+                </div>
+                <div className="ag-task" style={k(1)}>
+                  {t('r6.t2')}
+                  <span className="ag-tag">{t('r6.t2_tag')}</span>
+                </div>
+                <div className="ag-task" style={k(2)}>
+                  {t('r6.t3')}
+                  <span className="ag-tag ag-tag--k">{t('r6.t3_tag')}</span>
+                  <small>{t('r6.t3_n')}</small>
+                </div>
               </div>
-              <div className="ag-task" style={k(1)}>
-                {t('r6.t2')}
-                <span className="ag-tag">{t('r6.t2_tag')}</span>
-              </div>
-              <div className="ag-task" style={k(2)}>
-                {t('r6.t3')}
-                <span className="ag-tag ag-tag--k">{t('r6.t3_tag')}</span>
-                <small>{t('r6.t3_n')}</small>
+              <div className="ag-board__ideas">
+                <h3>{t('r6.ideas')}</h3>
+                <div className="ag-task ag-task--idea" style={k(3)}>
+                  {t('r6.i1')}
+                  <small>{t('r6.i1_n')}</small>
+                </div>
+                <div className="ag-task ag-task--out" style={k(4)}>
+                  <s>{t('r6.i2')}</s>
+                  <small>{t('r6.i2_n')}</small>
+                </div>
               </div>
             </div>
-            <div className="ag-board__ideas">
-              <h3>{t('r6.ideas')}</h3>
-              <div className="ag-task ag-task--idea" style={k(3)}>
-                {t('r6.i1')}
-                <small>{t('r6.i1_n')}</small>
-              </div>
-              <div className="ag-task ag-task--out" style={k(4)}>
-                <s>{t('r6.i2')}</s>
-                <small>{t('r6.i2_n')}</small>
-              </div>
-            </div>
-          </Progress>
+          </div>
         </div>
         <p className="ag-final" data-rv>
           <Words text={finalA} />{' '}

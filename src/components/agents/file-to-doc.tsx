@@ -62,10 +62,18 @@ export function FileToDoc({ file, title }: { file: string; title: string }) {
         lh: px(source, 'line-height') / px(source, 'font-size'),
         pad: padOf(source),
       }
-      // the title in its page place, with the Linear half where it comes to rest
+      // the title in its page place, with the Linear half where it comes to rest (and its document
+      // not held: linear-to-board.tsx holds it later)
+      const doc = target.closest<HTMLElement>('.ag-split__doc')
+      const held = [doc?.style.position ?? '', doc?.style.top ?? '']
+      if (doc) {
+        doc.style.position = 'relative'
+        doc.style.top = '0'
+      }
       panel.style.transform = 'none'
       const r = target.getBoundingClientRect()
       panel.style.transform = ''
+      if (doc) [doc.style.position, doc.style.top] = held
       B = {
         x: r.left + r.width / 2 - target.offsetWidth / 2,
         y: r.top + window.scrollY + r.height / 2 - target.offsetHeight / 2,
