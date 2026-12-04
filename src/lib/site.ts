@@ -7,7 +7,7 @@ export const SITE_NAME = 'Sebastian Kolbusz'
  * and AI assistants see a single entity. Local web design for Podhale firms is
  * stronypodhale.pl's market, so nothing here claims it.
  */
-export const SITE_ROLE = 'Creative Developer · Full-stack Engineer'
+export const SITE_ROLE = 'Senior Frontend Engineer'
 export const SITE_DESCRIPTION =
   'Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.'
 export const SITE_TWITTER_HANDLE = '@s_kolbusz'

@@ -63,12 +63,12 @@ describe('page metadata', () => {
           ],
           "locale": "en_US",
           "siteName": "Sebastian Kolbusz",
-          "title": "Sebastian Kolbusz | Creative Developer · Full-stack Engineer",
+          "title": "Sebastian Kolbusz | Senior Frontend Engineer",
           "type": "website",
           "url": "https://kolbusz.xyz/en",
         },
         "title": {
-          "absolute": "Sebastian Kolbusz | Creative Developer · Full-stack Engineer",
+          "absolute": "Sebastian Kolbusz | Senior Frontend Engineer",
         },
         "twitter": {
           "card": "summary_large_image",
@@ -77,7 +77,7 @@ describe('page metadata', () => {
           "images": [
             "https://kolbusz.xyz/og/home.png",
           ],
-          "title": "Sebastian Kolbusz | Creative Developer · Full-stack Engineer",
+          "title": "Sebastian Kolbusz | Senior Frontend Engineer",
         },
       }
     `)

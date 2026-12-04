@@ -89,8 +89,7 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   keywords: [
     'Sebastian Kolbusz',
-    'Creative Developer',
-    'Full-stack Engineer',
+    'Senior Frontend Engineer',
     'Next.js Specialist',
     'Payload CMS Developer',
     'Frontend Developer Poland',

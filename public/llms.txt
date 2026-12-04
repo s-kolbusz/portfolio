@@ -1,4 +1,4 @@
-# Sebastian Kolbusz — Creative Developer · Full-stack Engineer
+# Sebastian Kolbusz — Senior Frontend Engineer
 
 > Portfolio of Sebastian Kolbusz, a frontend developer and designer in Zakopane, Poland, working remotely: React, Next.js and TypeScript applications, with motion in GSAP and WebGL. Here are his projects, how he works and his CV.
 
