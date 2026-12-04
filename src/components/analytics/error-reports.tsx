@@ -42,7 +42,11 @@ export const ErrorReports = () => {
           q.loaded = true
           m.start(q.missed.splice(0), q.crumbs.splice(0))
         })
-        .catch(stop)
+        // A chunk that 404s (a page left open across a deploy): keep the queue and let the next
+        // error try again, rather than dropping everything kept so far.
+        .catch(() => {
+          loading = false
+        })
     }
     if (q.missed.length) q.load()
   }, [])

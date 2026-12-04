@@ -44,7 +44,12 @@ read is worth noticing. Preview builds (`VERCEL_ENV` other than `production`) ne
 
 ## Check it works
 
-After a production deploy:
+After a production deploy, `pnpm telemetry:check` checks the whole set on the live site in one
+run: the Worker, a real visit to Rybbit, the opt-out, a test error, a page-speed report, debug IDs
+in the bundles, and (with the read-only Rustrak token in the macOS keychain as `rustrak-check`, or
+in `RUSTRAK_CHECK_TOKEN`) the release, the source maps, the error and the Web Vitals samples in
+Rustrak itself. The test error lands in project 2 as one issue, "telemetry-check": resolve it after
+reading. The steps below are the same checks by hand.
 
 ```bash
 curl -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
