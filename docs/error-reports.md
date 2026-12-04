@@ -1,6 +1,6 @@
 # Error reports: Rustrak with release and source maps
 
-How JavaScript errors from kolbusz.xyz reach Rustrak (https://rustrak.kolbusz.xyz, project 2), and how
+How JavaScript errors from kolbusz.xyz reach Rustrak (https://rustrak.limneidos.com, project 2), and how
 to set the same up on another site. Rustrak speaks the Sentry protocol, so the client is the Sentry
 browser SDK and the upload tool is `sentry-cli`.
 
@@ -35,7 +35,7 @@ build can never be applied to another.
 | Variable            | Value                                                        |
 | ------------------- | ------------------------------------------------------------ |
 | `SENTRY_AUTH_TOKEN` | A Rustrak API token: Rustrak → Settings → API Tokens. Secret |
-| `SENTRY_URL`        | optional, default `https://rustrak.kolbusz.xyz`              |
+| `SENTRY_URL`        | optional, default `https://rustrak.limneidos.com`              |
 | `SENTRY_PROJECT`    | optional, default `2` (this site)                            |
 
 Without the token the build still passes: the maps are deleted and a warning says they were not
@@ -48,7 +48,7 @@ After a production deploy:
 
 ```bash
 curl -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
-  "https://rustrak.kolbusz.xyz/api/0/projects/_/2/files/source-maps/"
+  "https://rustrak.limneidos.com/api/0/projects/_/2/files/source-maps/"
 ```
 
 lists the uploaded maps. Then throw an error on the live site (devtools console:
