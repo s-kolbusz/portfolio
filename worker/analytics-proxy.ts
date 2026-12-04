@@ -63,6 +63,34 @@ export const target = (url: URL): string | null => {
 const tooLarge = (request: Request, max: number) =>
   Number(request.headers.get('content-length') ?? 0) > max
 
+/** the body, read until it passes `max` bytes and no further; null when it is larger */
+export const readCapped = async (
+  request: Request,
+  max: number
+): Promise<Uint8Array<ArrayBuffer> | null> => {
+  if (!request.body) return new Uint8Array(new ArrayBuffer(0))
+  const reader = request.body.getReader()
+  const parts: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > max) {
+      await reader.cancel()
+      return null
+    }
+    parts.push(value)
+  }
+  const out = new Uint8Array(new ArrayBuffer(size))
+  let at = 0
+  for (const part of parts) {
+    out.set(part, at)
+    at += part.byteLength
+  }
+  return out
+}
+
 export const proxyAnalytics = async (request: Request, ctx?: Ctx): Promise<Response> => {
   const url = new URL(request.url)
   const to = target(url)
@@ -80,8 +108,8 @@ export const proxyAnalytics = async (request: Request, ctx?: Ctx): Promise<Respo
     // An error report carries the stack, not the visitor: no address, no browser headers. The body
     // is read whole so a chunked upload without Content-Length is held to the same limit.
     if (tooLarge(request, MAX_ENVELOPE)) return new Response(null, { status: 413 })
-    const bytes = await request.arrayBuffer()
-    if (bytes.byteLength > MAX_ENVELOPE) return new Response(null, { status: 413 })
+    const bytes = await readCapped(request, MAX_ENVELOPE)
+    if (!bytes) return new Response(null, { status: 413 })
     headers = new Headers()
     const type = request.headers.get('content-type')
     if (type) headers.set('content-type', type)
@@ -107,8 +135,8 @@ export const proxyAnalytics = async (request: Request, ctx?: Ctx): Promise<Respo
     ])
       headers.delete(h)
     if (request.method === 'POST') {
-      const bytes = await request.arrayBuffer()
-      if (bytes.byteLength > MAX_RYBBIT_BODY) return new Response(null, { status: 413 })
+      const bytes = await readCapped(request, MAX_RYBBIT_BODY)
+      if (!bytes) return new Response(null, { status: 413 })
       body = bytes
     }
   }

@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { MAX_ENVELOPE, proxyAnalytics, target } from '../../worker/analytics-proxy'
+import {
+  MAX_ENVELOPE,
+  MAX_RYBBIT_BODY,
+  proxyAnalytics,
+  readCapped,
+  target,
+} from '../../worker/analytics-proxy'
 
 const at = (path: string) => new URL(`https://kolbusz.xyz${path}`)
 
@@ -13,7 +19,10 @@ describe('analytics proxy target', () => {
     )
     expect(target(at('/api/s/auth/sign-in/email'))).toBeNull()
     expect(target(at('/api/s/sites/1/export'))).toBeNull()
-    expect(target(at('/api/s/track/../auth'))).toBeNull()
+    // encoded slashes and dots reach the allowlist as they are, and no pattern lets them through
+    expect(target(at('/api/s/track%2F..%2Fauth'))).toBeNull()
+    expect(target(at('/api/s/site/tracking-config/a%2Fb'))).toBeNull()
+    expect(target(at('/api/s/script.js/x'))).toBeNull()
     expect(target(at('/elsewhere'))).toBeNull()
   })
 })
@@ -74,5 +83,35 @@ describe('analytics proxy requests', () => {
     expect(sent!.headers.get('user-agent')).toBe('Browser')
     expect(sent!.headers.has('authorization')).toBe(false)
     expect(sent!.headers.has('x-api-key')).toBe(false)
+  })
+
+  it('refuses other methods and oversized bodies on the Rybbit paths too', async () => {
+    const put = new Request('https://kolbusz.xyz/api/s/track', { method: 'PUT', body: '{}' })
+    expect((await upstreamOf(put)).res.status).toBe(405)
+    const big = new Request('https://kolbusz.xyz/api/s/track', {
+      method: 'POST',
+      body: 'x'.repeat(MAX_RYBBIT_BODY + 1),
+    })
+    const { res, sent } = await upstreamOf(big)
+    expect(res.status).toBe(413)
+    expect(sent).toBeUndefined()
+  })
+
+  it('stops reading a body without Content-Length once it passes the cap', async () => {
+    let pulled = 0
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1
+        controller.enqueue(new Uint8Array(64_000))
+      },
+    })
+    const request = new Request('https://kolbusz.xyz/api/e', {
+      method: 'POST',
+      body: endless,
+      // @ts-expect-error Node needs it for a streamed body; the Workers runtime does not
+      duplex: 'half',
+    })
+    expect(await readCapped(request, MAX_ENVELOPE)).toBeNull()
+    expect(pulled).toBeLessThan(10)
   })
 })
