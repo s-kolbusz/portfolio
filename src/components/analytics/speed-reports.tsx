@@ -65,12 +65,44 @@ const hex = (bytes: number) =>
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
 
+/** the slowest interaction, which INP is */
+export type Interaction = { value: number; start: number; op: string; target?: string }
+
 export type PageLoad = {
-  vitals: Partial<Record<Vital, number>>
+  vitals: Partial<Record<Exclude<Vital, 'inp'>, number>>
   data: Record<string, string>
+  inp?: Interaction
 }
 
-/** the Sentry envelope Rustrak takes on /api/e: one header line, one item header, one event */
+// The interaction ops Rustrak reads INP from, by the event behind it (as the Sentry SDK names them).
+const OPS: Record<string, string> = {
+  click: 'ui.interaction.click',
+  pointerdown: 'ui.interaction.click',
+  pointerup: 'ui.interaction.click',
+  mousedown: 'ui.interaction.click',
+  mouseup: 'ui.interaction.click',
+  keydown: 'ui.interaction.press',
+  keyup: 'ui.interaction.press',
+  keypress: 'ui.interaction.press',
+}
+
+/** INP as Rustrak takes it: not a value of the page load but a span of its own, the interaction */
+export const interaction = (metric: Metric): Interaction => {
+  const entry = (
+    metric.entries as Array<{ name?: string; startTime?: number; target?: Node | null }>
+  )[0]
+  return {
+    value: metric.value,
+    start: entry?.startTime ?? performance.now(),
+    op: OPS[entry?.name ?? ''] ?? 'ui.interaction.click',
+    target: describe(entry?.target),
+  }
+}
+
+/**
+ * The Sentry envelope Rustrak takes on /api/e: a header line, then the page load as a transaction
+ * and, when the visitor interacted, the slowest interaction as a span carrying INP.
+ */
 export const envelope = (load: PageLoad, page: { path: string; url: string }) => {
   const start = performance.timeOrigin / 1000
   const nav = performance.getEntriesByType('navigation')[0] as
@@ -78,6 +110,7 @@ export const envelope = (load: PageLoad, page: { path: string; url: string }) =>
   // The page load ends when the page has loaded, not when the visitor leaves it.
   const end = start + (nav && nav.loadEventEnd > 0 ? nav.loadEventEnd : performance.now()) / 1000
   const id = hex(16)
+  const traceId = hex(16)
   const connection = (navigator as { connection?: { effectiveType?: string } }).connection
   const event = {
     type: 'transaction',
@@ -91,7 +124,7 @@ export const envelope = (load: PageLoad, page: { path: string; url: string }) =>
     release: process.env.RELEASE,
     contexts: {
       trace: {
-        trace_id: hex(16),
+        trace_id: traceId,
         span_id: hex(8),
         op: 'pageload',
         status: 'ok',
@@ -112,11 +145,37 @@ export const envelope = (load: PageLoad, page: { path: string; url: string }) =>
     request: { url: page.url, headers: { 'User-Agent': navigator.userAgent } },
     sdk: { name: 'kolbusz.speed-reports', version: '1.0.0' },
   }
-  return [
+  const lines = [
     JSON.stringify({ event_id: id, sent_at: new Date().toISOString() }),
     JSON.stringify({ type: 'transaction' }),
     JSON.stringify(event),
-  ].join('\n')
+  ]
+  if (load.inp) {
+    const at = start + load.inp.start / 1000
+    lines.push(
+      JSON.stringify({ type: 'span' }),
+      JSON.stringify({
+        trace_id: traceId,
+        span_id: hex(8),
+        op: load.inp.op,
+        // Rustrak names the interaction by its span's description: the element, as for LCP.
+        description: load.inp.target ?? '<unknown>',
+        start_timestamp: at,
+        timestamp: at + load.inp.value / 1000,
+        measurements: { inp: { value: load.inp.value, unit: 'millisecond' } },
+        data: {
+          transaction: page.path,
+          environment: 'production',
+          ...(process.env.RELEASE ? { release: process.env.RELEASE } : {}),
+          'user_agent.original': navigator.userAgent,
+          ...(connection?.effectiveType
+            ? { effectiveConnectionType: connection.effectiveType }
+            : {}),
+        },
+      })
+    )
+  }
+  return lines.join('\n')
 }
 
 // One page load per document: values of later in-app navigations are not a `pageload`.
@@ -127,6 +186,10 @@ const report = (metric: Metric) => {
   if (!window.__rustrak || metric.navigationType === 'soft-navigation') return
   const name = VITALS[metric.name]
   if (!name || sent) return
+  if (name === 'inp') {
+    load.inp = interaction(metric)
+    return
+  }
   load.vitals[name] = metric.value
   Object.assign(load.data, target(metric))
 }
@@ -143,7 +206,7 @@ export const SpeedReports = () => {
     // pagehide too: Safari may close a tab without a visibilitychange.
     const send = (e: Event) => {
       if (sent || (e.type === 'visibilitychange' && document.visibilityState !== 'hidden')) return
-      if (Object.keys(load.vitals).length === 0) return
+      if (Object.keys(load.vitals).length === 0 && !load.inp) return
       sent = true
       const body = envelope(load, { path, url })
       if (!navigator.sendBeacon?.('/api/e', body)) {
