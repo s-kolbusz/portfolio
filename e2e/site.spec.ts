@@ -131,6 +131,14 @@ test('the CV is an A4 sheet that zooms', async ({ page }) => {
   const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight)
   await zoomIn.click()
   await expect.poll(async () => (await sheet.boundingBox())!.width).toBeGreaterThan(fitted * 1.4)
+  // the text grows with the sheet: where it ends stays the same share of the sheet's height
+  const textShare = () =>
+    page.evaluate(() => {
+      const sheet = document.querySelector('.cv-a4')!.getBoundingClientRect()
+      const last = [...document.querySelectorAll('.cv-doc *')].pop()!.getBoundingClientRect()
+      return (last.bottom - sheet.top) / sheet.height
+    })
+  expect(await textShare()).toBeGreaterThan(0.85)
   // zooming pans inside the stage; the page itself does not get longer
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(pageHeight)
   expect(await stage.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)

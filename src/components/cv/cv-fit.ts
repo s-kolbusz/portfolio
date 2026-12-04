@@ -12,7 +12,7 @@ export const STEPS = [1, 1.5, 2, 3, 4]
  * at its fitted size from the first paint, with no jump when the page hydrates. It carries fitCap
  * itself, so the two cannot drift.
  */
-export const FIT_SCRIPT = `(function(){var s=document.querySelector('.cv-stage'),p=s&&s.querySelector('.cv-paper');if(!p)return;var cap=${fitCap.toString()},z=Math.min(s.clientWidth/${A4_WIDTH},cap(innerWidth));p.style.zoom=String(z);s.style.height=z*${A4_HEIGHT}+'px'})()`
+export const FIT_SCRIPT = `(function(){var s=document.querySelector('.cv-stage'),p=s&&s.querySelector('.cv-paper');if(!p)return;var cap=${fitCap.toString()},z=Math.min(s.clientWidth/${A4_WIDTH},cap(innerWidth));p.style.setProperty('--cv-s',String(z));s.style.height=z*${A4_HEIGHT}+'px'})()`
 
 /**
  * How large the fitted sheet may get on wide screens: the sizes the page had before (zoom 1.2 from 1280,
