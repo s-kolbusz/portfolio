@@ -16,6 +16,7 @@
 //
 // The site id is public by construction: it ships in the HTML of every page.
 import { ErrorReports } from './error-reports'
+import { SpeedReports } from './speed-reports'
 
 const SITE_ID = 'd0993c88b819'
 const SCRIPT = '/api/s/script.js'
@@ -41,6 +42,62 @@ const tracker = `(() => {
   q.onRejection = (e) => keep(e.reason);
   addEventListener('error', q.onError);
   addEventListener('unhandledrejection', q.onRejection);
+
+  // What happened before the first error, as the SDK would have recorded it had it been loaded:
+  // the last 30 clicks, page changes, console warnings and errors, and failed requests. Handed to
+  // the SDK with the error (lib/rustrak.ts); from then on it records them itself. A click names
+  // the element only, never its text.
+  q.crumbs = [];
+  const crumb = (c) => {
+    if (q.loaded) return;
+    c.timestamp = Date.now() / 1000;
+    q.crumbs.push(c);
+    if (q.crumbs.length > 30) q.crumbs.shift();
+  };
+  const describe = (el) => {
+    if (!(el instanceof Element)) return '';
+    const id = el.id ? '#' + el.id : '';
+    const cls = [...el.classList].slice(0, 2).map((c) => '.' + c).join('');
+    return el.tagName.toLowerCase() + id + cls;
+  };
+  addEventListener('click', (e) => crumb({ category: 'ui.click', message: describe(e.target) }), true);
+  for (const name of ['pushState', 'replaceState']) {
+    const original = history[name];
+    history[name] = function (state, title, to) {
+      const from = location.pathname;
+      const result = original.apply(this, arguments);
+      if (location.pathname !== from) {
+        crumb({ category: 'navigation', data: { from, to: location.pathname } });
+      }
+      return result;
+    };
+  }
+  addEventListener('popstate', () =>
+    crumb({ category: 'navigation', data: { to: location.pathname } })
+  );
+  for (const level of ['warn', 'error']) {
+    const original = console[level];
+    console[level] = function (...args) {
+      const message = args.map((a) => (a instanceof Error ? a.message : String(a))).join(' ');
+      crumb({ category: 'console', level: level === 'warn' ? 'warning' : 'error', message: message.slice(0, 300) });
+      return original.apply(this, args);
+    };
+  }
+  const fetchOriginal = window.fetch;
+  window.fetch = function (input, init) {
+    const url = String(input instanceof Request ? input.url : input).split('?')[0];
+    const method = (init && init.method) || (input instanceof Request ? input.method : 'GET');
+    return fetchOriginal.apply(this, arguments).then(
+      (res) => {
+        if (!res.ok) crumb({ category: 'fetch', level: 'warning', data: { method, url, status_code: res.status } });
+        return res;
+      },
+      (err) => {
+        crumb({ category: 'fetch', level: 'error', data: { method, url, reason: String(err) } });
+        throw err;
+      }
+    );
+  };
 
   const FLAG = 'disable-rybbit';
   const store = (() => {
@@ -110,5 +167,6 @@ export const Analytics = () =>
     <>
       <script dangerouslySetInnerHTML={{ __html: tracker }} />
       <ErrorReports />
+      <SpeedReports />
     </>
   ) : null

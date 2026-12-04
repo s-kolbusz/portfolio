@@ -2,8 +2,12 @@
 
 import { useEffect } from 'react'
 
+import type { Breadcrumb } from '@sentry/browser'
+
 type Queue = {
   missed: unknown[]
+  crumbs: Breadcrumb[]
+  loaded?: boolean
   load: (() => void) | null
   onError: (e: ErrorEvent) => void
   onRejection: (e: PromiseRejectionEvent) => void
@@ -34,7 +38,9 @@ export const ErrorReports = () => {
       import('@/lib/rustrak')
         .then((m) => {
           stop()
-          m.start(q.missed.splice(0))
+          // the SDK records its own from here on
+          q.loaded = true
+          m.start(q.missed.splice(0), q.crumbs.splice(0))
         })
         .catch(stop)
     }

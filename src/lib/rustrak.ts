@@ -12,11 +12,12 @@
 // replay: those are the parts of the SDK that write to the visitor's storage, and neither is
 // wanted. No sessions either: loaded only after an error, every session it saw would be a failed
 // one, so its crash-free rate would read 0% and mean nothing.
-import { captureException, init } from '@sentry/browser'
+import type { Breadcrumb } from '@sentry/browser'
+import { addBreadcrumb, captureException, init } from '@sentry/browser'
 
 export const RUSTRAK_DSN = 'https://3849f86fcbe54c73a0cd56ece6311e7b@rustrak.kolbusz.xyz/2'
 
-export const start = (missed: unknown[]) => {
+export const start = (missed: unknown[], crumbs: Breadcrumb[] = []) => {
   init({
     dsn: RUSTRAK_DSN,
     environment: 'production',
@@ -32,5 +33,8 @@ export const start = (missed: unknown[]) => {
     tunnel: '/api/e',
     integrations: (defaults) => defaults.filter((i) => i.name !== 'BrowserSession'),
   })
+  // What happened before the first error, kept by the inline script in analytics.tsx
+  // with its own timestamps, so the report shows it in order.
+  for (const crumb of crumbs) addBreadcrumb(crumb)
   for (const error of missed) captureException(error)
 }
