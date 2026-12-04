@@ -87,7 +87,7 @@ row('Worker refuses GET on /api/e', (await status('/api/e')).code === 405)
 const empty = await status('/api/e', { method: 'POST', body: '' })
 row('Worker reaches Rustrak', empty.code === 400, `${empty.code} ${empty.text.slice(0, 60)}`)
 
-const bundles = [...html.matchAll(/<script[^>]+src="([^"]+\.js)"/g)]
+const bundles = [...html.matchAll(/<script[^>]+src="([^"]+\.js)(?:\?[^"]*)?"/g)]
   .map((m) => m[1])
   .filter((s) => s.startsWith('/') && !s.startsWith('/api/'))
 let debugIds = 0
@@ -141,9 +141,12 @@ row(
   refused.length === 0,
   refused.map((r) => `${r.path} ${r.status}`).join(', ')
 )
-const stored = await page.evaluate(() =>
-  Object.keys(localStorage).filter((k) => k.endsWith('-visitor-id'))
-)
+// Anything in storage is a claim the privacy policy has to make: only the opt-out flag is expected,
+// and not on this visit.
+const stored = await page.evaluate(() => [
+  ...Object.keys(localStorage),
+  ...Object.keys(sessionStorage),
+])
 row('nothing stored on the device', stored.length === 0, stored.join(','))
 // The bundles register their debug IDs (sentry-cli inject: _sentryDebugIds; Turbopack: _debugIds).
 // An error report carries them only for frames in those bundles, which a test error thrown from
@@ -214,7 +217,7 @@ p2.on('request', (r) => {
   if (r.url().includes('/api/s/script.js')) fetched = true
 })
 // Control in the same context: without the flag the script loads, so its absence below means something.
-await p2.goto(`${SITE}${PAGE}`, { waitUntil: 'load' })
+await p2.goto(`${SITE}${PAGE}?utm_source=telemetry-check`, { waitUntil: 'load' })
 await p2.waitForTimeout(2000)
 const loadsWithout = fetched
 await p2.goto(`${SITE}${PAGE}?analityka=wylacz`, { waitUntil: 'load' })
@@ -230,8 +233,13 @@ await browser.close()
 
 // 4. Rustrak's API ---------------------------------------------------------------------------
 const api = async (path) => {
-  const res = await fetch(RUSTRAK + path, { headers: { Authorization: `Bearer ${TOKEN}` } })
-  return { code: res.status, json: res.ok ? await res.json().catch(() => null) : null }
+  try {
+    const res = await fetch(RUSTRAK + path, { headers: { Authorization: `Bearer ${TOKEN}` } })
+    return { code: res.status, json: res.ok ? await res.json().catch(() => null) : null }
+  } catch (error) {
+    // a network failure is a FAIL row, not a crash that hides the table
+    return { code: String(error.cause?.code ?? error.message), json: null }
+  }
 }
 if (!TOKEN) {
   for (const name of [
@@ -282,10 +290,12 @@ if (!TOKEN) {
   }
   const text = JSON.stringify(samples?.json ?? '')
   const mine = release && text.includes(release)
+  // With a release name only this build's own samples count: another visit's would hide a broken sender.
+  const ok = samples?.code === 200 && (release ? mine : text.includes(new URL(SITE).hostname))
   row(
     'Web Vitals in Rustrak',
-    samples?.code === 200 && (mine || text.includes(new URL(SITE).hostname)),
-    mine ? 'this release' : 'host only: may be another visit'
+    ok,
+    mine ? 'this release' : release ? 'none from this release' : 'host only: may be another visit'
   )
 }
 

@@ -1,5 +1,6 @@
 // Written by agy (Gemini 4 Neon) from the checked facts on 2026-12-04, Polish from scratch.
 // See privacy.ts for what must stay true. Edit facts here only together with the code they describe.
+// The opt-out switch is deliberately not described (owner, 2026-12-04).
 import type { Privacy } from './privacy'
 
 export const privacyPl: Privacy = {
@@ -66,8 +67,7 @@ export const privacyPl: Privacy = {
         'Podczas wizyty zapisuję: adres oglądanej strony wraz z parametrami w adresie (np. znacznikiem kampanii), bez części po znaku #, stronę, z której tu trafiasz, kraj, region i miasto ustalone na podstawie adresu IP, typ urządzenia, przeglądarkę i system operacyjny, rozmiar ekranu, język przeglądarki oraz czas ładowania strony.',
         'Zapisuję też wybrane działania na stronie: kliknięcia w przyciski (wraz z etykietą przycisku), kliknięcia w linki prowadzące na inne strony, tekst, który zaznaczasz i kopiujesz, oraz błędy w skryptach strony.',
         'Adresu IP używam tylko do ustalenia lokalizacji i odróżnienia ludzi od botów, po czym adres IP nie jest przechowywany. Odwiedzających odróżnia kod zmieniający się każdego dnia, więc po upływie doby nie da się już powiązać dwóch wizyt z jedną osobą. Statystyk nigdy nie łączę z wiadomościami e-mail.',
-        'Możesz na stałe wyłączyć statystyki na swoim urządzeniu i w swojej przeglądarce — wystarczy otworzyć dowolną stronę z dopiskiem `?analityka=wylacz` na końcu adresu (w pamięci przeglądarki zapisuje się wtedy jeden znacznik). Dopisek `?analityka=wlacz` włącza je z powrotem.',
-        'Podstawą prawną jest art. 6 ust. 1 lit. f RODO — mój prawnie uzasadniony interes, czyli wiedza o tym, które części strony są czytane. Jeśli chcesz zgłosić sprzeciw, napisz na adres podany na górze strony.',
+        'Podstawą prawną jest art. 6 ust. 1 lit. f RODO — mój prawnie uzasadniony interes, czyli wiedza o tym, które części strony są czytane.',
       ],
     },
     {
@@ -76,10 +76,10 @@ export const privacyPl: Privacy = {
       heading: 'Raporty błędów i szybkości strony',
       paragraphs: [
         'Raporty błędów i szybkości zbieram przez program Rustrak, działający na tym samym moim serwerze w OVH.',
-        'Raport błędu jest wysyłany wyłącznie wtedy, gdy na stronie przestanie działać skrypt. Zawiera treść błędu i miejsce w kodzie, przeglądarkę i system operacyjny, język przeglądarki, adres strony oraz 30 ostatnich kroków przed wystąpieniem błędu: kliknięcia (opisane rodzajem klikniętego elementu, nigdy jego treścią), przejścia między podstronami, ostrzeżenia i błędy wypisane przez stronę w konsoli przeglądarki oraz nieudane żądania do serwera (ich adres bez parametrów).',
+        'Raport błędu jest wysyłany wyłącznie wtedy, gdy na stronie przestanie działać skrypt. Zawiera treść błędu i miejsce w kodzie, przeglądarkę i system operacyjny, język przeglądarki, adres strony, stronę, z której tu trafiasz, oraz 30 ostatnich kroków przed wystąpieniem błędu: kliknięcia (opisane rodzajem klikniętego elementu, nigdy jego treścią), przejścia między podstronami, ostrzeżenia i błędy wypisane przez stronę w konsoli przeglądarki oraz nieudane żądania do serwera (ich adres bez parametrów).',
         'Szybkość strony mierzę raz na odsłonę — w chwili, gdy opuszczasz stronę lub ukrywasz kartę. Przeglądarka wysyła wtedy krótki raport zawierający adres strony, przeglądarkę oraz miary Web Vitals (LCP, INP, CLS, FCP, TTFB): jak szybko pojawiła się główna treść, jak szybko strona reagowała na kliknięcia i jak mocno przesuwał się układ, wraz z rodzajem elementu, którego dotyczy pomiar.',
         'Ani raporty błędów, ani raporty szybkości nigdy nie zawierają adresu IP, plików cookie ani niczego, co wpisujesz na stronie.',
-        'Podstawą prawną jest art. 6 ust. 1 lit. f RODO — mój prawnie uzasadniony interes polegający na wykrywaniu i naprawianiu błędów oraz wolno działających stron. Przełącznik `?analityka=wylacz` nie zatrzymuje raportów błędów ani raportów szybkości — wyłącza wyłącznie statystyki.',
+        'Podstawą prawną jest art. 6 ust. 1 lit. f RODO — mój prawnie uzasadniony interes polegający na wykrywaniu i naprawianiu błędów oraz wolno działających stron.',
       ],
     },
     {
@@ -110,10 +110,6 @@ export const privacyPl: Privacy = {
         {
           name: 'Motyw kolorystyczny w wersji kolbusz.xyz/legacy',
           text: 'Stara wersja strony zapisuje w pamięci przeglądarki wybrany motyw (jasny lub ciemny), ale tylko wtedy, gdy go przełączysz.',
-        },
-        {
-          name: 'Znacznik wyłączenia statystyk',
-          text: 'Zapisuje się w pamięci przeglądarki wyłącznie na urządzeniu, na którym otworzysz stronę z parametrem `?analityka=wylacz`.',
         },
       ],
     },

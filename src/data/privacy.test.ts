@@ -30,13 +30,17 @@ describe('privacy policy', () => {
         'Cloudflare',
         'OVH',
         'NEXT_LOCALE',
-        '`?analityka=wylacz`',
-        '`?analityka=wlacz`',
         'office@kolbusz.xyz',
         '7361751010',
       ]) {
         expect(text, `${locale}: ${fact}`).toContain(fact)
       }
+    }
+  })
+
+  it('does not describe the opt-out switch (owner, 2026-12-04)', () => {
+    for (const locale of ['en', 'pl']) {
+      expect(JSON.stringify(getPrivacy(locale))).not.toContain('analityka')
     }
   })
 

@@ -1,5 +1,6 @@
 // Written by agy (Gemini 4 Neon) from the checked facts on 2026-12-04, English from the facts, not translated.
 // See privacy.ts for what must stay true. Edit facts here only together with the code they describe.
+// The opt-out switch is deliberately not described (owner, 2026-12-04).
 import type { Privacy } from './privacy'
 
 export const privacyEn: Privacy = {
@@ -64,8 +65,7 @@ export const privacyEn: Privacy = {
         'I run Rybbit on my own server to collect site statistics. I do not use Google Analytics or any other outside analytics or advertising company.',
         "For each visit, Rybbit records the page address—including URL parameters such as a campaign tag, but not the part after #—the page you came from, your country, region, and city derived from your IP address, your device type, browser, operating system, screen size, browser language, and how fast the page loaded. It also records button clicks (with the button's label), clicks on links to other sites, text you select and copy, and errors in the page's scripts.",
         'Your IP address is used to determine location and tell people from bots, and the IP address is not stored. Visitors are distinguished by a code that changes every day, so after one day two visits can no longer be linked to the same person. Statistics are never combined with emails.',
-        "To opt out, open any page with `?analityka=wylacz` at the end of the URL. That saves one flag in your browser's storage and turns statistics off permanently on that device and browser. Opening a page with `?analityka=wlacz` turns them back on.",
-        'The legal basis is Article 6(1)(f) GDPR (my legitimate interest in knowing which parts of the site are read). To object, email office@kolbusz.xyz.',
+        'The legal basis is Article 6(1)(f) GDPR (my legitimate interest in knowing which parts of the site are read).',
       ],
     },
     {
@@ -74,10 +74,9 @@ export const privacyEn: Privacy = {
       heading: 'Error reports and page speed',
       paragraphs: [
         'Error reports and page speed measurements run through Rustrak on my own server (the same OVH server used for statistics).',
-        'An error report is sent only when a script on the page fails. It includes the error message and its location in the code, your browser, operating system, browser language, the page address, and the last 30 steps before the error: clicks (described by the type of element clicked, never its text), moves between pages, warnings and errors the page wrote to the browser console, and failed server requests (their address without URL parameters).',
+        'An error report is sent only when a script on the page fails. It includes the error message and its location in the code, your browser, operating system, browser language, the page address, the page you came from, and the last 30 steps before the error: clicks (described by the type of element clicked, never its text), moves between pages, warnings and errors the page wrote to the browser console, and failed server requests (their address without URL parameters).',
         'Page speed is measured once per page view. When you leave or hide the page, one short report is sent with the page address, your browser, and how fast the page showed its main content, how quickly it reacted to clicks, and how much the layout shifted (Web Vitals: LCP, INP, CLS, FCP, and TTFB), along with the type of element involved.',
         'Neither error reports nor speed reports ever contain your IP address, cookies, or anything you type into the page. The legal basis is Article 6(1)(f) GDPR (my legitimate interest in finding and fixing faults and slow pages).',
-        'The `?analityka=wylacz` opt-out does not stop error reports or page speed reports. It turns off statistics only.',
       ],
     },
     {
@@ -108,10 +107,6 @@ export const privacyEn: Privacy = {
         {
           name: 'Color theme on kolbusz.xyz/legacy (browser storage)',
           text: 'On the older version of the site (kolbusz.xyz/legacy), remembers your chosen light or dark theme if you switch it.',
-        },
-        {
-          name: 'Statistics opt-out flag (browser storage)',
-          text: 'Stored only on a device where you opt out using `?analityka=wylacz`.',
         },
       ],
     },
