@@ -5,7 +5,6 @@ export async function GET() {
   const sitemaps = routing.locales.map((locale) => {
     return `  <sitemap>
     <loc>${toAbsoluteSiteUrl(`/${locale}/sitemap.xml`)}</loc>
-    <lastmod>${new Date().toISOString()}</lastmod>
   </sitemap>`
   })
 

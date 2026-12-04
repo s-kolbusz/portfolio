@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
-import { getMessages, setRequestLocale } from 'next-intl/server'
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import { Fraunces, JetBrains_Mono } from 'next/font/google'
 import localFont from 'next/font/local'
 
@@ -9,10 +9,17 @@ import { JsonLd } from '@/components/seo/json-ld'
 import { ThemeProvider } from '@/components/theme-provider'
 import { ClientOverlays } from '@/components/ui/client-overlays'
 import { SkipToMain } from '@/components/ui/skip-to-main'
+import { SUBPAGES } from '@/data/subpages'
 import { getLocaleFromParams } from '@/i18n/locale'
 import { Link } from '@/i18n/navigation'
 import { routing } from '@/i18n/routing'
-import { SITE_DESCRIPTION, SITE_ORIGIN, SITE_ROLE, SITE_TWITTER_HANDLE } from '@/lib/site'
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_ORIGIN,
+  SITE_ROLE,
+  SITE_TWITTER_HANDLE,
+} from '@/lib/site'
 
 import '../globals.css'
 import '../system.css'
@@ -101,7 +108,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     url: SITE_ORIGIN,
-    siteName: 'Sebastian Kolbusz Portfolio',
+    siteName: SITE_NAME,
     title: `Sebastian Kolbusz | ${SITE_ROLE}`,
     description: SITE_DESCRIPTION,
   },
@@ -136,6 +143,7 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   setRequestLocale(locale)
   const messages = await getMessages({ locale })
+  const t = await getTranslations({ locale })
 
   return (
     <html lang={locale} suppressHydrationWarning>
@@ -151,18 +159,19 @@ export default async function LocaleLayout({ children, params }: Props) {
         >
           <NextIntlClientProvider locale={locale} messages={messages}>
             <SkipToMain />
+            {/* The visible menu and the doors render on the client; these links give crawlers the site's
+                pages in the server HTML. The CV lives on the old site at /legacy. */}
             <nav className="sr-only" aria-label="Site navigation">
               <Link href="/" locale={locale}>
-                Home
+                {t('nav.hero')}
               </Link>
-              <Link href="/projects" locale={locale}>
-                Projects
-              </Link>
+              {SUBPAGES.map((page) => (
+                <Link key={page.key} href={page.href} locale={locale}>
+                  {`${t(`subpages.${page.key}.title`)}${t(`subpages.${page.key}.tail`)}`}
+                </Link>
+              ))}
               <Link href="/cv" locale={locale}>
-                CV
-              </Link>
-              <Link href="/services" locale={locale}>
-                Services
+                {t('nav.cv')}
               </Link>
             </nav>
             <div id="page-content-start" tabIndex={-1} className="outline-none" />

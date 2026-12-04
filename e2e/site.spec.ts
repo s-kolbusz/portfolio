@@ -138,3 +138,13 @@ test('the old site keeps its own shell and its links stay in /legacy', async ({ 
   await expect(nav.getByRole('link', { name: 'CV' })).toHaveAttribute('href', '/legacy/en/cv')
   await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/legacy/en')
 })
+
+test("the home page's server HTML links to every built subpage, so crawlers find them", async ({
+  request,
+}) => {
+  for (const locale of ['en', 'pl']) {
+    const html = await (await request.get(`/${locale}`)).text()
+    expect(html).toContain(`href="/${locale}/about"`)
+    expect(html).toContain(`href="/${locale}/agents"`)
+  }
+})

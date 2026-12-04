@@ -23,6 +23,15 @@ const DEFAULT_SOCIAL_IMAGE = {
   alt: SITE_SOCIAL_IMAGE_ALT,
 }
 
+/**
+ * The old site's share picture: a ready 1200x630 file in its own design. The old site at /legacy is
+ * noindex, but its links still get shared, and /og-image has no route (a 404 on every page).
+ */
+const LEGACY_SOCIAL_IMAGE = {
+  ...DEFAULT_SOCIAL_IMAGE,
+  url: toAbsoluteSiteUrl('/images/og-image.png'),
+}
+
 function toAbsoluteImageUrl(url: string) {
   if (/^https?:\/\//.test(url)) {
     return url
@@ -76,9 +85,9 @@ type SocialImage = {
   alt?: string
 }
 
-function getOpenGraphImages(images?: PageMetadataInput['images']): SocialImage[] {
+function getOpenGraphImages(images?: PageMetadataInput['images'], legacy = false): SocialImage[] {
   if (!images || images.length === 0) {
-    return [{ ...DEFAULT_SOCIAL_IMAGE, url: toAbsoluteImageUrl(DEFAULT_SOCIAL_IMAGE.url) }]
+    return [legacy ? LEGACY_SOCIAL_IMAGE : DEFAULT_SOCIAL_IMAGE]
   }
 
   return images.map((image) => {
@@ -135,7 +144,7 @@ function buildPageMetadata({
   type = 'website',
 }: PageMetadataInput): Metadata {
   const alternates = getMetadataAlternates(path, locale, legacy)
-  const openGraphImages = getOpenGraphImages(images)
+  const openGraphImages = getOpenGraphImages(images, legacy)
   const twitterImages = openGraphImages?.map((image) => image.url) ?? []
 
   const normalisedDescription = normaliseDescription(description)

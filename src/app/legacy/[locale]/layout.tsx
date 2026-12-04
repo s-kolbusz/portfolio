@@ -12,7 +12,13 @@ import { getLocaleFromParams } from '@/i18n/locale'
 import { Link } from '@/i18n/navigation-legacy'
 import { routing } from '@/i18n/routing'
 import { ClientOverlays } from '@/legacy/ui/client-overlays'
-import { SITE_DESCRIPTION, SITE_ORIGIN, SITE_ROLE, SITE_TWITTER_HANDLE } from '@/lib/site'
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_ORIGIN,
+  SITE_ROLE,
+  SITE_TWITTER_HANDLE,
+} from '@/lib/site'
 
 import '../../globals.css'
 
@@ -99,7 +105,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     url: SITE_ORIGIN,
-    siteName: 'Sebastian Kolbusz Portfolio',
+    siteName: SITE_NAME,
     title: `Sebastian Kolbusz | ${SITE_ROLE}`,
     description: SITE_DESCRIPTION,
   },

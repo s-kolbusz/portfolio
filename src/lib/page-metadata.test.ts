@@ -31,9 +31,9 @@ describe('page metadata', () => {
             "x-default": "https://kolbusz.xyz/en",
           },
         },
-        "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+        "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
         "openGraph": {
-          "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+          "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
           "images": [
             {
               "alt": "Sebastian Kolbusz - High-performance web engineering",
@@ -43,7 +43,7 @@ describe('page metadata', () => {
             },
           ],
           "locale": "en_US",
-          "siteName": "Sebastian Kolbusz Portfolio",
+          "siteName": "Sebastian Kolbusz",
           "title": "Sebastian Kolbusz | Creative Developer · Full-stack Engineer",
           "type": "website",
           "url": "https://kolbusz.xyz/en",
@@ -54,7 +54,7 @@ describe('page metadata', () => {
         "twitter": {
           "card": "summary_large_image",
           "creator": "@s_kolbusz",
-          "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+          "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
           "images": [
             "https://kolbusz.xyz/og-image",
           ],
@@ -81,19 +81,19 @@ describe('page metadata', () => {
             "x-default": "https://kolbusz.xyz/legacy/en/cv",
           },
         },
-        "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+        "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
         "openGraph": {
-          "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+          "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
           "images": [
             {
               "alt": "Sebastian Kolbusz - High-performance web engineering",
               "height": 630,
-              "url": "https://kolbusz.xyz/og-image",
+              "url": "https://kolbusz.xyz/images/og-image.png",
               "width": 1200,
             },
           ],
           "locale": "en_US",
-          "siteName": "Sebastian Kolbusz Portfolio",
+          "siteName": "Sebastian Kolbusz",
           "title": "Curriculum Vitae",
           "type": "website",
           "url": "https://kolbusz.xyz/legacy/en/cv",
@@ -102,9 +102,9 @@ describe('page metadata', () => {
         "twitter": {
           "card": "summary_large_image",
           "creator": "@s_kolbusz",
-          "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+          "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
           "images": [
-            "https://kolbusz.xyz/og-image",
+            "https://kolbusz.xyz/images/og-image.png",
           ],
           "title": "Curriculum Vitae",
         },
@@ -136,12 +136,12 @@ describe('page metadata', () => {
             {
               "alt": "Sebastian Kolbusz - High-performance web engineering",
               "height": 630,
-              "url": "https://kolbusz.xyz/og-image",
+              "url": "https://kolbusz.xyz/images/og-image.png",
               "width": 1200,
             },
           ],
           "locale": "en_US",
-          "siteName": "Sebastian Kolbusz Portfolio",
+          "siteName": "Sebastian Kolbusz",
           "title": "Selected Work",
           "type": "website",
           "url": "https://kolbusz.xyz/legacy/en/projects",
@@ -152,7 +152,7 @@ describe('page metadata', () => {
           "creator": "@s_kolbusz",
           "description": "Selected case studies covering high-performance websites, SaaS interfaces, and digital platforms built with clarity, speed, and measurable outcomes.",
           "images": [
-            "https://kolbusz.xyz/og-image",
+            "https://kolbusz.xyz/images/og-image.png",
           ],
           "title": "Selected Work",
         },
@@ -192,7 +192,7 @@ describe('page metadata', () => {
             },
           ],
           "locale": "en_US",
-          "siteName": "Sebastian Kolbusz Portfolio",
+          "siteName": "Sebastian Kolbusz",
           "title": "Zakofy",
           "type": "article",
           "url": "https://kolbusz.xyz/legacy/en/projects/zakofy",
