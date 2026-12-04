@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 
+import { RELEASE } from './scripts/release.mjs'
 import { externalProjectRedirects, legacyRedirects } from './src/data/project-redirects'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
@@ -8,7 +9,13 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 const nextConfig: NextConfig = {
   reactCompiler: true,
   // the day of the build, shown in act 4 as the site's last change (how-i-work.tsx)
-  env: { BUILD_DATE: new Date().toISOString().slice(0, 10) },
+  // RELEASE: the commit, on every error report (src/lib/rustrak.ts, scripts/release.mjs)
+  env: { BUILD_DATE: new Date().toISOString().slice(0, 10), RELEASE },
+  // Source maps for Rustrak, so an error shows the real file and line, not minified code. Debug IDs
+  // tie each bundle to its map; the SDK reads them from globalThis._debugIds. The maps are uploaded
+  // and then deleted by scripts/upload-sourcemaps.mjs, so they are never served to visitors.
+  productionBrowserSourceMaps: true,
+  turbopack: { debugIds: true },
   experimental: {
     optimizePackageImports: ['@phosphor-icons/react', 'gsap', 'lenis'],
   },

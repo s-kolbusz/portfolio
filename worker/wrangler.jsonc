@@ -1,0 +1,23 @@
+{
+  // The statistics and error-report proxy (analytics-proxy.ts). Only these two paths on
+  // kolbusz.xyz reach it; every other request goes past it to Vercel as before. www.kolbusz.xyz
+  // redirects to kolbusz.xyz, so it needs no routes.
+  //
+  // Not deployed by Vercel: `npx wrangler deploy -c worker/wrangler.jsonc`.
+  // Before the site starts using these paths, two server settings (as for stronypodhale.pl): Traefik on the VPS
+  // trusts X-Forwarded-* from Cloudflare's ranges (forwardedHeaders.trustedIPs on the websecure
+  // entry point), and Rybbit's site settings have "First-Party Proxy" on. Without the first, every
+  // visit carries a Cloudflare address and Rybbit counts it as a bot.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "kolbusz-analytics-proxy",
+  // The account that holds the kolbusz.xyz zone (the Cloudflare login sees many).
+  "account_id": "3a7a81f5b45b981d6d44c07168be31a4",
+  "main": "./analytics-proxy.ts",
+  "compatibility_date": "2026-07-22",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "kolbusz.xyz/api/s/*", "zone_name": "kolbusz.xyz" },
+    { "pattern": "kolbusz.xyz/api/e", "zone_name": "kolbusz.xyz" },
+  ],
+}

@@ -100,6 +100,7 @@ const eslintConfig = defineConfig([
       'src/app/**/{page,layout,template,not-found,loading,error,global-error,robots,sitemap,route}.ts',
       'src/i18n/request.ts',
       'src/proxy.ts',
+      'worker/analytics-proxy.ts',
       'next.config.ts',
       'eslint.config.ts',
       'vitest.config.ts',
