@@ -35,6 +35,7 @@ const cards = [
       size: 84,
       name: NAME,
     },
+    { file: `cv-${locale}.png`, title: messages[locale].cv.title, size: 92, name: NAME },
   ]),
 ]
 

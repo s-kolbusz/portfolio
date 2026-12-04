@@ -228,7 +228,7 @@ export function buildCvPageMetadata({
     title,
     description,
     path: '/cv',
-    legacy: true,
+    card: { path: `/og/cv-${locale}.png`, alt: title },
   })
 }
 

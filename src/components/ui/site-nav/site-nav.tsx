@@ -502,6 +502,15 @@ export function SiteNav() {
               {label(i)}
             </Link>
           ))}
+          {/* the CV, where a recruiter looks first (owner, 2026-12-04): a page of its own, not a part */}
+          <Link
+            href="/cv"
+            className="site-bar__go"
+            tabIndex={phase === 'closed' ? undefined : -1}
+            aria-current={pathname === '/cv' ? 'page' : undefined}
+          >
+            {t('cv')}
+          </Link>
         </nav>
         <div className="site-bar__right">
           {/* where you are and MENU are one button (owner, 2026-12-01): two targets that both opened the menu

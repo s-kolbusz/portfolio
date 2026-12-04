@@ -46,7 +46,7 @@ TypeScript, React, Next.js, Astro, Svelte, GraphQL / Apollo Client, Tailwind CSS
 - About: https://kolbusz.xyz/en/about
 - How I work with AI agents: https://kolbusz.xyz/en/agents
 - Polish version: https://kolbusz.xyz/pl · Kim jestem: https://kolbusz.xyz/pl/about · Jak pracuję z agentami: https://kolbusz.xyz/pl/agents
-- CV: https://kolbusz.xyz/legacy/en/cv
+- CV: https://kolbusz.xyz/en/cv
 - Studio: https://stronypodhale.pl/
 - LinkedIn: https://linkedin.com/in/skolbusz
 - GitHub: https://github.com/s-kolbusz

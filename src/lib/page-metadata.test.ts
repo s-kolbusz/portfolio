@@ -93,11 +93,11 @@ describe('page metadata', () => {
     expect(metadata).toMatchInlineSnapshot(`
       {
         "alternates": {
-          "canonical": "https://kolbusz.xyz/legacy/en/cv",
+          "canonical": "https://kolbusz.xyz/en/cv",
           "languages": {
-            "en": "https://kolbusz.xyz/legacy/en/cv",
-            "pl": "https://kolbusz.xyz/legacy/pl/cv",
-            "x-default": "https://kolbusz.xyz/legacy/en/cv",
+            "en": "https://kolbusz.xyz/en/cv",
+            "pl": "https://kolbusz.xyz/pl/cv",
+            "x-default": "https://kolbusz.xyz/en/cv",
           },
         },
         "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
@@ -105,9 +105,9 @@ describe('page metadata', () => {
           "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
           "images": [
             {
-              "alt": "Sebastian Kolbusz",
+              "alt": "Curriculum Vitae",
               "height": 630,
-              "url": "https://kolbusz.xyz/images/og-image.png",
+              "url": "https://kolbusz.xyz/og/cv-en.png",
               "width": 1200,
             },
           ],
@@ -115,7 +115,7 @@ describe('page metadata', () => {
           "siteName": "Sebastian Kolbusz",
           "title": "Curriculum Vitae",
           "type": "website",
-          "url": "https://kolbusz.xyz/legacy/en/cv",
+          "url": "https://kolbusz.xyz/en/cv",
         },
         "title": "Curriculum Vitae",
         "twitter": {
@@ -123,7 +123,7 @@ describe('page metadata', () => {
           "creator": "@s_kolbusz",
           "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
           "images": [
-            "https://kolbusz.xyz/images/og-image.png",
+            "https://kolbusz.xyz/og/cv-en.png",
           ],
           "title": "Curriculum Vitae",
         },

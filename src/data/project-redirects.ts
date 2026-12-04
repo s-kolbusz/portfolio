@@ -10,7 +10,10 @@ export type ProjectRedirect = {
 }
 
 /** pages only the old site has: their old addresses at /<locale> now live at /legacy/<locale> */
-const LEGACY_PAGES = ['/cv', '/projects', '/projects/:slug', '/services', '/design']
+const LEGACY_PAGES = ['/projects', '/projects/:slug', '/services', '/design']
+
+/** pages the old site had that the new site now has: their /legacy/<locale> addresses lead home */
+const MOVED_HOME = ['/cv']
 
 /**
  * 301s from the case-study pages of client work that moved to stronypodhale.pl
@@ -51,6 +54,12 @@ export function legacyRedirects(): ProjectRedirect[] {
     ...LEGACY_PAGES.map((page) => ({
       source: `/:locale(${locales})${page}`,
       destination: `${LEGACY_BASE}/:locale${page}`,
+      statusCode: 301 as const,
+    })),
+    // the CV moved back from the old site to the new one (owner, 2026-12-04)
+    ...MOVED_HOME.map((page) => ({
+      source: `${LEGACY_BASE}/:locale(${locales})${page}`,
+      destination: `/:locale${page}`,
       statusCode: 301 as const,
     })),
     { source: '/v2', destination: `/${routing.defaultLocale}`, statusCode: 301 },

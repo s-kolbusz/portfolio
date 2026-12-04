@@ -64,7 +64,7 @@ test.describe('visual regression', () => {
   })
 
   test('cv page matches baseline', async ({ page }) => {
-    await page.goto('/legacy/en/cv')
+    await page.goto('/en/cv')
     await page.evaluate(() => document.fonts.ready)
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(1000)

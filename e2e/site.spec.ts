@@ -26,7 +26,7 @@ for (const locale of ['en', 'pl'] as const) {
 }
 
 test('the subpages are indexed at their own addresses', async ({ page }) => {
-  for (const path of ['/en/about', '/pl/agents']) {
+  for (const path of ['/en/about', '/pl/agents', '/en/cv', '/pl/cv']) {
     await page.goto(path)
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index/)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -37,17 +37,18 @@ test('the subpages are indexed at their own addresses', async ({ page }) => {
 })
 
 test('the old site lives at /legacy, out of search', async ({ page }) => {
-  await page.goto('/legacy/en/cv')
+  await page.goto('/legacy/en/services')
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
-    'https://kolbusz.xyz/legacy/en/cv'
+    'https://kolbusz.xyz/legacy/en/services'
   )
 })
 
 test('old addresses and the /v2 preview move with one 301', async ({ page }) => {
   const moves: [string, string][] = [
-    ['/en/cv', '/legacy/en/cv'],
+    ['/legacy/en/cv', '/en/cv'],
+    ['/legacy/pl/cv', '/pl/cv'],
     ['/pl/services', '/legacy/pl/services'],
     ['/en/projects', '/legacy/en/projects'],
     ['/en/projects/ready2order', '/legacy/en/projects/ready2order'],
@@ -93,7 +94,9 @@ test('the menu opens as a dialog, marks where you are and closes with Escape', a
   await expect(toggle).toBeFocused()
 })
 
-test('the menu switches language at the root and sends the CV to /legacy', async ({ page }) => {
+test('the menu switches language at the root and links the CV on the new site', async ({
+  page,
+}) => {
   await page.goto('/en')
   const toggle = page.getByRole('button', { name: /^menu$/i })
   await expect(toggle).toBeVisible({ timeout: 15000 })
@@ -101,7 +104,48 @@ test('the menu switches language at the root and sends the CV to /legacy', async
 
   const menu = page.getByRole('dialog', { name: /menu/i })
   await expect(menu.getByRole('link', { name: 'Polski' })).toHaveAttribute('href', '/pl')
-  await expect(menu.getByRole('link', { name: /^cv$/i })).toHaveAttribute('href', '/legacy/en/cv')
+  await expect(menu.getByRole('link', { name: /^cv$/i })).toHaveAttribute('href', '/en/cv')
+})
+
+test('the bar links the CV on every page and marks it on the CV', async ({ page }) => {
+  await page.goto('/pl/about')
+  const bar = page.locator('.site-bar__short')
+  await expect(bar.getByRole('link', { name: 'CV' })).toHaveAttribute('href', '/pl/cv')
+  await page.goto('/en/cv')
+  await expect(bar.getByRole('link', { name: 'CV' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('link', { name: /download cv/i })).toHaveAttribute(
+    'href',
+    '/cv/Sebastian_Kolbusz_CV.pdf'
+  )
+})
+
+test('the CV is an A4 sheet that zooms', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/en/cv')
+  const stage = page.locator('.cv-stage')
+  const zoomIn = page.getByRole('button', { name: 'Zoom in' })
+  await expect(zoomIn).toBeVisible()
+  const sheet = page.locator('.cv-a4')
+  const fitted = (await sheet.boundingBox())!.width
+  expect(fitted).toBeLessThanOrEqual(390)
+  await zoomIn.click()
+  await expect.poll(async () => (await sheet.boundingBox())!.width).toBeGreaterThan(fitted * 1.4)
+  expect(await stage.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  // at the end of the range the button stays focusable, so the keyboard does not lose its place
+  for (let i = 0; i < 3; i++) await zoomIn.click()
+  await expect(zoomIn).toHaveAttribute('aria-disabled', 'true')
+  await expect(zoomIn).toBeFocused()
+  await page.getByRole('button', { name: 'Fit' }).click()
+  await expect
+    .poll(async () => Math.round((await sheet.boundingBox())!.width))
+    .toBe(Math.round(fitted))
+})
+
+test('on a wide screen the CV opens as a whole A4 page at the old size', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/en/cv')
+  const width = (await page.locator('.cv-a4').boundingBox())!.width
+  expect(Math.round(width)).toBe(Math.round((210 / 25.4) * 96 * 1.4))
 })
 
 test('menu targets meet WCAG 2.2 minimum size', async ({ page }) => {
@@ -135,7 +179,8 @@ test('the old site keeps its own shell and its links stay in /legacy', async ({ 
   await expect(page.locator('.dock-nav').first()).toBeAttached({ timeout: 15000 })
   await expect(page.locator('.site-bar')).toHaveCount(0)
   const nav = page.getByRole('navigation', { name: 'Site navigation' })
-  await expect(nav.getByRole('link', { name: 'CV' })).toHaveAttribute('href', '/legacy/en/cv')
+  // the CV moved to the new site, so the old one links there
+  await expect(nav.getByRole('link', { name: 'CV' })).toHaveAttribute('href', '/en/cv')
   await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/legacy/en')
 })
 
@@ -159,6 +204,8 @@ test('every page of the new site shares its own card, and the card is served', a
     ['/pl/about', '/og/about-pl.png'],
     ['/en/agents', '/og/agents-en.png'],
     ['/pl/agents', '/og/agents-pl.png'],
+    ['/en/cv', '/og/cv-en.png'],
+    ['/pl/cv', '/og/cv-pl.png'],
   ]
   for (const [path, card] of cards) {
     const html = await (await request.get(path)).text()

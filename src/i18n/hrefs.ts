@@ -11,8 +11,12 @@ function under(base: string, href: string) {
   return `${base}${href}`
 }
 
-/** an address on the old site: every page of it stays under /legacy/<locale> */
+/**
+ * An address on the old site: every page of it stays under /legacy/<locale>, except a page that moved to
+ * the new site (the CV, 2026-12-04), which leads to its new address.
+ */
 export function legacyHref(href: string, locale: string) {
+  if (isSitePage(href)) return under(`/${locale}`, href)
   return under(`${LEGACY_BASE}/${locale}`, href)
 }
 
@@ -23,7 +27,7 @@ export function legacyHref(href: string, locale: string) {
 export function siteHref(href: string, locale: string) {
   const path = href.split('#')[0]
   if (path === '/' || path === '' || isSitePage(path)) return under(`/${locale}`, href)
-  return legacyHref(href, locale)
+  return under(`${LEGACY_BASE}/${locale}`, href)
 }
 
 /** the pathname without /<locale> or /legacy/<locale> in front, as next-intl's usePathname reports it */

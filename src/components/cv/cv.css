@@ -1,0 +1,193 @@
+/* The CV page: the frame's title screen without the object and the facts, only as tall as its text, with
+   the PDF download on the right; then the sheet on the page's paper. The sheet itself is the generated
+   document (cv-doc.css) and is not styled here. */
+
+.cv-open.sp-open {
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sys-s4) var(--sys-s5);
+  padding-bottom: var(--sys-s6);
+}
+.cv-title {
+  max-width: none;
+}
+
+.cv-get {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sys-s2);
+  min-height: 44px;
+  padding: 0 var(--sys-s3);
+  font: var(--sys-label) / 1 var(--sys-mono);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--sp-fg);
+  text-decoration: none;
+  box-shadow: inset 0 0 0 var(--sys-line) currentColor;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+.cv-get:focus-visible {
+  background: var(--sp-fg);
+  color: var(--sp-bg);
+}
+@media (hover: hover) {
+  .cv-get:hover {
+    background: var(--sp-fg);
+    color: var(--sp-bg);
+  }
+}
+
+.cv-sheet {
+  padding: 0 var(--sys-margin) var(--sys-s7);
+}
+
+/* zoom: mono steps on the right above the sheet, the bar's plate language */
+.cv-zoom {
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  margin-bottom: var(--sys-s2);
+  font: var(--sys-label) / 1 var(--sys-mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.cv-zoom button,
+.cv-zoom output {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--sys-s1);
+  margin-left: calc(-1 * var(--sys-line));
+  border: var(--sys-line) solid var(--sp-fg);
+  background: none;
+  color: var(--sp-fg);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.cv-zoom button {
+  cursor: pointer;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.cv-zoom .cv-zoom__fit {
+  padding: 0 var(--sys-s2);
+  font-size: inherit;
+  letter-spacing: 0.2em;
+}
+.cv-zoom output {
+  min-width: 64px;
+  color: var(--sp-fg-2);
+}
+.cv-zoom button:focus-visible:not([aria-disabled='true']) {
+  background: var(--sp-fg);
+  color: var(--sp-bg);
+}
+/* a tap leaves :hover on touch screens, so the fill shows only under a real pointer */
+@media (hover: hover) {
+  .cv-zoom button:hover:not([aria-disabled='true']) {
+    background: var(--sp-fg);
+    color: var(--sp-bg);
+  }
+}
+.cv-zoom button[aria-disabled='true'] {
+  cursor: default;
+  color: var(--sp-fg-3);
+}
+
+/* the stage holds the sheet; a zoomed sheet wider than it pans sideways */
+.cv-stage {
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* room for the sheet's shadow inside the clipped stage */
+  padding: var(--sys-s2) 0 var(--sys-s5);
+  overscroll-behavior-x: contain;
+}
+.cv-paper {
+  width: 210mm;
+  margin: 0 auto;
+  /* without script: a size near the fit (with script, FIT_SCRIPT sets the exact one before first paint) */
+  zoom: 0.44;
+}
+@media (min-width: 640px) {
+  .cv-paper {
+    zoom: 0.7;
+  }
+}
+@media (min-width: 900px) {
+  .cv-paper {
+    zoom: 1;
+  }
+}
+@media (min-width: 1280px) {
+  .cv-paper {
+    zoom: 1.2;
+  }
+}
+@media (min-width: 1440px) {
+  .cv-paper {
+    zoom: 1.4;
+  }
+}
+@media (min-width: 1680px) {
+  .cv-paper {
+    zoom: 1.6;
+  }
+}
+.cv-a4 {
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #fcfaf6;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+/* the generated document narrows its margins on small screens; the sheet is A4 everywhere, so it keeps
+   the margins it has on paper */
+@media screen {
+  .cv-a4 .cv-doc {
+    padding: var(--cv-margin) 13mm;
+  }
+}
+
+@media (max-width: 767px) {
+  .cv-open.sp-open {
+    padding-bottom: var(--sys-s4);
+  }
+  .cv-sheet {
+    padding: 0 var(--sys-s2) var(--sys-s6);
+  }
+}
+
+.cv-stage:focus-visible {
+  outline: var(--sys-line) solid var(--sp-fg);
+  outline-offset: 4px;
+}
+
+/* printing the page gives the sheet alone, at its real size; the PDF is the version to send */
+@media print {
+  .site-bar,
+  .cv-open,
+  .cv-zoom,
+  .cv .sp-end {
+    display: none !important;
+  }
+  .cv-sheet,
+  .cv-stage {
+    padding: 0;
+    overflow: visible;
+  }
+  .cv-paper {
+    zoom: 1 !important;
+  }
+  .cv-a4 {
+    box-shadow: none;
+    border-radius: 0;
+  }
+}

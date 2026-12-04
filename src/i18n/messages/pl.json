@@ -296,9 +296,11 @@
   "cv": {
     "title": "Curriculum Vitae",
     "metaDescription": "CV | Sebastian Kolbusz - Senior Frontend Engineer. Domyślnie Astro, aplikacje: React i Next.js. 6 lat przy POS SaaS. Własne studio WWW od 2026. Pobierz PDF.",
-    "backHome": "Powrót do strony",
-    "selectedWork": "Wybrane Projekty",
-    "download": "Pobierz CV (PDF)"
+    "download": "Pobierz CV (PDF)",
+    "zoom": "Powiększenie",
+    "zoomIn": "Powiększ",
+    "zoomOut": "Pomniejsz",
+    "fit": "Dopasuj"
   },
   "projectsBook": {
     "title": "Wybrane Prace",

@@ -159,7 +159,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           <NextIntlClientProvider locale={locale} messages={messages}>
             <SkipToMain />
             {/* The visible menu and the doors render on the client; these links give crawlers the site's
-                pages in the server HTML. The CV lives on the old site at /legacy. */}
+                pages in the server HTML. */}
             <nav className="sr-only" aria-label="Site navigation">
               <Link href="/" locale={locale}>
                 {t('nav.hero')}

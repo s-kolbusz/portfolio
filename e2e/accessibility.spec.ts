@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 const CORE_ROUTES = [
   '/legacy/en',
-  '/legacy/en/cv',
+  '/en/cv',
   '/legacy/en/projects',
   '/legacy/en/projects/ready2order',
   '/legacy/en/design',
@@ -12,7 +12,7 @@ const CORE_ROUTES = [
 
 const ROUTES_WITH_SKIP_LINK = [
   '/legacy/en',
-  '/legacy/en/cv',
+  '/en/cv',
   '/legacy/en/projects',
   '/legacy/en/design',
   '/legacy/en/projects/ready2order',

@@ -38,8 +38,8 @@ describe('externalProjectRedirects', () => {
     const redirects = legacyRedirects()
 
     expect(redirects).toContainEqual({
-      source: '/:locale(en|pl)/cv',
-      destination: '/legacy/:locale/cv',
+      source: '/legacy/:locale(en|pl)/cv',
+      destination: '/:locale/cv',
       statusCode: 301,
     })
     expect(redirects).toContainEqual({
@@ -53,8 +53,8 @@ describe('externalProjectRedirects', () => {
       statusCode: 301,
     })
     // the redesign's own pages are never sent away
-    for (const page of ['/about', '/agents', '/privacy']) {
-      expect(redirects.some((r) => r.source.endsWith(page))).toBe(false)
+    for (const page of ['/about', '/agents', '/cv', '/privacy']) {
+      expect(redirects.some((r) => r.source === `/:locale(en|pl)${page}`)).toBe(false)
     }
   })
 

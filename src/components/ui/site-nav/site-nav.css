@@ -648,6 +648,16 @@ html.site-menu-open [data-adapt-theme='pointer'] {
     padding-left: calc(var(--sys-s3) - var(--plate-x));
   }
 }
+/* 320 px: with the CV beside prices and contact (owner, 2026-12-04) the words track tighter, so the plates
+   still keep their gap */
+@media (max-width: 340px) {
+  .site-bar__short {
+    gap: 12px;
+  }
+  .site-bar__go {
+    letter-spacing: 0.2em;
+  }
+}
 
 /* ---------- the menu as a list (everywhere since 2026-11-22; on desktop the names hanging from a proportional
    ruler were hard to read): the scale stands up along the left edge and every part shows its name; where you are
