@@ -173,6 +173,15 @@
 .ct-foot p {
   margin: 0;
 }
+.ct-privacy {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: var(--sys-line);
+  text-underline-offset: 0.3em;
+}
+.ct-privacy:hover {
+  color: var(--sys-ink);
+}
 
 /* coming in (once, when the address is on screen): the line rises word by word out of its own line, as the
    act 4 sentences do; the address is then written from left to right, its underline with it; the actions

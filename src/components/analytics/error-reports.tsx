@@ -35,14 +35,20 @@ export const ErrorReports = () => {
         removeEventListener('error', q.onError)
         removeEventListener('unhandledrejection', q.onRejection)
       }
-      import('@/lib/rustrak')
-        .then((m) => {
+      import('@/lib/rustrak').then(
+        (m) => {
           stop()
           // the SDK records its own from here on
           q.loaded = true
           m.start(q.missed.splice(0), q.crumbs.splice(0))
-        })
-        .catch(stop)
+        },
+        // A chunk that 404s (a page left open across a deploy): keep the queue and let the next
+        // error try again, rather than dropping everything kept so far. A failure inside start()
+        // is not retried: the queue has been handed over by then.
+        () => {
+          loading = false
+        }
+      )
     }
     if (q.missed.length) q.load()
   }, [])
