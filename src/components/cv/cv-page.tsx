@@ -25,36 +25,40 @@ export async function CvPage({ locale }: { locale: Locale }) {
 
   return (
     <SubpageFrame name="CV" className="cv">
-      <header className="sp-open cv-open" data-sp-stop>
-        <div>
-          <p className="sp-label sp-in" style={{ '--i': 0 } as CSSProperties}>
-            CV
-          </p>
-          <h1 className="sp-title cv-title">
-            <Words text={t('title')} from={1} />
-          </h1>
-        </div>
-        <a
-          className="cv-get sp-in"
-          style={{ '--i': 4 } as CSSProperties}
-          href={pdf}
-          download={pdf.split('/').pop()}
-        >
-          {t('download')}
-          <span aria-hidden="true">↓</span>
-        </a>
-      </header>
+      {/* the desk: a darker beige under the title and the sheet, so the sheet stands out from it (owner,
+          2026-12-04); the contact below stays on the paper */}
+      <div className="cv-desk">
+        <header className="sp-open cv-open" data-sp-stop>
+          <div>
+            <p className="sp-label sp-in" style={{ '--i': 0 } as CSSProperties}>
+              CV
+            </p>
+            <h1 className="sp-title cv-title">
+              <Words text={t('title')} from={1} />
+            </h1>
+          </div>
+          <a
+            className="cv-get sp-in"
+            style={{ '--i': 4 } as CSSProperties}
+            href={pdf}
+            download={pdf.split('/').pop()}
+          >
+            {t('download')}
+            <span aria-hidden="true">↓</span>
+          </a>
+        </header>
 
-      <CvSheet>
-        {/* The same document the PDF is printed from: generated from ~/Projects/.context/cv. Always a
+        <CvSheet>
+          {/* The same document the PDF is printed from: generated from ~/Projects/.context/cv. Always a
             whole A4 sheet; its margins and type size come from the document itself. */}
-        <article
-          lang={locale}
-          className="cv-a4"
-          dangerouslySetInnerHTML={{ __html: CV_HTML[locale] }}
-        />
-      </CvSheet>
-      <script dangerouslySetInnerHTML={{ __html: FIT_SCRIPT }} />
+          <article
+            lang={locale}
+            className="cv-a4"
+            dangerouslySetInnerHTML={{ __html: CV_HTML[locale] }}
+          />
+        </CvSheet>
+        <script dangerouslySetInnerHTML={{ __html: FIT_SCRIPT }} />
+      </div>
 
       <SubpageEnd next={null} />
     </SubpageFrame>
