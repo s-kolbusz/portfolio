@@ -44,6 +44,13 @@ describe('privacy policy', () => {
     }
   })
 
+  it('gives no fixed retention for statistics and reports (owner, 2026-12-04)', () => {
+    for (const locale of ['en', 'pl']) {
+      const text = JSON.stringify(getPrivacy(locale).sections.find((s) => s.id === 'retention'))
+      expect(text).not.toMatch(/24|90/)
+    }
+  })
+
   it('keeps the meta description within what search results show', () => {
     for (const locale of ['en', 'pl']) {
       expect(getPrivacy(locale).meta_description.length).toBeLessThanOrEqual(160)

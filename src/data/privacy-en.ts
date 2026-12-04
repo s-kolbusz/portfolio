@@ -84,7 +84,7 @@ export const privacyEn: Privacy = {
       name: 'Retention',
       heading: 'How long data is kept',
       paragraphs: [
-        'Site statistics are kept for up to 24 months. Error reports and page speed reports are kept for up to 90 days.',
+        "I use your IP address only at the moment a visit is recorded—to determine your location and tell people from bots—and I don't store it. After that, the statistics, error reports, and page-speed reports can't be linked to a specific person, so there's no fixed retention period for them.",
         'Data from emails and calls is kept for up to 12 months after the last message, then deleted. Invoices are kept for as long as tax and accounting law requires and cannot be deleted earlier on request.',
       ],
     },

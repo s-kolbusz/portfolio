@@ -87,7 +87,7 @@ export const privacyPl: Privacy = {
       name: 'Czas',
       heading: 'Jak długo przechowuję dane',
       paragraphs: [
-        'Statystyki odwiedzin przechowuję do 24 miesięcy. Raporty błędów i szybkości strony przechowuję do 90 dni.',
+        'Twojego adresu IP używam tylko w chwili rejestrowania wizyty, żeby ustalić lokalizację i odróżnić ludzi od botów — nie zapisuję go. Potem ani statystyk, ani raportów błędów i szybkości strony nie da się powiązać z konkretną osobą, więc nie ustalam dla nich stałego okresu przechowywania.',
         'Dane z e-maili i telefonów usuwam najpóźniej po 12 miesiącach od ostatniej wiadomości. Faktury przechowuję przez okres wymagany przepisami podatkowymi i o rachunkowości.',
       ],
     },
