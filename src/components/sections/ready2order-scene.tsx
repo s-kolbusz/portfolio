@@ -229,6 +229,13 @@ export function Ready2orderScene() {
     // being read may cost memory)
     let liquid: DropsStage | null = null
     const canDrops = supportsDrops()
+    // the cut-out drops are lazy (see .r2o-plain below): whenever they are the scene, fetch them now,
+    // not on sight, since they are transformed every frame and their own box may sit off screen
+    const eager = () =>
+      stage.querySelectorAll<HTMLImageElement>('.r2o-plain img').forEach((img) => {
+        img.loading = 'eager'
+      })
+    if (!canDrops) eager()
     const near = () => {
       const r = track.getBoundingClientRect()
       const vh = window.innerHeight
@@ -258,11 +265,9 @@ export function Ready2orderScene() {
         start: intro > 0 ? geo.start : { x: geo.start.x, y: geo.drain },
         frame: () => frameAt(geo, p, intro),
         onFail: () => {
+          // the cut-out drops take over: start fetching them before their layer shows
+          eager()
           delete stage.dataset.liquid
-          // the cut-out drops take over a screen before the scene shows: fetch them now, not on sight
-          stage.querySelectorAll<HTMLImageElement>('.r2o-plain img').forEach((img) => {
-            img.loading = 'eager'
-          })
         },
       })
     }
