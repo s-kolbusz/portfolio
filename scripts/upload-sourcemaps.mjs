@@ -37,6 +37,8 @@ const api = async (method, path, body) => {
     method,
     headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    // A hung server must not hold the Vercel build until its own limit.
+    signal: AbortSignal.timeout(30_000),
   })
   // 409 / 208: the release already exists (a rebuild of the same commit). Not an error.
   if (!res.ok && res.status !== 409 && res.status !== 208) {
@@ -55,6 +57,7 @@ const upload = async () => {
     ['sourcemaps', 'upload', '--release', RELEASE, '--url-prefix', '~/_next/static', MAPS_DIR],
     {
       stdio: 'inherit',
+      timeout: 300_000,
       env: { ...process.env, SENTRY_URL: URL, SENTRY_ORG: '_', SENTRY_PROJECT: PROJECT },
     }
   )
