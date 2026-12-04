@@ -169,3 +169,19 @@ test('every page of the new site shares its own card, and the card is served', a
     expect(image.headers()['content-type'], card).toBe('image/png')
   }
 })
+
+test('the subpages carry their own schema node, joined to the person', async ({ request }) => {
+  const pages = [
+    ['/pl/about', 'ProfilePage', 'mainEntity'],
+    ['/en/agents', 'WebPage', 'author'],
+  ]
+  for (const [path, type, link] of pages) {
+    const html = await (await request.get(path)).text()
+    const json = html.match(/data-json-ld-id="page"[^>]*>([^<]+)</)?.[1]
+    expect(json, path).toBeTruthy()
+    const node = JSON.parse(json!)
+    expect(node['@type'], path).toBe(type)
+    expect(node.url, path).toBe(`https://kolbusz.xyz${path}`)
+    expect(node[link], path).toEqual({ '@id': 'https://kolbusz.xyz/#about' })
+  }
+})

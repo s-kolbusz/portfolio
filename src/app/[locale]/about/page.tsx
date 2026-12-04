@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 
 import { AboutPage } from '@/components/about/about-page'
+import { PageJsonLd } from '@/components/seo/page-json-ld'
 import { getLocaleFromParams } from '@/i18n/locale'
 import { buildStaticPageMetadata } from '@/lib/page-metadata'
 
@@ -22,5 +23,17 @@ export async function generateMetadata(props: {
 export default async function AboutRoute(props: { params: Promise<{ locale: string }> }) {
   const locale = await getLocaleFromParams(props.params)
   setRequestLocale(locale)
-  return <AboutPage locale={locale} />
+  const t = await getTranslations({ locale, namespace: 'aboutPage' })
+  return (
+    <>
+      <PageJsonLd
+        type="ProfilePage"
+        locale={locale}
+        path="/about"
+        name={t('meta_title')}
+        description={t('meta_description')}
+      />
+      <AboutPage locale={locale} />
+    </>
+  )
 }

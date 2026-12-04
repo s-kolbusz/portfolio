@@ -13,7 +13,7 @@ Email: office@kolbusz.xyz
 
 ## Services
 
-- **Contract development** — Frontend and full-stack work in React, Next.js and TypeScript, joining an existing team
+- **Contract development** — Frontend and full-stack work in React, Next.js and TypeScript
 - **Consulting** — Frontend architecture, performance audits and code reviews
 - **Web applications** — SaaS and data-driven React/Next.js applications, from MVP up
 - **Payload CMS** — Content-managed sites, admin panels and custom plugins
@@ -31,11 +31,12 @@ As shown on the home page (https://kolbusz.xyz/en#prices):
 
 ## Skills & Technologies
 
-TypeScript, React, Next.js, Astro, Svelte, GraphQL / Apollo Client, Tailwind CSS, GSAP, WebGL / Three.js, Payload CMS, Node.js, PostgreSQL, Cloudflare Workers, Docker, Vitest, Jest, Playwright, Cypress, GitHub Actions, Figma; AI agents (Claude Code, Codex) with automated checks
+TypeScript, React, Next.js, Astro, Svelte, GraphQL / Apollo Client, Tailwind CSS, GSAP, WebGL, Payload CMS, Node.js, PostgreSQL, Cloudflare Workers, Docker, Vitest, Jest, Playwright, Cypress, GitHub Actions; AI agents (Claude Code, Codex) with automated checks
 
 ## Work
 
 - **payload-plugin-aspect-preview** — Open-source Payload CMS plugin: crop a photo once, set its focal point, and preview the crop across every page layout. npm: https://www.npmjs.com/package/payload-plugin-aspect-preview · source: https://github.com/s-kolbusz/payload-plugin-aspect-preview
+- **Airchos** (in development) — A quality-gate harness for AI coding agents: an agent cannot report done until deterministic checks pass, enforced at end of turn, on commit, in CI and on deploy, the same way in Claude Code and Codex
 - **ready2order** — Frontend Software Engineer on a POS SaaS used by 10,000+ businesses in Austria and Germany (2019–2025); cut the production bundle by 50%
 - **stronypodhale.pl** — Founder of a web studio for small businesses in Podhale; its client work (Zakofy, Your Krakow Travel, Wellezza, KAF Garage and others) is described at https://stronypodhale.pl/#realizacje
 
@@ -46,8 +47,6 @@ TypeScript, React, Next.js, Astro, Svelte, GraphQL / Apollo Client, Tailwind CSS
 - How I work with AI agents: https://kolbusz.xyz/en/agents
 - Polish version: https://kolbusz.xyz/pl · Kim jestem: https://kolbusz.xyz/pl/about · Jak pracuję z agentami: https://kolbusz.xyz/pl/agents
 - CV: https://kolbusz.xyz/legacy/en/cv
-- Projects (previous site): https://kolbusz.xyz/legacy/en/projects
-- Services (previous site): https://kolbusz.xyz/legacy/en/services
 - Studio: https://stronypodhale.pl/
 - LinkedIn: https://linkedin.com/in/skolbusz
 - GitHub: https://github.com/s-kolbusz
