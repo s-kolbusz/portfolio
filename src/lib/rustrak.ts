@@ -20,6 +20,9 @@ export const start = (missed: unknown[]) => {
   init({
     dsn: RUSTRAK_DSN,
     environment: 'production',
+    // The commit this build came from (scripts/release.mjs). Rustrak groups issues by it, shows which
+    // deploy brought each one, and finds the source maps uploaded for it.
+    release: process.env.RELEASE,
     // Sentry 11 replaced sendDefaultPii with this, and collects user info, cookies and headers by
     // default. The browser's headers stay: in a browser they are only the user agent and the referrer,
     // and which browser and system an error happened in is half of the report (owner, 2026-12-04).
