@@ -8,7 +8,7 @@
 //
 // Env (Vercel → Settings → Environment Variables, Production only):
 //   SENTRY_AUTH_TOKEN  a Rustrak API token (Rustrak → Settings → API Tokens). Secret.
-//   SENTRY_URL         https://rustrak.kolbusz.xyz   (default below)
+//   SENTRY_URL         https://rustrak.limneidos.com   (default below)
 //   SENTRY_PROJECT     the Rustrak project id or slug (default below: 2, this site)
 //
 // Without a token (a local build, a preview) the maps are only deleted, with a warning. With a token
@@ -20,7 +20,7 @@ import { join } from 'node:path'
 import { COMMIT, RELEASE } from './release.mjs'
 
 const MAPS_DIR = '.next/static'
-const URL = process.env.SENTRY_URL ?? 'https://rustrak.kolbusz.xyz'
+const URL = process.env.SENTRY_URL ?? 'https://rustrak.limneidos.com'
 const PROJECT = process.env.SENTRY_PROJECT ?? '2'
 const TOKEN = process.env.SENTRY_AUTH_TOKEN
 // Vercel previews build too; their maps would only fill Rustrak with releases nobody reports from.

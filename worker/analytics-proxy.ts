@@ -27,7 +27,7 @@
 type Ctx = { waitUntil(promise: Promise<unknown>): void }
 
 const RYBBIT = 'https://analytics.limneidos.com/api'
-const RUSTRAK = 'https://rustrak.kolbusz.xyz'
+const RUSTRAK = 'https://rustrak.limneidos.com'
 // Public by construction, like the DSN it comes from (src/lib/rustrak.ts).
 const RUSTRAK_PROJECT = '2'
 const RUSTRAK_KEY = '3849f86fcbe54c73a0cd56ece6311e7b'

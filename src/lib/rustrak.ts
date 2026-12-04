@@ -15,7 +15,7 @@
 import type { Breadcrumb } from '@sentry/browser'
 import { addBreadcrumb, captureException, init } from '@sentry/browser'
 
-export const RUSTRAK_DSN = 'https://3849f86fcbe54c73a0cd56ece6311e7b@rustrak.kolbusz.xyz/2'
+export const RUSTRAK_DSN = 'https://3849f86fcbe54c73a0cd56ece6311e7b@rustrak.limneidos.com/2'
 
 export const start = (missed: unknown[], crumbs: Breadcrumb[] = []) => {
   init({
