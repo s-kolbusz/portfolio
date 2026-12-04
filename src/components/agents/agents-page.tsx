@@ -262,7 +262,7 @@ export async function AgentsPage({ locale }: { locale: string }) {
                   {/* rule 1's "done", handed over (ok-to-path.tsx): the step the path ends in */}
                   <li style={k(words.length)} data-ok>
                     {/* letters one by one: the agent's "done" is erased and the path types it again */}
-                    <span className="ag-path__w" aria-label={t('r1.ok')}>
+                    <span className="ag-path__w" role="img" aria-label={t('r1.ok')}>
                       {Array.from(t('r1.ok')).map((c, i) => (
                         <span key={i} className="ag-ok__l" aria-hidden="true">
                           {c}

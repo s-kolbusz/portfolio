@@ -481,7 +481,8 @@ export function SiteNav() {
           ref={skRef}
           className="site-bar__sk"
           onClick={toTop}
-          aria-label="Sebastian Kolbusz"
+          // the name starts with the visible letters, so a voice command "click SK" finds it (WCAG 2.5.3)
+          aria-label="SK, Sebastian Kolbusz"
         >
           <span data-sk-letter="s">S</span>
           <span data-sk-letter="k">K</span>
