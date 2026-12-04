@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { getEntryHref, isStudioCase } from '@/data/entry-href'
 import type { LinkableEntry } from '@/data/entry-href'
 import { STUDIO_LINK_REL } from '@/data/studio'
-import { Link } from '@/i18n/navigation'
+import { Link } from '@/i18n/navigation-legacy'
 
 type EntryLinkProps = Omit<ComponentProps<'a'>, 'href' | 'target' | 'rel' | 'onClick'> & {
   entry: LinkableEntry

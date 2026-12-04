@@ -24,7 +24,7 @@ test('old case-study URLs of client work redirect to stronypodhale.pl', async ({
 test('client work on the projects page links out to stronypodhale.pl', async ({ page }) => {
   test.setTimeout(180_000)
   await page.setViewportSize({ width: 900, height: 1200 })
-  await openRoute(page, '/en/projects')
+  await openRoute(page, '/legacy/en/projects')
 
   const [studioCase] = portfolioEntries.filter(isStudioCase)
   const link = page.getByRole('link', { name: new RegExp(studioCase.id.replace(/-/g, ' '), 'i') })

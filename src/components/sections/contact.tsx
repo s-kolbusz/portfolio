@@ -5,6 +5,7 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
 import { CONTACT_EMAIL, contactLinks } from '@/data/contact'
+import { Link } from '@/i18n/navigation'
 
 import './contact.css'
 
@@ -123,6 +124,9 @@ export function Contact() {
 
       <footer className="ct-foot">
         <p>{t('location')}</p>
+        <Link className="ct-privacy" href="/privacy">
+          {t('privacy')}
+        </Link>
         <p suppressHydrationWarning>{t('rights', { year: new Date().getFullYear() })}</p>
       </footer>
     </section>

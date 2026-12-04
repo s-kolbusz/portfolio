@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useTranslations } from 'next-intl'
 
-import { usePathname } from '@/i18n/navigation'
+import { usePathname } from '@/i18n/navigation-legacy'
 import { useActiveSection } from '@/legacy/hooks/use-active-section'
 import { useGSAP } from '@/lib/gsap-core'
 import { isProjectDetailRoute, isServicesRoute } from '@/lib/route-predicates'

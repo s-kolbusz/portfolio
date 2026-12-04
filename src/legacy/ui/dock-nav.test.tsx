@@ -17,7 +17,7 @@ vi.mock('@/legacy/hooks/use-active-section', () => ({
 
 const mockPathname = vi.fn(() => '/en')
 const mockPush = vi.fn()
-vi.mock('@/i18n/navigation', () => ({
+vi.mock('@/i18n/navigation-legacy', () => ({
   Link: ({ href, children, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) => (
     <a href={href} {...props}>
       {children}

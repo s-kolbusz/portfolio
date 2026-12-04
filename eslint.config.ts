@@ -100,6 +100,7 @@ const eslintConfig = defineConfig([
       'src/app/**/{page,layout,template,not-found,loading,error,global-error,robots,sitemap,route}.ts',
       'src/i18n/request.ts',
       'src/proxy.ts',
+      'worker/analytics-proxy.ts',
       'next.config.ts',
       'eslint.config.ts',
       'vitest.config.ts',
@@ -122,6 +123,7 @@ const eslintConfig = defineConfig([
     'next-env.d.ts',
     // design sandboxes (test pages kept as references, not part of the app)
     'cook/**',
+    'docs/design/**',
   ]),
 ])
 

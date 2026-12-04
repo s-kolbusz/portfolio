@@ -70,8 +70,8 @@ jobs:
           trap 'pkill -f next-server 2>/dev/null || true' EXIT
 
           for _ in $(seq 1 60); do
-            if curl -sf -o /dev/null http://localhost:3000/sitemap.xml; then
-              node ./scripts/submit-indexnow.mjs --sitemap-origin=http://localhost:3000
+            if curl -sf -o /dev/null http://localhost:3100/sitemap.xml; then
+              node ./scripts/submit-indexnow.mjs --sitemap-origin=http://localhost:3100
               exit 0
             fi
             sleep 1

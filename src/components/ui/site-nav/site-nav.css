@@ -62,23 +62,68 @@ html.site-menu-open [data-adapt-theme='pointer'] {
 .site-bar[data-menu='closing'] .site-bar__toggle {
   color: var(--sys-ink);
 }
-/* a paper margin under the bar where it crosses the page's own text (not over the hero or the water) */
-.site-bar::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 calc(-1 * var(--sys-s3));
-  z-index: -1;
-  background: linear-gradient(var(--sys-paper) 52%, rgba(251, 249, 244, 0));
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.4s ease;
+/* Where the bar crosses the page's own text (not over the hero or the water) it stands on two framed plates
+   (owner, 2026-12-01): SK with the short path on the left, where-you-are with MENU on the right. Paper with an
+   ink frame; over ink parts the same plate turns ink with a light frame. No band, no fade: the page's headings
+   pass behind two hard-edged objects. The plates grow around the words (padding plus an equal negative margin),
+   so nothing in the bar moves when they appear. */
+.site-bar {
+  --plate-x: var(--sys-s2);
+  /* an even overhang (plate minus line), so the frame lands on whole pixels */
+  --plate-h: 39px;
+  --plate-line: 1.5px;
+  /* the height each item took in the bar before (SK's line): the plates overhang it equally above and below,
+     so the bar's own height never changes (the About stop and the agents run measure it) */
+  --plate-flow: 19px;
 }
-.site-bar[data-solid]:not([data-menu])::before {
-  opacity: 1;
+.site-bar[data-solid]:not([data-menu]) {
+  transition: none;
 }
-/* over a dark scene (ready2order) the margin is ink, so the light bar stays readable */
-.site-bar.dark::before {
-  background: linear-gradient(var(--sys-ink) 52%, rgba(43, 38, 32, 0));
+.site-bar[data-solid]:not([data-menu]) :is(.site-bar__sk, .site-bar__short, .site-bar__toggle) {
+  box-sizing: border-box;
+  height: var(--plate-h);
+  margin-block: calc((var(--plate-flow) - var(--plate-h)) / 2) !important;
+  align-items: center;
+  background: var(--sys-paper);
+  color: var(--sys-ink);
+  /* colours switch at once with the ground; only the entrance after the loader still moves */
+  transition:
+    opacity 0.6s ease,
+    transform 0.8s var(--sys-out);
+  /* a plate looks solid, so all of it takes the click, not only the words */
+  pointer-events: auto;
+}
+.site-bar[data-solid]:not([data-menu]) .site-bar__sk {
+  padding: 0 var(--plate-x);
+  margin-inline: calc(-1 * var(--plate-x));
+  box-shadow:
+    inset var(--plate-line) 0 currentColor,
+    inset 0 var(--plate-line) currentColor,
+    inset 0 calc(-1 * var(--plate-line)) currentColor;
+}
+/* the short path closes SK's plate: one object, no seam between the initials and the words */
+.site-bar[data-solid]:not([data-menu]) .site-bar__short {
+  margin-left: var(--plate-x);
+  /* the last word's tracking is not part of it: the right edge sits as far from the letters as the left */
+  padding: 0 calc(var(--plate-x) - 0.3em) 0 calc(var(--sys-s5) - var(--plate-x));
+  box-shadow:
+    inset calc(-1 * var(--plate-line)) 0 currentColor,
+    inset 0 var(--plate-line) currentColor,
+    inset 0 calc(-1 * var(--plate-line)) currentColor;
+}
+/* while SK is away (flying in from the hero name) the words' plate closes on its own */
+.site-bar[data-solid]:not([data-menu]):is([data-sk='away'], [data-back]) .site-bar__short {
+  box-shadow: inset 0 0 0 var(--plate-line) currentColor;
+}
+.site-bar[data-solid]:not([data-menu]) .site-bar__toggle {
+  padding: 0 var(--plate-x) !important;
+  margin-inline: calc(-1 * var(--plate-x)) !important;
+  box-shadow: inset 0 0 0 var(--plate-line) currentColor;
+}
+.site-bar.dark[data-solid]:not([data-menu])
+  :is(.site-bar__sk, .site-bar__short, .site-bar__toggle) {
+  background: var(--sys-ink);
+  color: var(--sys-light);
 }
 .site-bar a,
 .site-bar button {
@@ -153,15 +198,20 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   display: flex;
   align-items: center;
   gap: var(--sys-s2);
-  padding: var(--sys-s1);
-  margin: calc(-1 * var(--sys-s1));
-  font: 11px/1 var(--sys-mono) !important;
+  font: 11px/1 var(--sys-mono);
   letter-spacing: 0.14em;
+  text-transform: none;
   transition: opacity 0.35s ease;
 }
+/* with the menu open the button is the word alone (the menu has its own scale), so the rings wrap only the
+   word; the progress comes back with the bar */
 .site-bar[data-menu] .site-bar__where {
-  opacity: 0;
-  pointer-events: none;
+  display: none;
+}
+@starting-style {
+  .site-bar__where {
+    opacity: 0;
+  }
 }
 .site-bar__no {
   opacity: 0.6;
@@ -182,13 +232,14 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   }
 }
 
-/* the short path: prices and contact, always beside MENU, in its type */
+/* the short path: prices and contact beside SK (owner, 2026-12-01), in MENU's type */
 .site-bar__short {
   display: flex;
   gap: var(--sys-s4);
-  margin-left: var(--sys-s5);
-  margin-right: var(--sys-s3);
-  transition: opacity 0.35s ease;
+  margin: 0 auto 0 var(--sys-s5);
+  transition:
+    opacity 0.35s ease,
+    transform 0.8s var(--sys-out);
 }
 .site-bar[data-menu] .site-bar__short {
   opacity: 0;
@@ -204,7 +255,11 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   text-decoration: none;
   pointer-events: auto;
 }
+/* one button: where you are, then the word. One box, so the cursor ring and the focus ring wrap both */
 .site-bar__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sys-s3);
   padding: var(--sys-s1) !important;
   margin: calc(-1 * var(--sys-s1)) !important;
   font: var(--sys-label) / 1 var(--sys-mono) !important;
@@ -550,7 +605,7 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   }
   .site-bar__where {
     gap: var(--sys-s1);
-    font-size: 10px !important;
+    font-size: 10px;
     letter-spacing: 0.1em;
   }
   .site-bar__no {
@@ -566,12 +621,41 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   .site-bar__where {
     display: none;
   }
+  /* on phones the button is MENU alone; the words stay beside SK, so SK and the words share one plate */
+  .site-bar {
+    --plate-x: 12px;
+    --plate-h: 35px;
+    --plate-flow: 17px;
+  }
   .site-bar__short {
     gap: var(--sys-s3);
-    margin: 0 var(--sys-s1) 0 0;
+    margin: 0 auto 0 var(--sys-s4);
+  }
+  .site-bar[data-solid]:not([data-menu]) .site-bar__short {
+    padding-left: calc(var(--sys-s4) - var(--plate-x));
   }
   .site-bar__go {
     font-size: 11px;
+  }
+}
+/* the narrowest phones: the two plates keep a clear gap */
+@media (max-width: 360px) {
+  .site-bar__short {
+    gap: var(--sys-s2);
+    margin-left: var(--sys-s3);
+  }
+  .site-bar[data-solid]:not([data-menu]) .site-bar__short {
+    padding-left: calc(var(--sys-s3) - var(--plate-x));
+  }
+}
+/* 320 px: with the CV beside prices and contact (owner, 2026-12-04) the words track tighter, so the plates
+   still keep their gap */
+@media (max-width: 340px) {
+  .site-bar__short {
+    gap: 12px;
+  }
+  .site-bar__go {
+    letter-spacing: 0.2em;
   }
 }
 
@@ -959,5 +1043,35 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   .site-bar,
   .site-menu {
     display: none;
+  }
+}
+
+/* ---------- subpages (2026-11-27): the bar names the page and its current part; the menu lists the
+   built subpages under the home page's parts, after a quiet label, with the page you are on marked ---------- */
+.site-bar__page {
+  color: var(--sys-ink-2);
+}
+/* over a subpage's ink parts (How I work with agents) the page name turns light with the bar */
+.site-bar.dark .site-bar__page {
+  color: rgba(243, 239, 230, 0.72);
+}
+.ruler__group {
+  position: absolute;
+  left: 0;
+  top: calc(var(--i) * var(--row));
+  height: var(--row);
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0 calc(var(--row) * 0.18) var(--sys-s3);
+  list-style: none;
+  font: var(--sys-micro) / 1 var(--sys-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--sys-ink-2);
+}
+@media (hover: hover) and (min-width: 701px) {
+  .ruler__group {
+    padding-left: var(--sys-s4);
   }
 }

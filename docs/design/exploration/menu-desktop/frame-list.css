@@ -1,0 +1,101 @@
+/* Frame only (not shipped): the desktop menu as the touch list, calm; the travelled line beside it is the scale. */
+.site-menu__route {
+  left: var(--sys-margin) !important;
+  right: auto !important;
+  width: 46vw;
+  top: 15vh !important;
+  bottom: auto !important;
+}
+.ruler {
+  --row: min(52px, calc((100vh - 330px) / 11));
+  width: var(--sys-line) !important;
+  height: calc(var(--stops, 11) * var(--row)) !important;
+  background: var(--sys-ink-2) !important;
+}
+.ruler__done {
+  top: 0 !important;
+  left: -1px !important;
+  width: var(--sys-line-2) !important;
+  height: calc((var(--here, 0) + 0.5) * var(--row)) !important;
+}
+.ruler__here {
+  display: none !important;
+}
+.ruler__stop {
+  position: absolute !important;
+  left: 0 !important;
+  width: 46vw !important;
+  top: calc(var(--i) * var(--row)) !important;
+  height: var(--row) !important;
+}
+.ruler__stop a {
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center;
+  gap: var(--sys-s2);
+  padding-left: var(--sys-s4);
+  font-size: inherit !important;
+}
+.ruler__stop a::before,
+.ruler__stop[data-active] a::before {
+  top: 50% !important;
+  left: 0 !important;
+  width: var(--sys-s1) !important;
+  height: var(--sys-line) !important;
+}
+.ruler__stop[data-here] a::before {
+  left: -1px !important;
+  width: var(--sys-s3) !important;
+  height: var(--sys-line-2) !important;
+  margin-top: -1px;
+}
+.ruler__name,
+.ruler__stop[data-active] .ruler__name {
+  position: static !important;
+  writing-mode: horizontal-tb !important;
+  color: var(--sys-ink) !important;
+  opacity: 0.42;
+  font:
+    900 calc(var(--row) * 0.62)/1 'Mattone',
+    system-ui,
+    sans-serif !important;
+  letter-spacing: -0.02em !important;
+  transition: opacity 0.25s;
+}
+.ruler__stop[data-active] .ruler__name,
+.ruler__stop[data-here] .ruler__name {
+  opacity: 1;
+}
+.ruler__name .wm {
+  font-family: 'Cabinet Grotesk', system-ui, sans-serif !important;
+  letter-spacing: -0.035em !important;
+}
+.ruler__name .wm .acc {
+  color: oklch(0.72 0.14 47) !important;
+  font-weight: 500 !important;
+}
+.ruler__name .wm .str {
+  font-weight: 800 !important;
+}
+.ruler__mark {
+  display: block !important;
+  flex: none;
+  font: var(--sys-micro)/1 var(--sys-mono);
+  letter-spacing: 0.12em;
+  color: var(--sys-ink-2);
+}
+.site-menu__word {
+  left: 56vw !important;
+  right: var(--sys-margin) !important;
+  top: 15vh !important;
+}
+.site-menu__word .w {
+  display: none !important;
+}
+.site-menu__word .f {
+  margin-top: 0 !important;
+  max-width: 30ch !important;
+}

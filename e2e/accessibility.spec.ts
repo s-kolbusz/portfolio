@@ -2,22 +2,22 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 const CORE_ROUTES = [
-  '/en',
+  '/legacy/en',
   '/en/cv',
-  '/en/projects',
-  '/en/projects/ready2order',
-  '/en/design',
-  '/en/services',
+  '/legacy/en/projects',
+  '/legacy/en/projects/ready2order',
+  '/legacy/en/design',
+  '/legacy/en/services',
 ] as const
 
 const ROUTES_WITH_SKIP_LINK = [
-  '/en',
+  '/legacy/en',
   '/en/cv',
-  '/en/projects',
-  '/en/design',
-  '/en/projects/ready2order',
-  '/en/services',
-  '/en/does-not-exist',
+  '/legacy/en/projects',
+  '/legacy/en/design',
+  '/legacy/en/projects/ready2order',
+  '/legacy/en/services',
+  '/legacy/en/does-not-exist',
 ] as const
 
 test('core routes have no serious or critical axe violations', async ({ page }) => {
@@ -56,7 +56,7 @@ test('skip link target exists on every localized route variant, including not-fo
 test('project book region is keyboard focusable and supports arrow navigation', async ({
   page,
 }) => {
-  await page.goto('/en/projects')
+  await page.goto('/legacy/en/projects')
 
   const projectBook = page.getByRole('region', { name: 'Project Book' })
   await projectBook.focus()
@@ -70,7 +70,7 @@ test('project book region is keyboard focusable and supports arrow navigation', 
 test('project book traps focus to the active panel and ignores inactive panels', async ({
   page,
 }) => {
-  await page.goto('/en/projects')
+  await page.goto('/legacy/en/projects')
 
   // Wait for the ToC panel to be visible
   const tocPanel = page.locator('#book-panel-0')
@@ -101,7 +101,7 @@ test('project book traps focus to the active panel and ignores inactive panels',
 // The focus-return contract is covered by lightbox.test.tsx meanwhile; re-enable
 // this against the stronypodhale case study once SEB-73 adds it.
 test.skip('lightbox restores focus to the trigger after keyboard close', async ({ page }) => {
-  await page.goto('/en/projects/zakofy')
+  await page.goto('/legacy/en/projects/zakofy')
 
   const trigger = page.getByRole('button', { name: /view high-res/i }).first()
   await trigger.focus()
@@ -116,7 +116,7 @@ test.skip('lightbox restores focus to the trigger after keyboard close', async (
 })
 
 test('dock navigation exposes current position semantics', async ({ page }) => {
-  await page.goto('/en')
+  await page.goto('/legacy/en')
 
   // Find the visible navigation
   const dockNav = page
@@ -133,7 +133,7 @@ test('dock navigation exposes current position semantics', async ({ page }) => {
 test('custom cursor is available on non-home routes when reduced motion is off', async ({
   page,
 }) => {
-  await page.goto('/en/projects')
+  await page.goto('/legacy/en/projects')
   await page.waitForTimeout(900)
 
   await expect(page.getByTestId('custom-cursor')).toHaveCount(1)
@@ -141,7 +141,7 @@ test('custom cursor is available on non-home routes when reduced motion is off',
 
 test('reduced-motion users do not get custom cursor or WebGL hero scene', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/en')
+  await page.goto('/legacy/en')
   await page.waitForTimeout(900)
 
   await expect(page.getByTestId('custom-cursor')).toHaveCount(0)
@@ -149,7 +149,7 @@ test('reduced-motion users do not get custom cursor or WebGL hero scene', async 
 })
 
 test('target sizes meet WCAG 2.2 minimum requirements', async ({ page }) => {
-  await page.goto('/en')
+  await page.goto('/legacy/en')
   await page.waitForTimeout(1000)
 
   const dockLinks = page.locator('.dock-nav a')
@@ -166,7 +166,7 @@ test('target sizes meet WCAG 2.2 minimum requirements', async ({ page }) => {
 })
 
 test('theme toggle changes class on html element', async ({ page }) => {
-  await page.goto('/en')
+  await page.goto('/legacy/en')
 
   const themeToggle = page.getByLabel(/toggle theme/i)
   await expect(themeToggle).toBeVisible()

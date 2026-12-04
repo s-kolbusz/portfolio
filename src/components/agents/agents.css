@@ -1,0 +1,3566 @@
+/* "How I work with agents" (owner approved Fable's middle C2, 2026-11-27, and its motion story the same
+   day). One plate per rule, the material larger than the text, ink and paper alternating as on the home
+   page. Each plate's motion is a function of the scroll: progress.tsx writes --p (0..1) on the plate,
+   and the rules below turn it into that plate's own motion. Without a script or with reduced motion
+   --p is 1 and every plate stands in its end state.
+   One content width (--ag-w), as on About: the page less its margins, up to 1440 px or 1.5 screen
+   heights, so nothing stretches on an ultrawide screen; --u is a hundredth of it. */
+
+.ag {
+  --ag-w: min(100vw - 2 * var(--sys-margin), max(1440px, 150svh));
+  --u: calc(var(--ag-w) / 100);
+  --ag-x: calc((100vw - var(--ag-w)) / 2);
+  --ag-green: #3fd493;
+  /* the same green where it stands on paper, dark enough to read there */
+  --ag-green-paper: #0f9d63;
+  --ag-sheet: #fffefb;
+}
+.ag b {
+  font-weight: 500;
+  color: var(--sp-fg);
+}
+
+.ag-say {
+  margin: 0;
+  font:
+    900 clamp(26px, calc(var(--u) * 3.4), 64px) / 1.14 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.ag-g {
+  color: var(--sp-fg-3);
+}
+.ag-tx {
+  margin: 0;
+  max-width: 40ch;
+  font:
+    400 clamp(16px, calc(var(--u) * 1.3), 24px) / 1.6 var(--font-sans),
+    system-ui,
+    sans-serif;
+  color: var(--sp-fg-2);
+}
+.ag-tx + .ag-tx {
+  margin-top: 1em;
+}
+
+/* paper plates: ink on paper */
+.ag-plate {
+  --sp-fg: var(--sys-ink);
+  --sp-fg-2: rgba(43, 38, 32, 0.72);
+  --sp-fg-3: rgba(43, 38, 32, 0.42);
+  position: relative;
+  background: var(--sys-paper);
+  color: var(--sys-ink);
+}
+
+/* ---------- first screen, direction C: bands ---------- */
+.ag .ag-open {
+  display: flex;
+  flex-direction: column;
+  min-height: max(100svh, 700px);
+  padding: calc(var(--sys-s8) - 4px) var(--ag-x) var(--sys-s6);
+}
+.ag-open__top {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 67) 1fr;
+  align-items: end;
+}
+.ag-open__top .sp-label {
+  grid-column: 1 / -1;
+  margin-bottom: 22px;
+}
+.ag .ag-open__title {
+  margin: 0 0 0 -0.03em;
+  max-width: none;
+  font-size: min(calc(var(--u) * 7), 11.2svh);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.ag .ag-open__line {
+  margin: 0;
+  padding-bottom: 0.9em;
+}
+/* the prompt: full-width bands, the agent on ink, me on paper */
+.ag-bands {
+  margin: auto calc(var(--ag-x) * -1) 0;
+  padding-top: var(--sys-s5);
+}
+.ag-band {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  padding: 0.5em var(--ag-x);
+  font: 400 min(calc(var(--u) * 3.5), 5.6svh) / 1 var(--sys-mono);
+  white-space: nowrap;
+}
+.ag-band em {
+  flex: none;
+  width: calc(var(--u) * 17);
+  font-style: normal;
+  color: var(--sp-fg-3);
+}
+.ag-band--agent {
+  background: rgba(251, 249, 244, 0.035);
+}
+.ag-band s {
+  text-decoration: none;
+  background: linear-gradient(var(--ag-green), var(--ag-green)) no-repeat 0 56% / 100% 0.09em;
+}
+/* my row: the paper is its own layer, so it can slide in and away while the words stay */
+.ag-band--me {
+  color: var(--sys-ink);
+}
+.ag-band--me::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sys-paper);
+}
+.ag-band--me em {
+  color: rgba(43, 38, 32, 0.45);
+}
+.ag-bands {
+  position: relative;
+  z-index: 0;
+}
+.ag-type {
+  display: inline-block;
+  vertical-align: bottom;
+  /* typed letter by letter: cut only at the side, never through the letters' tops and tails */
+  overflow-x: clip;
+  overflow-y: visible;
+  white-space: nowrap;
+}
+.ag-cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.12em;
+  margin-left: 0.12em;
+  vertical-align: -0.2em;
+  background: var(--sys-liquid);
+}
+.ag .ag-open__facts {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 17) calc(var(--u) * 25) calc(var(--u) * 25) 1fr;
+  gap: 0;
+  max-width: none;
+  margin-top: calc(var(--u) * 5.2);
+}
+.ag .ag-open__facts dd {
+  font-size: clamp(15px, calc(var(--u) * 1.2), 18px);
+}
+
+/* ---------- 1: the run ---------- */
+.ag-r1 {
+  overflow-x: clip;
+}
+/* touch: no clip between rule 1's sticky screen and the page. Of all the pins on the site only this
+   one sat inside a clipping section, and only this one shook 1-3 px with the finger on the owner's
+   iPhone (2026-12-03): Safari moves a sticky layer on its scrolling thread but the clip of an
+   ancestor on the main thread, a frame apart. The page (main.sp) already clips the sides */
+@media (pointer: coarse) {
+  .ag-r1 {
+    overflow-x: visible;
+  }
+}
+.ag-r1__body {
+  display: grid;
+  grid-template-columns: 5fr 3.5fr 3.5fr;
+  gap: 0 5vw;
+  align-items: start;
+  padding: calc(var(--u) * 6) var(--ag-x) calc(var(--u) * 7);
+}
+.ag-r1__pin {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.ag-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 400 clamp(13px, calc(var(--u) * 1.75), 28px) / 1.2 var(--sys-mono);
+}
+/* first screen -> 1 (open-to-run.tsx): the command whose run the list is. My line from the first
+   screen travels here and settles on it; its cursor jumps into the first check as the run starts */
+.ag-rows__cmd {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  padding: calc(0.6svh + 5px) var(--ag-x);
+  font: 400 clamp(13px, calc(var(--u) * 1.75), 28px) / 1.2 var(--sys-mono);
+  white-space: nowrap;
+  color: var(--sys-paper);
+}
+.ag-rows__cmd em {
+  margin-right: 1.4ch;
+  font-style: normal;
+  color: rgba(251, 249, 244, 0.4);
+}
+.ag-rows__cmd-cur {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 0.35em;
+  vertical-align: -0.15em;
+  background: var(--ag-green);
+  opacity: calc(1 - clamp(0, (var(--p, 1) - 0.015) / 0.01, 1));
+}
+.ag-rows li:first-child .ag-rows__cur {
+  --cur: min(clamp(0, (var(--p, 1) - 0.015) / 0.01, 1), 1 - var(--lit));
+}
+/* the travelling line (fixed while it travels; the script writes its size, colours and place) */
+.ag-cmdline {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: baseline;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding-inline: var(--ag-x);
+  font-family: var(--sys-mono);
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-cmdline[hidden] {
+  display: none;
+}
+/* the ground under the travelling prompt (--ground 0..1): ink up to the screen's top, so what has
+   scrolled under it does not come out above it. Its lower edge is a hard cut: a soft fade there
+   turned rule 1's heading into a light-to-grey gradient as it passed (owner, 2026-12-01: no fog) */
+.ag-cmdline {
+  /* the row itself is a shade lighter than the ink (--strip 1..0, open-to-run.tsx): a real strip the
+     text slides under, darkening to the ink as the list settles under it */
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--sys-paper) calc(var(--strip, 0) * 7%), var(--sys-ink))
+      calc(var(--ground, 0) * 100%),
+    transparent
+  );
+}
+.ag-cmdline::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 100vh;
+  background: color-mix(in srgb, var(--sys-ink) calc(var(--ground, 0) * 100%), transparent);
+}
+/* the run's output, printed line by line under the command (open-to-run.tsx writes --printed) */
+.ag-rows[data-print] li {
+  opacity: clamp(0, var(--printed, 99) - var(--k), 1);
+}
+.ag-cmdline em {
+  flex: none;
+  font-style: normal;
+}
+.ag-cmdline i {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ag-cmdline[data-idle] i {
+    animation: ag-blink 1.1s steps(1) infinite;
+  }
+}
+.ag-band--me[data-handed] > * {
+  visibility: hidden;
+}
+.ag-rows li {
+  /* the run is ~0.4 of the pinned track; the rest is my look (A with C's wait, owner 2026-11-30) */
+  --lit: clamp(0, (var(--p, 1) - 0.035 - var(--k) * 0.052) / 0.033, 1);
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: calc(0.6svh + 5px) var(--ag-x);
+  color: color-mix(in srgb, var(--sys-paper) calc(var(--lit) * 100%), rgba(251, 249, 244, 0.26));
+}
+.ag-rows li:nth-child(odd) {
+  background: rgba(251, 249, 244, 0.035);
+}
+/* the moment a check runs: a green bar at the margin, gone once it has passed */
+.ag-rows li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--ag-x) * 0.5);
+  background: var(--ag-green);
+  transform-origin: 0 50%;
+  transform: scaleX(calc(var(--lit) * (1 - var(--lit)) * 4));
+}
+.ag-rows__cur {
+  --cur: min(clamp(0, (var(--p, 1) - 0.035 - var(--k) * 0.052 + 0.03) / 0.008, 1), 1 - var(--lit));
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 0.35em;
+  vertical-align: -0.15em;
+  background: var(--ag-green);
+  opacity: var(--cur);
+}
+.ag-rows i {
+  font-style: normal;
+  font-size: 0.6em;
+  white-space: nowrap;
+  color: var(--ag-green);
+  opacity: var(--lit);
+  transform: translateX(calc((1 - var(--lit)) * 14px));
+}
+/* the checks have passed and the terminal waits: the same green cursor drops under the list and
+   blinks, "done" stands at four fifths (direction C's wait) */
+.ag-wait {
+  /* it waits where the paper is about to arrive and takes no height of its own, so the pinned screen
+     still fits "done" and its note */
+  margin: 0 0 calc(-2 * (0.6svh + 5px) - 1.2em);
+  padding: calc(0.6svh + 5px) var(--ag-x);
+  font: 400 clamp(13px, calc(var(--u) * 1.75), 28px) / 1.2 var(--sys-mono);
+  opacity: calc(
+    clamp(0, (var(--p, 1) - 0.385) / 0.01, 1) * (1 - clamp(0, (var(--p, 1) - 0.44) / 0.03, 1))
+  );
+}
+.ag-wait i {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  vertical-align: -0.15em;
+  background: var(--ag-green);
+}
+/* my look (direction A, owner 2026-11-30): the paper comes back from the left, is lifted to the eye
+   (it grows about 4.5x around the start of the sentence and covers the terminal), the sentence is
+   drawn past the eye to its last word as you scroll, and the paper is put back. Only then the tag
+   and the last fifth of "done". --tw (the sentence's width) and --dy (from the band to the middle of
+   the pinned screen) come from me-lift.tsx; without them the paper only slides in. */
+.ag-me {
+  --S: 4.5;
+  --m0: clamp(0, (var(--p, 1) - 0.41) / 0.1, 1);
+  --m: calc(var(--m0) * var(--m0) * (3 - 2 * var(--m0)));
+  --l0: calc(clamp(0, (var(--p, 1) - 0.51) / 0.08, 1) - clamp(0, (var(--p, 1) - 0.8) / 0.08, 1));
+  --l: calc(var(--l0) * var(--l0) * (3 - 2 * var(--l0)));
+  --r0: clamp(0, (var(--p, 1) - 0.58) / 0.21, 1);
+  --r: calc(var(--r0) * var(--r0) * (3 - 2 * var(--r0)));
+  --s: calc(1 + (var(--S) - 1) * var(--l));
+  --pan: calc(max(0px, var(--tw, 0px) * var(--s) - (100vw - 2 * var(--ag-x))) * var(--r));
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 40px;
+  padding: calc(0.9svh + 10px) var(--ag-x);
+  background: var(--sys-paper);
+  color: var(--sys-ink);
+  transform-origin: var(--ag-x) 50%;
+  transform: translateX(calc((var(--m) - 1) * 102%)) translateY(calc(var(--dy, 0px) * var(--l)))
+    translateX(calc(-1 * var(--pan))) scale(var(--s));
+}
+/* the tag is added once the paper is back in its place */
+.ag-me i {
+  opacity: clamp(0, (var(--p, 1) - 0.88) / 0.03, 1);
+}
+.ag-me p {
+  margin: 0;
+  max-width: 30ch;
+  font:
+    900 clamp(20px, calc(var(--u) * 2.7), 44px) / 1.15 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.ag-me i {
+  font: 400 clamp(11px, calc(var(--u) * 1.05), 17px) / 1 var(--sys-mono);
+  font-style: normal;
+  white-space: nowrap;
+  color: rgba(43, 38, 32, 0.72);
+}
+/* "done" fills with green as the checks pass, but the last fifth only after my look: the bottom half
+   of the pinned screen moves with the list instead of waiting grey */
+.ag-ok {
+  --f: calc(
+    clamp(0, (var(--p, 1) - 0.035) / 0.36, 1) * 0.8 + clamp(0, (var(--p, 1) - 0.88) / 0.07, 1) * 0.2
+  );
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  padding: calc(2svh + 18px) var(--ag-x) calc(1svh + 10px);
+}
+.ag-ok p {
+  margin: 0;
+  font:
+    900 min(calc(var(--u) * 12.6), 18svh) / 0.95 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+  margin-left: -0.04em;
+  color: transparent;
+  background: linear-gradient(
+    90deg,
+    var(--ag-green) calc(var(--f) * 100%),
+    rgba(251, 249, 244, 0.1) calc(var(--f) * 100%)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.ag-ok i {
+  max-width: 24ch;
+  padding-bottom: 1em;
+  font: 400 clamp(11px, calc(var(--u) * 1.05), 17px) / 1.5 var(--sys-mono);
+  font-style: normal;
+  text-align: right;
+  color: var(--sp-fg-2);
+  opacity: clamp(0, (var(--p, 1) - 0.94) / 0.04, 1);
+}
+
+/* ---------- 2: the path ---------- */
+.ag-r2 {
+  padding: calc(var(--u) * 13) var(--ag-x) calc(var(--u) * 12);
+}
+.ag-path ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ag-path li {
+  /* --d: how far past this word the reading line is, in words; the word under it is the dark one */
+  --d: calc(var(--p, 1) * 5 - var(--k) - 0.5);
+  /* the word stays fully dark for a stretch around the reading line, then fades */
+  --w: clamp(0, 1 - max(max(var(--d), -1 * var(--d)) - 0.3, 0) * 1.6, 1);
+  --seen: clamp(0, var(--d) * 8, 1);
+  /* each note hangs right after its word, so it reads as that step's note, not a stray caption */
+  display: flex;
+  align-items: center;
+  gap: 0 calc(var(--u) * 3);
+  padding-block: calc(var(--u) * 1.1);
+}
+.ag-path li[data-last] {
+  --w: clamp(0, 1 + min(var(--d) + 0.3, 0) * 1.6, 1);
+}
+.ag-path__w {
+  position: relative;
+  font:
+    900 min(calc(var(--u) * 8.3), 15svh) / 1.04 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+  margin-left: -0.04em;
+  color: color-mix(
+    in srgb,
+    var(--sys-ink) calc(var(--w) * 100%),
+    rgb(43 38 32 / calc(0.13 + var(--seen) * 0.2))
+  );
+}
+.ag-path li[data-last] .ag-path__w::after {
+  content: '';
+  position: absolute;
+  left: 0.04em;
+  right: 0;
+  bottom: 0.02em;
+  height: 0.07em;
+  background: var(--sys-liquid);
+  transform-origin: 0 50%;
+  transform: scaleX(clamp(0, (var(--p, 1) - 0.84) * 8, 1));
+}
+/* the path ends in rule 1's "done" (1 -> 2, ok-to-path.tsx): it waits grey, like a step not yet
+   read, and fills with green as in rule 1 once the reading line gets to it */
+/* 1 -> 2, direction B (ok-to-path.tsx): rule 1's "done" is the path's last line. Without the
+   script (or with reduced motion) it simply stands there, in the green that reads on paper */
+.ag-path li[data-ok] .ag-path__w {
+  color: var(--ag-green-paper);
+}
+/* while the script runs the path: "done" enters as the first row and every step is printed whole in
+   the row it leaves, like output above a prompt. Rows keep their place; nothing fades */
+.ag-path ol[data-b] li {
+  visibility: hidden;
+}
+.ag-path ol[data-b] li[data-on],
+.ag-path ol[data-b] li[data-ok] {
+  visibility: visible;
+}
+.ag-path ol[data-b] li[data-ok] {
+  position: relative;
+  z-index: 1;
+  will-change: transform;
+}
+.ag-path ol[data-b] li:not([data-ok]) .ag-path__w {
+  color: rgb(43 38 32 / 0.3);
+}
+.ag-path ol[data-b] li[data-now] .ag-path__w {
+  color: var(--sys-ink);
+}
+.ag-path ol[data-b] .ag-path__n {
+  visibility: hidden;
+  opacity: 1;
+  transform: none;
+  color: rgb(43 38 32 / 0.5);
+}
+.ag-path ol[data-b] li[data-full] .ag-path__n {
+  visibility: visible;
+}
+.ag-path ol[data-b] li[data-now][data-full] .ag-path__n {
+  color: var(--sys-ink);
+}
+.ag-path ol[data-b] li[data-last] .ag-path__w::after {
+  transform: scaleX(var(--underline, 0));
+  transition: transform 0.45s cubic-bezier(0.3, 0, 0.2, 1);
+}
+/* one caret writes the path (owner, 2026-12-01): a step's word is typed letter by letter in the
+   caret's line, then Enter takes the caret to the next line */
+/* a letter not typed yet keeps its room: rows never change height while the path is written, so
+   nothing under the caret's line moves (owner, 2026-12-01: the page jumped) */
+.ag-path__l[data-off] {
+  visibility: hidden;
+}
+.ag-path ol[data-b] li[data-ok] {
+  transition: transform 0.16s cubic-bezier(0.3, 0, 0.2, 1);
+}
+/* the path stands while it is written (ok-to-path.tsx pins its stage): each Enter pushes the written
+   rows up one, at the same pace the caret's line steps down, so the caret stays where it is */
+.ag-path ol[data-b] {
+  transition: transform 0.16s cubic-bezier(0.3, 0, 0.2, 1);
+  will-change: transform;
+}
+.ag-path ol[data-b] li[data-ok] .ag-ok__cur {
+  transform: translateX(var(--cx, 0px));
+}
+/* "done" on the path is a line still being written (owner, 2026-12-01). On paper it is the agent's
+   plain text, in ink: green belongs to the run. A terminal caret stands after it and blinks while
+   it waits; it erases the word at its own pace once it lands, waits through the steps, and types
+   the word again after the last one. Only then (data-done) is it green and the caret gone.
+   ok-to-path.tsx drives it in time, not by the scroll. Without the script it stands green */
+.ag-path ol[data-b] li[data-ok] .ag-path__w {
+  color: var(--sys-ink);
+}
+.ag-path ol[data-b] li[data-ok][data-done] .ag-path__w {
+  color: var(--ag-green-paper);
+}
+.ag-ok__l[hidden] {
+  display: none;
+}
+.ag-ok__cur {
+  display: none;
+  width: 0.4em;
+  height: 0.7em;
+  margin-left: 0.1em;
+  vertical-align: baseline;
+  background: var(--ag-green-paper);
+}
+.ag-path ol[data-b] li[data-cur] .ag-ok__cur {
+  display: inline-block;
+}
+/* the same caret on the travelling word: green of the run above the paper's edge, the paper's green
+   below it (--cy: the caret's top in the word, ok-to-path.tsx) */
+.ag-okfly__l[hidden] {
+  display: none;
+}
+.ag-okfly__cur {
+  display: none;
+  width: 0.4em;
+  height: 0.7em;
+  margin-left: 0.1em;
+  vertical-align: baseline;
+  background: linear-gradient(
+    180deg,
+    var(--ag-green) calc(var(--cut, 100%) - var(--cy, 0px)),
+    var(--ag-green-paper) calc(var(--cut, 100%) - var(--cy, 0px))
+  );
+}
+.ag-okfly[data-cur] .ag-okfly__cur {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ag-path ol[data-b] li[data-cur][data-idle] .ag-ok__cur,
+  .ag-okfly[data-cur][data-idle] .ag-okfly__cur {
+    animation: ag-blink 1.06s steps(1) infinite;
+  }
+}
+/* "done" on its way from the run to the path: fixed, one layer. The script writes its place and
+   size, and --cut: where rule 2's paper edge crosses it. Above the edge it is the run's green on
+   ink, below it plain ink on paper (green belongs to the run); the line between them is hard */
+.ag-okfly {
+  position: fixed;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  margin: 0;
+  font-family: 'Mattone', system-ui, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(
+    180deg,
+    var(--ag-green) var(--cut, 100%),
+    var(--sys-ink) var(--cut, 100%)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-okfly[hidden] {
+  display: none;
+}
+/* its windows (ok-to-path.tsx). Elsewhere a box with no size that changes nothing; on touch screens
+   ([data-thread]) the green copy shows above rule 2's paper edge and the ink copy below it, each
+   window moved by the browser on its scroll, so the split stays on the edge */
+.ag-okwin {
+  position: fixed;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ag-okwin[hidden] {
+  display: none;
+}
+.ag-okwin[data-thread] {
+  width: 100%;
+  height: var(--wh, 300svh);
+  overflow: hidden;
+}
+.ag-okwin[data-thread] .ag-okwin__in {
+  position: absolute;
+  inset: 0;
+  transform: translateY(0);
+}
+.ag-okwin[data-thread] .ag-okfly {
+  position: absolute;
+  background: none;
+  color: var(--ag-green);
+}
+.ag-okwin--ink[data-thread] .ag-okfly {
+  color: var(--sys-ink);
+}
+.ag-okwin[data-thread] .ag-okfly__cur {
+  background: var(--ag-green);
+}
+.ag-okwin--ink[data-thread] .ag-okfly__cur {
+  background: var(--ag-green-paper);
+}
+.ag-path__n {
+  flex: 0 1 15em;
+  max-width: 15em;
+  font:
+    500 clamp(16px, calc(var(--u) * 1.75), 26px) / 1.35 var(--font-sans),
+    system-ui,
+    sans-serif;
+  /* the note darkens with its word and settles back to grey once the reading line has passed it */
+  color: color-mix(
+    in srgb,
+    var(--sys-ink) calc(var(--w) * 100%),
+    rgb(43 38 32 / calc(0.3 + var(--seen) * 0.25))
+  );
+  opacity: clamp(0, (var(--d) + 0.55) * 3, 1);
+  transform: translateX(calc((1 - clamp(0, (var(--d) + 0.55) * 3, 1)) * -12px));
+}
+.ag-path__n b {
+  font-weight: 700;
+}
+.ag-r2__body {
+  display: grid;
+  grid-template-columns: 6fr 3fr 3fr;
+  gap: 0 5vw;
+  align-items: start;
+  margin-top: calc(var(--u) * 6);
+}
+/* the three columns stand on one line: the first line of each paragraph sits on the heading's first
+   baseline (the second paragraph is a sibling in the grid, not a follow-on, so it loses the gap) */
+@media (min-width: 701px) {
+  .ag-r2__body {
+    align-items: baseline;
+  }
+  .ag-r2__body > .ag-tx {
+    margin-top: 0;
+  }
+}
+.ag-skip {
+  margin: 24px 0 0;
+  font: 400 clamp(11px, calc(var(--u) * 0.95), 14px) / 1.6 var(--sys-mono);
+  color: var(--sp-fg-2);
+}
+
+/* ---------- 3: the note ---------- */
+.ag-r3 {
+  /* the title's size: the text and the note are placed against its lines */
+  --say: min(calc(var(--u) * 9.4), 17svh);
+  padding: calc(var(--u) * 13) var(--ag-x) calc(var(--u) * 13);
+  /* the note's desk, with a hard edge to rule 2's paper (owner, 2026-12-01: the warming gradient
+     was dull) */
+  background: #efeadf;
+}
+.ag-r3__say {
+  position: relative;
+  margin: 0 0 0 -0.04em;
+  font:
+    900 var(--say) / 0.98 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+  max-width: 11ch;
+}
+/* the conversation leaves the title once it stands (files-title.tsx): what was said in it is gone
+   with the session. It no longer greys out (owner, 2026-12-01) */
+.ag-r3__gone {
+  display: block;
+}
+/* words that a script moves, line by line */
+.ag-r3__w {
+  display: inline-block;
+}
+.ag-r3__grid {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  gap: 0 6vw;
+  align-items: start;
+  margin-top: calc(var(--u) * 8);
+}
+/* the conversation's line only passes through (files-title.tsx sets data-tight): it holds no room,
+   so once it has left there is no hole under the title. On wide screens the note stands beside
+   "plikach," (its top under the first line's descenders) and the text under that line, so the
+   title, the text and the note fit on one screen (owner, 2026-12-02) */
+.ag-r3[data-tight] .ag-r3__gone {
+  position: absolute;
+  left: 0;
+}
+/* where the whole rule fits on the screen it stands while the scroll plays it (files-title.tsx): its
+   top gets the room the stand takes */
+.ag-r3[data-seq] {
+  padding-top: calc(var(--u) * 13 + var(--seq-len, 0px));
+}
+@media (min-width: 701px) {
+  .ag-r3[data-tight] .ag-r3__grid {
+    margin-top: calc(var(--say) * -0.64);
+  }
+  .ag-r3[data-tight] .ag-r3__body {
+    padding-top: calc(var(--say) * 0.64 + var(--u) * 4);
+  }
+}
+.ag-note {
+  padding: calc(var(--u) * 4) calc(var(--u) * 3.8) calc(var(--u) * 4.6);
+  background: var(--ag-sheet);
+  box-shadow: 0 40px 80px rgba(43, 38, 32, 0.2);
+  /* the tilt it rests at; note-to-brief.tsx reads it (the reveal turns the sheet on its way in) */
+  --tilt: 2.2deg;
+  transform: rotate(var(--tilt));
+  font: 400 clamp(13px, calc(var(--u) * 1.2), 19px) / 1.6 var(--sys-mono);
+}
+.ag-note h3 {
+  margin: 0;
+  font:
+    900 clamp(20px, calc(var(--u) * 2.3), 34px) / 1.1 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.ag-note h3 + p {
+  margin: 8px 0 0;
+  font-size: 0.8em;
+  color: var(--sp-fg-2);
+}
+.ag-note dl {
+  margin: 0;
+}
+.ag-note dt {
+  margin-top: 2em;
+  font:
+    700 clamp(15px, calc(var(--u) * 1.45), 22px) / 1.2 'Mattone',
+    system-ui,
+    sans-serif;
+}
+.ag-note dd {
+  margin: 0.6em 0 0;
+}
+/* the note writes itself, part by part, top to bottom, as a file being saved */
+.ag-note__in {
+  --w: clamp(0, (var(--p, 1) - 0.16 - var(--k) * 0.075) / 0.11, 1);
+  /* the mask reaches 0.4em past the box on every side, so it never cuts accents or tails */
+  clip-path: inset(-0.4em -0.4em calc((1 - var(--w)) * (100% + 0.4em) - 0.4em) -0.4em);
+}
+@supports (height: round(down, 10px, 1px)) {
+  /* a line at a time */
+  .ag-note dd.ag-note__in {
+    clip-path: inset(
+      -0.4em -0.4em
+        calc(
+          100% - round(down, var(--w) * 100% + 0.01px, 1lh) - 0.4em * round(down, var(--w), 1)
+        ) -0.4em
+    );
+  }
+}
+
+/* ---------- 4: sessions, told as two conversations with an agent ---------- */
+/* pinned (data-pin, set by sessions-log.tsx) where the small viewport is tall enough and motion is
+   welcome: the scroll is the clock of the story; elsewhere the plate stands in its end state.
+   The stage is a grid: the title and its note over the main session on the left, the task's own
+   session on the right, the bar of what the task sessions used along the foot. */
+.ag-r4 {
+  padding: 0;
+}
+.ag-r4__stage {
+  --r4-line: rgba(43, 38, 32, 0.16);
+  position: relative;
+  height: max(100svh, 680px);
+  box-sizing: border-box;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(36vw, 560px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: calc(var(--u) * 5);
+  padding: calc(var(--sys-s7) + 2svh) var(--ag-x) 5svh;
+}
+.ag-r4__track[data-pin] {
+  height: 320svh;
+}
+.ag-r4__track[data-pin] > .ag-r4__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+.ag-r4__lead {
+  grid-area: 1 / 1;
+  pointer-events: none;
+}
+.ag-r4__say {
+  font-size: min(calc(var(--u) * 4.4), 7.6svh);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin-left: -0.04em;
+}
+.ag-r4__say span {
+  display: block;
+}
+/* the notes, one at a time: the next pushes the one before up, under the title, with a hard edge */
+.ag-r4__notes {
+  width: min(520px, 38vw);
+  margin-top: min(calc(var(--u) * 2), 3svh);
+}
+.ag-r4__stage[data-play] .ag-r4__notes {
+  overflow: clip;
+}
+.ag-r4__tx {
+  max-width: none;
+  font-size: clamp(14px, calc(var(--u) * 1.05), 17px);
+  line-height: 1.55;
+}
+.ag-r4__stage[data-play] .ag-r4__tx + .ag-r4__tx {
+  margin-top: 24px;
+}
+
+/* the two conversations */
+.ag-r4__chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font: 400 clamp(12px, calc(var(--u) * 1), 15px) / 1.75 var(--sys-mono);
+  color: rgba(43, 38, 32, 0.8);
+}
+.ag-r4__main {
+  grid-area: 2 / 1;
+  position: relative;
+  width: min(100%, 620px);
+  margin-top: 4svh;
+}
+.ag-r4__side {
+  grid-area: 1 / 2 / 3 / 3;
+  padding-left: calc(var(--u) * 2.4);
+  border-left: 1px solid var(--r4-line);
+}
+.ag-r4__hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--r4-line);
+  font-size: 0.86em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(43, 38, 32, 0.6);
+  white-space: nowrap;
+}
+.ag-r4__hd b {
+  font-size: 1.6em;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--sys-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ag-r4__hd em {
+  font-style: normal;
+  color: var(--sys-liquid);
+}
+.ag-r4__hd em[data-closed],
+.ag-r4__side[data-closed] .ag-r4__hd b {
+  color: rgba(43, 38, 32, 0.42);
+}
+.ag-r4__side:not([data-open]) .ag-r4__hd {
+  visibility: hidden;
+}
+/* the main session's thread: it grows down, and once full the oldest lines go up out of it */
+.ag-r4__thread {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.ag-r4__turn {
+  display: contents;
+}
+.ag-r4__ln {
+  margin: 0;
+  white-space: nowrap;
+}
+.ag-r4__ln i {
+  font-style: normal;
+  color: rgba(43, 38, 32, 0.42);
+}
+.ag-r4__ln[hidden],
+[data-summary-room][hidden],
+.ag-r4__thread [data-off],
+.ag-r4__log > [data-off],
+.ag-r4__card[hidden],
+.ag-r4__log[hidden],
+.ag-r4__log > [hidden],
+.ag-r4__ask[hidden] {
+  display: none;
+}
+/* a card that came back: a file, a few sentences, maybe a finding */
+.ag-r4__card {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0 16px 22px;
+  padding: 10px 16px;
+  font-size: inherit;
+  line-height: 1.6;
+  transform: rotate(-1.2deg);
+}
+.ag-r4__card b {
+  display: block;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ag-r4__card span {
+  display: block;
+}
+.ag-r4__card em {
+  font-style: normal;
+  color: var(--sys-liquid);
+}
+/* once a newer card is back, the one before is kept as one line of the thread */
+.ag-r4__thread .ag-r4__card[data-short] {
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+.ag-r4__thread .ag-r4__card[data-short] b {
+  font-weight: 400;
+}
+.ag-r4__card[data-short] span {
+  display: none;
+}
+.ag-r4__fly {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  margin: 0;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-r4__fly[hidden] {
+  display: none;
+}
+/* the task's session: its brief on top, the log under it, the newest line at the foot */
+.ag-r4__ask {
+  align-self: flex-start;
+  margin: 4px 0 18px;
+  padding: 10px 16px;
+  transform: rotate(-1deg);
+  transform-origin: 50% 50%;
+}
+.ag-r4__ask b {
+  font:
+    700 clamp(13px, calc(var(--u) * 1.1), 16px) / 1.35 'Mattone',
+    system-ui,
+    sans-serif;
+  color: var(--sys-ink);
+}
+.ag-r4__ask--brief {
+  width: clamp(230px, calc(var(--u) * 22), 330px);
+  box-sizing: border-box;
+  padding: 24px 28px 28px;
+}
+.ag-r4__ask--brief b {
+  display: block;
+  margin-bottom: 10px;
+  font-size: clamp(15px, calc(var(--u) * 1.25), 18px);
+  line-height: 1;
+}
+.ag-r4__ask--brief span {
+  display: block;
+}
+.ag-r4__well {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.ag-r4__log {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.ag-r4__log p {
+  margin: 0;
+  font-size: 0.9em;
+  white-space: nowrap;
+  color: rgba(43, 38, 32, 0.5);
+}
+.ag-r4__log p[data-now] {
+  color: var(--sys-ink);
+}
+.ag-r4__side[data-closed] .ag-r4__log p {
+  color: rgba(43, 38, 32, 0.3);
+}
+
+/* the bar: what the five task sessions used, what one session doing all five would have held */
+.ag-r4__bar {
+  grid-area: 3 / 1 / 4 / 3;
+  margin-top: 4svh;
+  font: 400 clamp(11px, calc(var(--u) * 0.9), 13px) / 1.4 var(--sys-mono);
+  color: rgba(43, 38, 32, 0.6);
+}
+.ag-r4__barhd {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin: 0 0 10px;
+}
+.ag-r4__barhd b {
+  font-size: 1.7em;
+  font-weight: 500;
+  color: var(--sys-ink);
+}
+.ag-r4__segs {
+  display: flex;
+  gap: 2px;
+}
+.ag-r4__seg {
+  position: relative;
+  flex-basis: 0;
+  min-width: 0;
+  margin: 0;
+  padding-top: calc(min(28px, 3.2svh) + 8px);
+}
+.ag-r4__seg::before,
+.ag-r4__fill {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: min(28px, 3.2svh);
+  box-sizing: border-box;
+}
+.ag-r4__seg::before {
+  border: 1px dashed rgba(43, 38, 32, 0.3);
+}
+.ag-r4__fill {
+  background: var(--sys-liquid);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--f, 0));
+}
+.ag-r4__seg[data-closed] .ag-r4__fill {
+  background: rgba(43, 38, 32, 0.22);
+}
+.ag-r4__segl {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+.ag-r4__segl b {
+  display: block;
+  font-weight: 400;
+  color: var(--sys-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ag-r4__seg:not([data-on]) .ag-r4__segl {
+  visibility: hidden;
+}
+.ag-r4__stage:not([data-play]) .ag-r4__seg .ag-r4__fill {
+  transform: none;
+}
+
+/* without the pin the plate stands whole: as tall as it needs, nothing cut */
+.ag-r4__stage:not([data-play]) {
+  height: auto;
+  min-height: max(100svh, 680px);
+}
+.ag-r4__stage:not([data-play]) .ag-r4__thread,
+.ag-r4__stage:not([data-play]) .ag-r4__well {
+  overflow: visible;
+}
+.ag-r4__stage:not([data-play]) .ag-r4__log {
+  position: static;
+}
+/* a sheet of paper: the brief, the cards, the summary, the file that goes on to rule 5 */
+.ag-slip {
+  margin: 0;
+  background: var(--ag-sheet);
+  box-shadow: 0 22px 44px rgba(43, 38, 32, 0.18);
+  font: 400 clamp(12px, calc(var(--u) * 1.05), 16px) / 1.75 var(--sys-mono);
+}
+/* the brief as it landed from rule 3, in the main session under its first line; the summary card */
+.ag-r4__brief {
+  position: absolute;
+  z-index: 3;
+  left: 22px;
+  top: 6.4em;
+  width: clamp(230px, calc(var(--u) * 22), 330px);
+  padding: 24px 28px 28px;
+  transform: rotate(-3deg);
+  font-size: clamp(12px, calc(var(--u) * 1.05), 16px);
+  line-height: 1.75;
+}
+.ag-r4__stage[data-took] .ag-r4__brief {
+  visibility: hidden;
+}
+.ag-r4__brief b {
+  display: block;
+  margin-bottom: 10px;
+  font:
+    700 clamp(15px, calc(var(--u) * 1.25), 18px) / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  color: var(--sys-ink);
+}
+.ag-r4__brief span {
+  display: block;
+}
+.ag-r4__stack {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  padding: 10px 16px;
+  white-space: nowrap;
+  transform: rotate(1deg);
+  pointer-events: none;
+}
+
+/* handoff 3 -> 4 (note-to-brief.tsx): one sheet, rewritten from the note into the brief on its way
+   down. The script moves it (fixed to the screen while it travels) and writes the in-between sizes:
+   --title/--sub/--head/--body (px), the gaps, --lineH and --z (0 = the note, 1 = the brief); at 1
+   every value is the brief's own, so the brief takes over without a visible change */
+.ag-hand {
+  position: fixed;
+  /* over rule 4's type, as the brief is: it lands on top of the plate */
+  z-index: 3;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  background: var(--ag-sheet);
+  color: var(--sys-ink);
+  box-shadow: 0 calc(40px - 18px * var(--z, 0)) calc(80px - 36px * var(--z, 0))
+    rgba(43, 38, 32, calc(0.2 - 0.02 * var(--z, 0)));
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-hand__row {
+  margin: 0;
+  font: 400 var(--body) / var(--lineH) var(--sys-mono);
+  overflow-wrap: break-word;
+}
+.ag-hand__row[data-row='title'] {
+  margin-bottom: var(--gapTitle);
+  font:
+    900 var(--title) / calc(1.1 - 0.1 * var(--z, 0)) 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: calc(-0.02em * (1 - var(--z, 0)));
+}
+.ag-hand__row[data-row='title'][data-new] {
+  font-weight: 700;
+}
+.ag-hand__row[data-row='sub'] {
+  font-size: var(--sub);
+  color: rgba(43, 38, 32, 0.72);
+}
+.ag-hand__row[data-row='head']:not([data-new]) {
+  margin-top: var(--gapHead);
+  font:
+    700 var(--head) / 1.2 'Mattone',
+    system-ui,
+    sans-serif;
+}
+.ag-hand__row[data-row='head'][data-new],
+.ag-hand__row[data-row='line'] {
+  font-size: var(--head);
+}
+.ag-hand__row[data-row='body'] {
+  margin-top: var(--gapBody);
+}
+/* the caret: where the editing is */
+.ag-hand__caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--sys-ink);
+}
+.ag-hand__caret[hidden] {
+  display: none;
+}
+/* ---------- 5: the screen cut in half ---------- */
+.ag-r5 {
+  padding-top: calc(var(--u) * 13);
+}
+.ag-r5__say {
+  max-width: 20ch;
+  padding-inline: var(--ag-x);
+  box-sizing: content-box;
+}
+.ag-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: calc(var(--u) * 7);
+}
+.ag-split__plane,
+.ag-split__linear {
+  position: relative;
+  padding: calc(var(--u) * 5) calc(var(--u) * 5) calc(var(--u) * 8);
+}
+.ag-split__plane {
+  grid-column: 1;
+  grid-row: 1;
+  min-height: min(880px, 88svh);
+  box-sizing: border-box;
+}
+/* Linear's half runs down beside the measurement (the foot, under the plane): its document is held
+   on the screen while the foot passes, and its room reaches past this rule's end into rule 6, where
+   it lets go (linear-to-board.tsx sets the hold and the room's height). It is laid over rule 6 */
+.ag-split__linear {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  z-index: 3;
+}
+/* the parts this script resizes while measuring never steer the browser's scroll anchoring */
+.ag-split__room,
+.ag-r6__track,
+.ag-r6__top {
+  overflow-anchor: none;
+}
+.ag-split__doc {
+  position: relative;
+  min-height: calc(min(880px, 88svh) - var(--u) * 13);
+}
+.ag-split__plane {
+  padding-left: var(--ag-x) !important;
+  background: var(--ag-sheet);
+  border-top: 1px solid rgba(43, 38, 32, 0.08);
+}
+.ag-split h3 {
+  margin: 0;
+  font:
+    900 clamp(30px, calc(var(--u) * 3.7), 56px) / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+/* the same document, opened by the agent first: its title is there, its body comes back empty */
+.ag-split__plane h4 {
+  margin: calc(var(--u) * 5) 0 0;
+  font:
+    700 clamp(19px, calc(var(--u) * 2.1), 30px) / 1.2 var(--font-sans),
+    system-ui,
+    sans-serif;
+}
+.ag-void {
+  margin-top: calc(var(--u) * 3);
+  font: 400 clamp(17px, calc(var(--u) * 1.85), 27px) / 1.45 var(--sys-mono);
+}
+.ag-void p {
+  margin: calc(var(--u) * 1.2) 0 0;
+}
+.ag-void em {
+  font-style: normal;
+  color: rgba(43, 38, 32, 0.35);
+}
+.ag-void__got {
+  color: var(--sys-ink);
+}
+/* the agent asks before the Linear half arrives: the empty answer is read first, then the full one */
+.ag-try {
+  --w: clamp(0, (var(--p, 1) - 0.04 - var(--k) * 0.05) / 0.05, 1);
+  opacity: var(--w);
+  transform: translateY(calc((1 - var(--w)) * 16px));
+}
+.ag-void i {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+  background: var(--sys-liquid);
+}
+.ag-split__c {
+  position: absolute;
+  left: calc(var(--u) * 5);
+  right: calc(var(--u) * 5);
+  bottom: calc(var(--u) * 3.5);
+  margin: 0;
+  max-width: 52ch;
+  font: 400 clamp(11px, calc(var(--u) * 1), 15px) / 1.6 var(--sys-mono);
+  color: var(--sp-fg-2);
+}
+.ag-split__plane .ag-split__c {
+  left: var(--ag-x);
+}
+/* the document's note sits at the foot of the document, not of the long half */
+.ag-split__doc .ag-split__c {
+  left: 0;
+  right: 0;
+  bottom: calc(var(--u) * -4.5);
+}
+.ag-r5 {
+  overflow-x: clip;
+}
+/* the ink half comes in from the right edge as the plate arrives: the first ink since rule 1 */
+.ag-split__linear {
+  --in: clamp(0, (var(--p, 1) - 0.22) / 0.14, 1);
+  transform: translateX(calc((1 - var(--in)) * 101%));
+  --sp-fg-2: rgba(251, 249, 244, 0.72);
+  background: var(--sys-ink);
+  /* no hairline where the half meets rule 6's ink under it */
+  box-shadow: 0 2px 0 var(--sys-ink);
+  color: var(--sys-paper);
+  padding-right: var(--ag-x) !important;
+}
+.ag-split__linear h4 {
+  margin: calc(var(--u) * 5) 0 0;
+  font:
+    700 clamp(19px, calc(var(--u) * 2.1), 30px) / 1.2 var(--font-sans),
+    system-ui,
+    sans-serif;
+}
+/* the file that came back from rule 4, rewritten into the document's title (file-to-doc.tsx): in
+   Linear the document is a real sheet; on the other half only its title, and nothing under it */
+.ag-split__linear h4.ag-r5__file {
+  display: inline-block;
+  padding: 0.3em 0.6em;
+  color: var(--sys-ink);
+  transform: rotate(-2deg);
+}
+/* the sheet on its way over from the stack (file-to-doc.tsx writes its in-between values) */
+.ag-file {
+  position: fixed;
+  color: var(--sys-ink);
+  z-index: 4;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  margin: 0;
+  white-space: nowrap;
+  font-size: var(--fs);
+  line-height: var(--lh);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-file[hidden] {
+  display: none;
+}
+.ag-file[data-doc] {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 700;
+}
+.ag-file i {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--sys-ink);
+}
+.ag-file i[hidden] {
+  display: none;
+}
+.ag-split__linear p.ag-line {
+  margin: calc(var(--u) * 2.2) 0 0;
+  max-width: 34ch;
+  font:
+    500 clamp(17px, calc(var(--u) * 1.85), 27px) / 1.45 var(--font-sans),
+    system-ui,
+    sans-serif;
+}
+/* the document fills in line by line; the unreadable tool's half never does */
+.ag-line {
+  --w: clamp(0, (var(--p, 1) - 0.36 - var(--k) * 0.07) / 0.07, 1);
+  opacity: var(--w);
+  transform: translateY(calc((1 - var(--w)) * 16px));
+}
+.ag-r5__foot {
+  grid-column: 1;
+  grid-row: 2;
+  padding: calc(var(--u) * 9) calc(var(--u) * 5) calc(var(--u) * 12) var(--ag-x);
+}
+.ag-r5__foot .ag-three {
+  margin-bottom: calc(var(--u) * 5);
+}
+.ag-three {
+  margin: 0;
+  font:
+    900 clamp(44px, calc(var(--u) * 5.3), 84px) / 1.24 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.ag-three span {
+  display: block;
+}
+.ag-three span:not(:last-child) {
+  color: rgba(43, 38, 32, 0.3);
+}
+/* the losers' names are struck out like a marker would: the bars draw left to right */
+.ag-three b {
+  display: inline-block;
+  width: 3.6em;
+  height: 0.62em;
+  vertical-align: -0.02em;
+  background: var(--sys-ink);
+  transform-origin: 0 50%;
+  transform: scaleX(clamp(0, (var(--p, 1) - 0.64 - var(--k) * 0.06) / 0.06, 1));
+}
+.ag-three span:nth-child(2) b {
+  width: 2.5em;
+}
+.ag-three u {
+  text-decoration: none;
+  background: linear-gradient(var(--sys-liquid), var(--sys-liquid)) no-repeat 0 100% /
+    calc(clamp(0, (var(--p, 1) - 0.78) / 0.08, 1) * 100%) 0.09em;
+}
+
+/* ---------- 5 -> 6: the document's first line goes over to rule 6 (linear-to-board.tsx) ---------- */
+.ag-carry[hidden],
+.ag-carry i[hidden],
+.ag-carry .ag-carry__dot[hidden] {
+  display: none;
+}
+/* the line itself on its way: its size, weight, width and colour go from the document's to the
+   paragraph's, written each frame */
+.ag-carry.ag-tx {
+  position: fixed;
+  z-index: 61;
+  top: 0;
+  left: 0;
+  max-width: none;
+  white-space: nowrap;
+  font-size: var(--fs);
+  line-height: var(--lh);
+  font-weight: var(--wt);
+  pointer-events: none;
+  will-change: transform;
+}
+.ag-carry i,
+.ag-r6__p1[data-typing] .ag-tail__l[data-next]::before {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--sys-paper);
+  animation: ag-blink 1.06s steps(1) infinite;
+}
+/* the line's end, typed letter by letter; untyped letters keep their room */
+.ag-tail__l {
+  position: relative;
+}
+.ag-r6__p1[data-live] .ag-tail__l:not([data-on]) {
+  color: transparent;
+}
+.ag-r6__p1[data-typing] .ag-tail__l[data-next]::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 0.2em;
+  margin: 0;
+}
+.ag-r6__brake {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---------- 6: the board, then what stays with me ---------- */
+.ag-r6 {
+  position: relative;
+  isolation: isolate;
+  padding: calc(var(--u) * 13) var(--ag-x) 0;
+  background: var(--sys-paper);
+  color: var(--sys-paper);
+}
+/* the ink is its own layer, so it can come in as a half and widen without cutting the text */
+.ag-r6::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sys-ink);
+}
+.ag-r6__top {
+  display: grid;
+  grid-template-columns: 4fr 8fr;
+  gap: 0 6vw;
+  align-items: start;
+}
+.ag-board {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 0 40px;
+}
+.ag-board h3 {
+  margin: 0 0 34px;
+  font:
+    900 clamp(34px, calc(var(--u) * 4.6), 66px) / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.ag-board__ideas h3 {
+  color: var(--sp-fg-3);
+}
+/* the columns' names are laid first, each just before its column's cards */
+.ag-board h3 {
+  --w: clamp(0, (var(--p, 1) - var(--h, 0)) / 0.06, 1);
+  opacity: var(--w);
+  transform: translateY(calc((1 - var(--w)) * -20px));
+}
+.ag-board__ideas h3 {
+  --h: 0.34;
+}
+/* the tasks are laid on the board one by one */
+.ag-task {
+  --w: clamp(0, (var(--p, 1) - 0.08 - var(--k) * 0.11) / 0.1, 1);
+  position: relative;
+  margin-bottom: 14px;
+  padding: 28px 30px 30px;
+  background: rgba(251, 249, 244, 0.07);
+  font:
+    700 clamp(18px, calc(var(--u) * 1.95), 28px) / 1.25 'Mattone',
+    system-ui,
+    sans-serif;
+  opacity: var(--w);
+  transform: translateY(calc((1 - var(--w)) * -28px)) rotate(calc((1 - var(--w)) * -2.5deg));
+}
+.ag-task small {
+  display: block;
+  margin-top: 12px;
+  font: 400 clamp(11px, calc(var(--u) * 1), 15px) / 1.55 var(--sys-mono);
+  color: var(--sp-fg-2);
+}
+.ag-task--idea,
+.ag-task--out {
+  background: none;
+  border: 1.5px dashed rgba(251, 249, 244, 0.33);
+  font-size: clamp(16px, calc(var(--u) * 1.55), 22px);
+}
+.ag-task--out {
+  color: var(--sp-fg-3);
+  border-color: rgba(251, 249, 244, 0.19);
+}
+.ag-task--out s {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 58% /
+    calc(clamp(0, (var(--p, 1) - 0.62) / 0.1, 1) * 100%) 2px;
+}
+.ag-tag {
+  position: absolute;
+  right: -16px;
+  top: -18px;
+  padding: 13px 17px;
+  font:
+    700 clamp(12px, calc(var(--u) * 1.15), 17px) / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--sys-liquid);
+  color: var(--sys-paper);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4);
+  transform: rotate(5deg);
+}
+.ag-tag--k {
+  background: var(--sys-paper);
+  color: var(--sys-ink);
+  transform: rotate(-3deg);
+}
+.ag-final {
+  margin: calc(var(--u) * 14) 0 0 -0.04em;
+  font:
+    900 min(calc(var(--u) * 5.6), 11svh) / 1.06 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.ag-final__g {
+  color: rgba(251, 249, 244, 0.4);
+}
+.ag-final__me {
+  background: linear-gradient(var(--ag-green), var(--ag-green)) no-repeat 0 92% / 100% 0.09em;
+}
+.ag-onward {
+  margin: 0;
+  padding: calc(var(--u) * 8) 0 calc(var(--u) * 12);
+  font:
+    500 clamp(17px, calc(var(--u) * 1.8), 26px) / 1.5 var(--font-sans),
+    system-ui,
+    sans-serif;
+  color: var(--sp-fg-2);
+}
+.ag-onward b {
+  margin: 0 0.12em;
+  font:
+    900 1.3em / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  color: var(--sys-paper);
+  border-bottom: 4px solid var(--ag-green);
+}
+
+.ag-peek {
+  height: 100%;
+  padding: 36px;
+  background: var(--sys-ink);
+  color: var(--sys-paper);
+}
+.ag-peek .sp-label {
+  color: rgba(251, 249, 244, 0.6);
+}
+.ag-peek__q {
+  margin: 20px 0 0;
+  font:
+    900 clamp(22px, 2.5vw, 48px) / 1.05 'Mattone',
+    system-ui,
+    sans-serif;
+}
+
+/* ---------- motion that is not the scroll's ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* the prompt: the agent's word typed, then struck; then my paper band slides in from the right and
+     my word is typed on it; the cursor waits there */
+  .ag-type {
+    animation: ag-type calc(var(--n) * 55ms) steps(var(--n), end) var(--at) both;
+  }
+  .ag-band s {
+    animation: ag-strike 0.45s var(--sp-in) 1.25s both;
+  }
+  .ag-band--me::before {
+    animation: ag-band-in 0.52s var(--sp-in) 1.8s both;
+  }
+  .ag-band--me em {
+    animation: ag-show 0s linear 2.2s both;
+  }
+  .ag-cursor {
+    animation:
+      ag-show 0s linear 2.9s both,
+      ag-blink 1.1s steps(1) 2.9s infinite;
+  }
+  /* as the screen leaves, the paper slides off my row to the left: the checking has started */
+  @supports (animation-timeline: view()) {
+    .ag-band--me {
+      animation-name: ag-band-ink;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-duration: auto;
+      animation-timeline: view();
+      animation-range: cover 48% cover 74%;
+    }
+    .ag-band--me::before {
+      animation-name: ag-band-in, ag-band-off;
+      animation-duration: 0.52s, auto;
+      animation-delay: 1.8s, 0s;
+      animation-timing-function: var(--sp-in), linear;
+      animation-fill-mode: both;
+      animation-timeline: auto, view();
+      animation-range:
+        normal,
+        cover 48% cover 74%;
+    }
+    .ag-band--me em {
+      animation-name: ag-show, ag-band-ink-em;
+      animation-duration: 0s, auto;
+      animation-delay: 2.2s, 0s;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: auto, view();
+      animation-range:
+        normal,
+        cover 48% cover 74%;
+    }
+  }
+  .ag-void i {
+    animation: ag-blink 1.1s steps(1) infinite;
+  }
+  .ag-wait i {
+    animation: ag-blink 1.1s steps(1) infinite;
+  }
+  /* pinned: the run holds the screen while the checks pass (phones too, since the run fits a phone
+     screen: unpinned, the checks passed while the list was already leaving the top) */
+  @media (min-height: 620px) {
+    .ag-r1__track {
+      height: 330svh;
+    }
+    /* the command stands at the top of the pinned screen, where my line from the first screen holds
+       while rule 1's text passes (open-to-run.tsx): the line only shrinks into it, it never moves */
+    .ag-rows__cmd {
+      position: absolute;
+      top: 76px;
+      left: 0;
+      right: 0;
+    }
+    .ag-r1__pin {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      /* the run starts right under the command line (76 px, one row's height), as output does in a
+         terminal; centred, it pushed "done" under rule 2's rising paper */
+      justify-content: flex-start;
+      padding-top: calc(
+        76px + 1.2 * clamp(13px, calc(var(--u) * 1.75), 28px) + 2 * (0.6svh + 5px) + 4px
+      );
+      overflow: hidden;
+    }
+  }
+  /* on a phone the run starts right under the command, not in the middle of the screen */
+  @media (max-width: 700px) and (min-height: 620px) {
+    .ag-r1__pin {
+      justify-content: flex-start;
+      padding-top: 128px;
+    }
+  }
+  /* short laptop screens (under ~760 px tall): tighter rows, so "done" and its note still fit */
+  @media (min-width: 701px) and (min-height: 620px) and (max-height: 760px) {
+    .ag .ag-r1__pin {
+      padding-top: calc(76px + 1.2 * clamp(13px, calc(var(--u) * 1.75), 28px) + 12px);
+    }
+    .ag .ag-rows li,
+    .ag .ag-rows__cmd,
+    .ag .ag-wait {
+      padding-block: 4px;
+    }
+    .ag .ag-wait {
+      margin-bottom: calc(-8px - 1.2em);
+    }
+  }
+  /* phones up to ~860 px tall (iPhone SE to iPhone 11 Pro): tighter rows, so "done" and its note still fit */
+  @media (max-width: 700px) and (min-height: 620px) and (max-height: 860px) {
+    .ag .ag-r1__pin {
+      padding-top: 118px;
+    }
+    .ag .ag-rows li,
+    .ag .ag-rows__cmd,
+    .ag .ag-wait {
+      padding-block: 4px;
+    }
+    .ag .ag-wait {
+      margin-bottom: calc(-8px - 1.2em);
+    }
+    .ag .ag-me {
+      padding-block: 16px;
+    }
+    .ag .ag-ok {
+      padding-top: 22px;
+    }
+  }
+  /* the text that is read comes in once, in reading order: a heading rises out of its own line, the
+     blocks after it are written in from the top, the note is laid down on the page */
+  /* clip-path only animates between two insets, so the shown state is an inset too */
+  .sp-reveal[data-rv-ready] [data-rv='rise'] {
+    clip-path: inset(-0.5em);
+    transition:
+      clip-path 0.9s var(--sp-in),
+      transform 0.9s var(--sp-in);
+  }
+  .sp-reveal[data-rv-ready] [data-rv='rise']:not([data-in]) {
+    clip-path: inset(100% -0.5em -0.5em -0.5em);
+    transform: translateY(0.35em);
+  }
+  .sp-reveal[data-rv-ready] [data-rv='write'] {
+    clip-path: inset(-0.5em);
+    transition:
+      clip-path 1.1s cubic-bezier(0.4, 0, 0.2, 1) var(--d, 0s),
+      transform 1.1s var(--sp-in) var(--d, 0s);
+  }
+  .sp-reveal[data-rv-ready] [data-rv='write']:not([data-in]) {
+    clip-path: inset(-0.5em -0.5em 100% -0.5em);
+    transform: translateY(8px);
+  }
+  .sp-reveal[data-rv-ready] [data-rv='drop'] {
+    transition:
+      transform 0.42s cubic-bezier(0.3, 0, 0.2, 1),
+      opacity 0.3s ease;
+  }
+  /* 2 -> 3: the scroll brings rule 3's text and note in once the conversation has left the title
+     (files-title.tsx writes --text-in and --note-in): the text is written in from the top; where the
+     whole rule fits on the screen the note comes in from beyond the right edge onto the desk */
+  .sp-reveal[data-rv-ready] .ag-r3[data-seq] .ag-note[data-rv] {
+    opacity: 1;
+    transform: translateX(calc((1 - var(--note-in, 1)) * 85vw)) translateY(var(--hold-y, 0px))
+      rotate(var(--tilt));
+    transition: none;
+  }
+  .sp-reveal[data-rv-ready] .ag-r3[data-tight] .ag-r3__body [data-rv] {
+    clip-path: inset(-0.5em -0.5em calc((1 - var(--text-in, 1)) * (100% + 1em) - 0.5em) -0.5em);
+    transform: none;
+    transition: none;
+  }
+  .sp-reveal[data-rv-ready] [data-rv='drop']:not([data-in]) {
+    opacity: 0;
+    transform: translateY(-24px) rotate(5deg);
+  }
+  /* 1 -> 2: the paper of rule 2 slides up under the pinned "done" before the run lets go. How far it
+     overlaps the run is set by ok-to-path.tsx (margin-top), so that when the run lets go the ink
+     under "done" is exactly as tall as the gap above it (owner, 2026-12-01) */
+  @media (min-height: 620px) {
+    .ag-r2 {
+      z-index: 1;
+    }
+  }
+  /* 2 -> 3: rule 3's desk slides over rule 2, which goes on up slower (files-title.tsx) */
+  .ag-r3 {
+    z-index: 2;
+  }
+  /* 5 -> 6: the ink comes in as the half the strategy was on and widens to the full screen once it
+     meets the held line (linear-to-board.tsx writes --widen; on phones it is whole) */
+  .ag-r6::before {
+    clip-path: inset(0 0 0 calc((1 - var(--widen, 1)) * 50%));
+  }
+  /* rule 6's other paragraphs are written only once the line's end is typed */
+  .sp-reveal[data-rv-ready] .ag-r6[data-wait] [data-rv='write'] {
+    clip-path: inset(-0.5em -0.5em 100% -0.5em);
+    transform: translateY(8px);
+  }
+  /* the closing sentence slower than the rest, "I decide" after a short pause */
+  .sp-reveal[data-rv-ready] .ag-final .sp-word > span {
+    transition-delay: calc(var(--i) * 90ms);
+  }
+  .sp-reveal[data-rv-ready] .ag-final .ag-final__me .sp-word > span {
+    transition-delay: calc(var(--i) * 90ms + 300ms);
+  }
+  /* the stamps land once the tasks are on the board: one hit, no bounce */
+  .ag-board[data-live]:not([data-done]) .ag-tag {
+    opacity: 0;
+  }
+  .ag-board[data-done] .ag-tag {
+    animation: ag-stamp 0.16s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+  }
+  .ag-board[data-done] .ag-tag--k {
+    animation-name: ag-stamp-k;
+    animation-delay: 0.16s;
+  }
+  /* "I decide" gets its green line last, after its words are up */
+  .sp-reveal[data-rv-ready] .ag-final:not([data-in]) .ag-final__me {
+    background-size: 0% 0.09em;
+  }
+  .sp-reveal[data-rv-ready] .ag-final .ag-final__me {
+    transition: background-size 0.7s var(--sp-in) calc(var(--n) * 90ms + 1.1s);
+  }
+}
+@keyframes ag-type {
+  from {
+    width: 0;
+  }
+  to {
+    width: var(--w, calc(var(--n) * 1ch));
+  }
+}
+@keyframes ag-band-in {
+  from {
+    transform: translateX(101%);
+  }
+}
+@keyframes ag-band-off {
+  to {
+    transform: translateX(-101%);
+  }
+}
+@keyframes ag-band-ink {
+  to {
+    color: var(--sys-paper);
+  }
+}
+@keyframes ag-band-ink-em {
+  to {
+    color: rgba(251, 249, 244, 0.4);
+  }
+}
+@keyframes ag-strike {
+  from {
+    background-size: 0% 0.09em;
+  }
+}
+@keyframes ag-show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ag-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes ag-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.15) rotate(5deg);
+  }
+  70% {
+    opacity: 1;
+  }
+}
+@keyframes ag-stamp-k {
+  from {
+    opacity: 0;
+    transform: scale(1.15) rotate(-3deg);
+  }
+  70% {
+    opacity: 1;
+  }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 700px) {
+  .ag-say {
+    font-size: 27px;
+    line-height: 1.2;
+  }
+  .ag-tx {
+    font-size: 17px;
+  }
+  .ag .ag-open {
+    min-height: 100svh;
+    padding: 80px var(--ag-x) 28px;
+  }
+  .ag-open__top {
+    display: block;
+  }
+  .ag .ag-open__title {
+    font-size: 11.6vw;
+  }
+  .ag .ag-open__line {
+    margin-top: 22px;
+    padding: 0;
+  }
+  .ag-bands {
+    margin-top: 28px;
+    padding-top: 0;
+  }
+  .ag-band {
+    padding: 16px var(--ag-x);
+    font-size: 22px;
+  }
+  .ag-band em {
+    width: 110px;
+  }
+  .ag .ag-open__facts {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 20px;
+    margin-top: auto;
+    padding-top: 28px;
+  }
+  .ag-r1__body,
+  .ag-r2__body,
+  .ag-r3__grid,
+  .ag-r5__foot,
+  .ag-r6__top,
+  .ag-board {
+    display: block;
+  }
+  .ag-r1__body {
+    padding: 56px var(--ag-x) 48px;
+  }
+  .ag-r1__body > * + *,
+  .ag-r2__body > * + * {
+    margin-top: 22px;
+  }
+  .ag-rows {
+    font-size: 13.5px;
+  }
+  .ag-rows li {
+    padding: 15px var(--ag-x);
+  }
+  .ag-rows i {
+    font-size: 11px;
+  }
+  .ag-me {
+    --S: 3.4;
+    display: block;
+    padding: 26px var(--ag-x);
+  }
+  .ag-me p {
+    font-size: 22px;
+  }
+  .ag-me i {
+    display: block;
+    margin-top: 14px;
+    font-size: 11.5px;
+  }
+  .ag-ok {
+    display: block;
+    padding-top: 40px;
+    padding-bottom: 56px;
+  }
+  .ag-ok p {
+    font-size: 15.5vw;
+  }
+  .ag-ok i {
+    display: block;
+    margin-top: 16px;
+    padding: 0;
+    font-size: 11.5px;
+    text-align: left;
+  }
+  .ag-r2 {
+    padding: 96px var(--ag-x) 90px;
+  }
+  .ag-path li {
+    display: block;
+    padding-block: 7px;
+  }
+  .ag-path__w {
+    font-size: 10.4vw;
+    line-height: 1.14;
+  }
+  .ag-path__n {
+    display: block;
+    max-width: none;
+    margin: 4px 0 18px;
+    font-size: 15px;
+  }
+  .ag-r2__body {
+    margin-top: 56px;
+  }
+  .ag-r3 {
+    padding: 96px var(--ag-x) 100px;
+  }
+  .ag-r3__say {
+    font-size: 13.4vw;
+  }
+  /* "conversation." is one word wider than the phone's column at the Polish size; it was cut */
+  :lang(en) .ag-r3__say {
+    font-size: 10vw;
+  }
+  .ag-r3__grid {
+    margin-top: 48px;
+  }
+  .ag-note {
+    margin: 44px 4px 0 10px;
+    padding: 28px 24px 34px;
+    --tilt: 1.6deg;
+    font-size: 13px;
+  }
+  /* rule 4 on a phone: one column, the title and its note, the main session, the task's session,
+     the bar */
+  .ag-r4__stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.25fr) auto;
+    padding: 76px var(--ag-x) 18px;
+  }
+  .ag-r4__say {
+    font-size: 8.2vw;
+    line-height: 1.04;
+  }
+  .ag-r4__notes {
+    width: auto;
+    margin-top: 10px;
+  }
+  .ag-r4__tx {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .ag-r4__chat {
+    font-size: 12px;
+  }
+  .ag-r4__main {
+    grid-area: 2 / 1;
+    width: 100%;
+    margin-top: 12px;
+  }
+  .ag-r4__side {
+    grid-area: 3 / 1;
+    margin-top: 8px;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .ag-r4__hd {
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+  }
+  .ag-r4__card {
+    margin: 4px 0 8px 0;
+    padding: 6px 10px;
+    line-height: 1.5;
+  }
+  .ag-r4__ask {
+    margin: 2px 0 10px;
+    padding: 8px 12px;
+  }
+  .ag-r4__brief {
+    width: 62%;
+    padding: 14px 16px 16px;
+  }
+  /* on a phone the task's brief is kept as its title line, so its log has room */
+  .ag-r4__ask--brief {
+    width: auto;
+    padding: 8px 12px;
+  }
+  .ag-r4__ask--brief b {
+    margin: 0;
+    font-size: 13px;
+  }
+  .ag-r4__ask--brief span {
+    display: none;
+  }
+  .ag-r4__brief {
+    left: 0;
+    top: 5.6em;
+  }
+  .ag-r4__bar {
+    grid-area: 4 / 1;
+    margin-top: 14px;
+    font-size: 10px;
+  }
+  .ag-r4__barhd {
+    margin-bottom: 6px;
+  }
+  .ag-r4__barhd b {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .ag-r4__segl {
+    display: none;
+  }
+  .ag-r4__seg {
+    padding-top: 18px;
+  }
+  .ag-r4__seg::before,
+  .ag-r4__fill {
+    height: 18px;
+  }
+  .ag-slip {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .ag-r4__stack {
+    padding: 8px 12px;
+  }
+  /* without the pin the plate grows: everything in one column, the thread and log whole */
+  .ag-r4__stage:not([data-play]) {
+    height: auto;
+    min-height: 100svh;
+    grid-template-rows: auto auto auto auto;
+    padding-bottom: 72px;
+  }
+  .ag-r4__stage:not([data-play]) .ag-r4__log {
+    position: static;
+  }
+  .ag-r5 {
+    padding-top: 96px;
+  }
+  .ag-split {
+    display: block;
+    margin-top: 48px;
+  }
+  .ag-split__plane,
+  .ag-split__linear {
+    padding: 32px var(--ag-x) 110px !important;
+  }
+  .ag-split > .ag-split__plane {
+    min-height: 0;
+    padding-bottom: 150px !important;
+  }
+  /* on phones the document carries its own ink (the half's padding included): it is held under the
+     bar on its own while the measurement comes up over it (linear-to-board.tsx) */
+  .ag-split__doc {
+    min-height: 0;
+    margin: -32px calc(var(--ag-x) * -1) -110px;
+    padding: 32px var(--ag-x) 110px;
+    background: var(--sys-ink);
+  }
+  .ag-split__doc .ag-split__c {
+    bottom: 28px;
+  }
+  .ag-split__plane h4 {
+    margin-top: 32px;
+  }
+  .ag-void {
+    margin-top: 20px;
+    font-size: 16px;
+  }
+  .ag-split__c {
+    left: var(--ag-x) !important;
+    right: var(--ag-x);
+    bottom: 28px;
+    font-size: 11.5px;
+  }
+  .ag-split__doc .ag-split__c {
+    left: var(--ag-x) !important;
+    right: var(--ag-x);
+  }
+  /* the document's title sits on Linear's row, at the right: the sheet from rule 4 waits under the
+     bar at that same right edge and comes down onto it (file-to-doc.tsx), so it crosses no text */
+  .ag-split__doc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .ag-split__doc > * {
+    flex: 1 0 100%;
+  }
+  .ag-split__doc > h3,
+  .ag-split__doc > h4 {
+    flex: 0 0 auto;
+  }
+  .ag-split__linear h4 {
+    margin: 0 0 0 auto;
+  }
+  .ag-r5__foot {
+    padding: 64px var(--ag-x) 96px;
+  }
+  .ag-three {
+    margin-bottom: 36px;
+    font-size: 11vw;
+  }
+  .ag-r6 {
+    padding-top: 96px;
+  }
+  .ag-board {
+    margin-top: 64px;
+  }
+  .ag-board h3 {
+    font-size: 34px;
+    margin-bottom: 22px;
+  }
+  .ag-board__ideas {
+    margin-top: 48px;
+  }
+  .ag-task {
+    padding: 22px 22px 24px;
+  }
+  .ag-tag {
+    right: -6px;
+    padding: 9px 11px;
+  }
+  .ag-final {
+    margin-top: 96px;
+    font-size: 9vw;
+    line-height: 1.1;
+  }
+  .ag-onward {
+    padding: 64px 0 96px;
+  }
+  .ag-peek {
+    padding: 24px;
+  }
+}
+
+/* Progress (progress.tsx) on touch screens: --p is a scroll-driven animation the browser plays with
+   its own scroll, never a value written from a script (which trails the iPhone's threaded scroll and
+   shook every pinned screen). Pinned tracks run from their top at the screen's top to their foot at
+   the screen's foot; the others while a line at --at of the screen sweeps over them, as in the script */
+@property --agp {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@keyframes ag-p {
+  from {
+    --agp: 0;
+  }
+  to {
+    --agp: 1;
+  }
+}
+/* On the page's scroll, between scroll positions in px that progress.tsx measures from the layout
+   (--sdt-a, --sdt-b): a view() timeline counts from the current screen height, which Safari's bar
+   changes as it hides and shows, and every rule moved with it (2026-12-03). Pinned tracks run from
+   their top at the screen's top to their foot at the screen's foot; the others while a line at --at
+   of the small viewport sweeps over them */
+@supports (animation-timeline: scroll(root)) {
+  [data-sdt] {
+    --p: var(--agp);
+    /* longhands only: the build's minifier drops an `animation` shorthand next to
+       animation-timeline (as on /about) */
+    animation-name: ag-p;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-duration: auto;
+    animation-timeline: scroll(root);
+    animation-range: var(--sdt-a, 0px) var(--sdt-b, 1px);
+  }
+}
+
+/* rule 1's paper on touch screens (pinned): the same lift as .ag-me's transform, as keyframes on the
+   page's scroll over the track's own stretch (--sdt-a, --sdt-b, inherited from the track), so the
+   browser moves the paper with its scroll instead of following --p (sampled every 0.005 of --p from
+   the formula above; generated, do not edit by hand). Touch has its own phases and a longer track:
+   with the wide screens' 8% the lift took ~120 px of a finger's scroll, a flick, and read as a jump
+   on the owner's iPhone (2026-12-03): slide .41-.49, lift .49-.61, pan .60-.79, down .80-.88 */
+@media (pointer: coarse) and (min-height: 620px) {
+  .ag-r1__track {
+    height: 400svh;
+  }
+}
+@supports (animation-timeline: scroll(root)) {
+  .ag-r1__track[data-sdt-pin] .ag-me {
+    animation-name: ag-me-lift;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-duration: auto;
+    animation-timeline: scroll(root);
+    animation-range: var(--sdt-a, 0px) var(--sdt-b, 1px);
+  }
+}
+@keyframes ag-me-lift {
+  0.0% {
+    transform: translateX(-102%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  41.0% {
+    transform: translateX(-102%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  41.5% {
+    transform: translateX(-100.8545%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  42.0% {
+    transform: translateX(-97.6172%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  42.5% {
+    transform: translateX(-92.5869%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  43.0% {
+    transform: translateX(-86.0625%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  43.5% {
+    transform: translateX(-78.3428%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  44.0% {
+    transform: translateX(-69.7266%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  44.5% {
+    transform: translateX(-60.5127%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  45.0% {
+    transform: translateX(-51%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  45.5% {
+    transform: translateX(-41.4873%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  46.0% {
+    transform: translateX(-32.2734%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  46.5% {
+    transform: translateX(-23.6572%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  47.0% {
+    transform: translateX(-15.9375%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  47.5% {
+    transform: translateX(-9.4131%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  48.0% {
+    transform: translateX(-4.3828%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  48.5% {
+    transform: translateX(-1.1455%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  49.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  49.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.0051))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.0051) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.0051));
+  }
+  50.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.0197))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.0197) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.0197));
+  }
+  50.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.043))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.043) - (100vw - 2 * var(--ag-x))) *
+            0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.043));
+  }
+  51.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.0741))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.0741) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.0741));
+  }
+  51.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.1121))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.1121) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.1121));
+  }
+  52.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.1563))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.1563) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.1563));
+  }
+  52.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.2056))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.2056) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.2056));
+  }
+  53.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.2593))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.2593) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.2593));
+  }
+  53.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.3164))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.3164) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.3164));
+  }
+  54.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.3762))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.3762) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.3762));
+  }
+  54.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.4376))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.4376) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.4376));
+  }
+  55.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.5))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.5) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.5));
+  }
+  55.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.5624))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.5624) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.5624));
+  }
+  56.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.6238))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.6238) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.6238));
+  }
+  56.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.6836))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.6836) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.6836));
+  }
+  57.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.7407))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.7407) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.7407));
+  }
+  57.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.7944))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.7944) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.7944));
+  }
+  58.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.8437))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.8437) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.8437));
+  }
+  58.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.8879))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.8879) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.8879));
+  }
+  59.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.9259))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.9259) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.9259));
+  }
+  59.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.957))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.957) - (100vw - 2 * var(--ag-x))) *
+            0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.957));
+  }
+  60.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.9803))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.9803) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.9803));
+  }
+  60.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.9949))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.9949) - (100vw - 2 * var(--ag-x))) *
+            0.002
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.9949));
+  }
+  61.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.008
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  61.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.0177
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  62.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.0309
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  62.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.0474
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  63.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.0669
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  63.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.0893
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  64.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.1143
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  64.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.1417
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  65.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.1713
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  65.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.2029
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  66.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.2362
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  66.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.271
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  67.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.3072
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  67.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.3444
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  68.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.3826
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  68.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.4213
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  69.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.4606
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  69.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) * 0.5
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  70.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.5394
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  70.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.5787
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  71.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.6174
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  71.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.6556
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  72.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.6928
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  72.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.729
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  73.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.7638
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  73.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.7971
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  74.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.8287
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  74.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.8583
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  75.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.8857
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  75.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.9107
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  76.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.9331
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  76.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.9526
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  77.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.9691
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  77.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.9823
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  78.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.992
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  78.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.998
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  79.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  80.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  80.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.9888))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.9888) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.9888));
+  }
+  81.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.957))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.957) - (100vw - 2 * var(--ag-x))) *
+            1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.957));
+  }
+  81.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.9077))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.9077) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.9077));
+  }
+  82.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.8438))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.8438) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.8438));
+  }
+  82.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.7681))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.7681) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.7681));
+  }
+  83.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.6836))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.6836) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.6836));
+  }
+  83.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.5933))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.5933) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.5933));
+  }
+  84.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.5))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.5) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.5));
+  }
+  84.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.4067))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.4067) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.4067));
+  }
+  85.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.3164))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.3164) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.3164));
+  }
+  85.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.2319))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.2319) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.2319));
+  }
+  86.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.1563))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.1563) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.1563));
+  }
+  86.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.0923))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.0923) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.0923));
+  }
+  87.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.043))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.043) - (100vw - 2 * var(--ag-x))) *
+            1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.043));
+  }
+  87.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.0112))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.0112) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.0112));
+  }
+  88.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  100.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+}
+
+/* Rule 1's held screen on touch screens: nothing on the held screen itself changes while it is held.
+   On the owner's iPhone the whole terminal (list, "done") shook 1 to 3 px up and down against the
+   command line, which stood still in the same frames (recording 2026-12-03, frame by frame): the
+   track played --p and every part of the held screen took it by inheritance, so the held screen's
+   own style changed on every frame of the scroll, and its rows moved and faded by transform and
+   opacity inside it; each of those made Safari place the held screen again from the page's thread,
+   a frame behind the finger. So here the track plays nothing (its --p stays 1), each part that
+   moves plays --p on itself over the same stretch, and what it changes is only paint: ink, grounds
+   and a text shadow, never transform or opacity. The same values as the formulas above. */
+@supports (animation-timeline: scroll(root)) {
+  .ag-r1__track[data-sdt-pin] {
+    animation-name: none;
+  }
+  .ag-r1__track[data-sdt-pin] .ag-rows li,
+  .ag-r1__track[data-sdt-pin] .ag-wait,
+  .ag-r1__track[data-sdt-pin] .ag-me i,
+  .ag-r1__track[data-sdt-pin] .ag-ok {
+    --p: var(--agp);
+    animation-name: ag-p;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-duration: auto;
+    animation-timeline: scroll(root);
+    animation-range: var(--sdt-a, 0px) var(--sdt-b, 1px);
+  }
+  /* the green bar at the margin: the same bar, as wide as it was scaled */
+  .ag-r1__track[data-sdt-pin] .ag-rows li::before {
+    transform: none;
+    background: linear-gradient(
+      90deg,
+      var(--ag-green) calc(var(--lit) * (1 - var(--lit)) * 400%),
+      transparent 0
+    );
+  }
+  .ag-r1__track[data-sdt-pin] .ag-rows__cur {
+    opacity: 1;
+    background: color-mix(in srgb, var(--ag-green) calc(var(--cur) * 100%), transparent);
+  }
+  /* "passed" slides in from 14 px to the right as it comes: drawn as the word's shadow while it
+     moves (--on 0), and as the word itself once it has arrived (--on 1) */
+  .ag-r1__track[data-sdt-pin] .ag-rows i {
+    --on: clamp(0, (var(--lit) - 0.999) * 1000, 1);
+    opacity: 1;
+    transform: none;
+    color: color-mix(in srgb, var(--ag-green) calc(var(--on) * 100%), transparent);
+    text-shadow: calc((1 - var(--lit)) * 14px) 0 0
+      color-mix(in srgb, var(--ag-green) calc(var(--lit) * (1 - var(--on)) * 100%), transparent);
+  }
+  .ag-r1__track[data-sdt-pin] .ag-wait {
+    opacity: 1;
+  }
+  .ag-r1__track[data-sdt-pin] .ag-wait i {
+    /* its blink too: on and off, not through opacity */
+    animation-name: ag-blink-ink;
+    background: color-mix(
+      in srgb,
+      var(--ag-green)
+        calc(
+          clamp(0, (var(--p, 1) - 0.385) / 0.01, 1) *
+            (1 - clamp(0, (var(--p, 1) - 0.44) / 0.03, 1)) * 100%
+        ),
+      transparent
+    );
+  }
+  .ag-r1__track[data-sdt-pin] .ag-me i {
+    opacity: 1;
+    color: color-mix(
+      in srgb,
+      rgba(43, 38, 32, 0.72) calc(clamp(0, (var(--p, 1) - 0.88) / 0.03, 1) * 100%),
+      transparent
+    );
+  }
+  .ag-r1__track[data-sdt-pin] .ag-ok i {
+    opacity: 1;
+    color: color-mix(
+      in srgb,
+      var(--sp-fg-2) calc(clamp(0, (var(--p, 1) - 0.94) / 0.04, 1) * 100%),
+      transparent
+    );
+  }
+}
+
+@keyframes ag-blink-ink {
+  50% {
+    visibility: hidden;
+  }
+}
+
+/* ---------- touch screens (touch.ts): no copies fixed over the page ---------- */
+@media (pointer: coarse) {
+  /* 3 -> 4: the sheet lies over the note in the page and is rewritten there (note-to-brief.tsx);
+     what is typed takes the brief's type */
+  .ag-hand-at[data-touch] {
+    position: relative;
+    z-index: 3;
+    height: 0;
+  }
+  .ag-hand[data-touch] {
+    position: absolute;
+  }
+  .ag-hand[data-touch] .ag-hand__to {
+    font: 400 var(--b-line) / var(--b-lh) var(--sys-mono);
+    letter-spacing: 0;
+  }
+  .ag-hand[data-touch] [data-row='title'] .ag-hand__to {
+    font:
+      700 var(--b-title) / 1 'Mattone',
+      system-ui,
+      sans-serif;
+  }
+}
+@media (pointer: coarse) {
+  /* 4 -> 5: the document's title comes in as rule 4's file and is rewritten (file-to-doc.tsx); both
+     words share one box, so nothing around it moves */
+  /* the label keeps the title's size (as on computers): the file's name is laid over it, wrapping
+     inside it, and takes no room of its own (sized by both, the label ran across the screen) */
+  .ag-r5__file[data-touch] {
+    position: relative;
+  }
+  .ag-r5__file[data-touch] > .ag-r5__now {
+    white-space: nowrap;
+  }
+  .ag-r5__file[data-touch] > .ag-r5__was {
+    position: absolute;
+    inset: 0;
+    padding: 0.45em 0.6em;
+    font: 400 11px / 1.25 var(--sys-mono);
+  }
+}
+@media (pointer: coarse) {
+  /* 4 -> 5: Linear's half comes in on its own view of the scroll, before its title is rewritten
+     (file-to-doc.tsx); rule 5's --p would bring it in later on a tall rule */
+  @supports (animation-timeline: scroll(root)) {
+    /* the document is held (sticky) inside this half only after it has come in: past its range the
+       half has no transform at all (fill backwards, base none), as rule 1 learned that a sticky
+       screen under a transformed or clipping ancestor shakes on the iPhone (2026-12-03) */
+    .ag-r5[data-sdt] {
+      overflow-x: visible;
+    }
+    .ag-r5[data-sdt] .ag-split__linear {
+      transform: none;
+      animation-name: ag-half-in;
+      animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+      animation-fill-mode: backwards;
+      animation-duration: auto;
+      animation-timeline: scroll(root);
+      animation-range: var(--half-a, 0px) var(--half-b, 1px);
+    }
+  }
+}
+@keyframes ag-half-in {
+  from {
+    transform: translateX(101%);
+  }
+  to {
+    transform: none;
+  }
+}
+/* the ink above the held document; only on touch screens while it is held (linear-to-board.tsx) */
+.ag-split__cap {
+  display: none;
+}
+@media (pointer: coarse) {
+  .ag-split__doc[data-held] > .ag-split__cap {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: var(--cap, 0px);
+    background: var(--sys-ink);
+  }
+}
+
+/* touch screens: the browser's scroll anchoring stays out of this page. Scripts here set sticky
+   stages, track heights and held rules after the page is painted; WebKit took each of those as
+   content moving under the reader and scrolled the page after it, 700 to 1500 px at a time, so a
+   page scrolled or reloaded in its middle jumped a second later (review 2026-12-03). The heights
+   are set once, at mount, and the page stays where the reader put it. */
+@media (pointer: coarse) {
+  .ag,
+  .ag * {
+    overflow-anchor: none;
+  }
+}
+
+/* first screen -> 1 on touch screens (open-to-run.tsx lineOnTouch): my line is one element held by
+   the browser. Its rail runs from my row down to where the pinned run lets go; in it the line is
+   sticky at the list's command line. Computers: the rail is no box at all */
+.ag-cmdrail {
+  display: contents;
+}
+@media (pointer: coarse) {
+  .ag-cmdrail[data-on] {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+  }
+  .ag-cmdrail[data-on] .ag-cmdline {
+    position: sticky;
+    top: var(--hold, 76px);
+    will-change: auto;
+  }
+  /* the run's screen goes over the line's rail, so my lifted paper covers the line as it covers the
+     terminal; where the line stands it has nothing of its own (its command line is hidden) */
+  .ag-r1__pin[data-line] {
+    z-index: 2;
+  }
+  .ag-r1__pin[data-line] .ag-rows__cmd {
+    visibility: hidden;
+  }
+  .ag-cmdline__type {
+    display: inline-block;
+    vertical-align: bottom;
+    overflow-x: clip;
+    overflow-y: visible;
+    white-space: nowrap;
+  }
+}
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  /* typed as my row is (its start is set to my row's, open-to-run.tsx) */
+  .ag-cmdrail[data-on] .ag-cmdline__type {
+    animation: ag-type calc(var(--n) * 55ms) steps(var(--n), end) 2.35s both;
+  }
+  .ag-cmdrail[data-on] .ag-cmdline em {
+    animation: ag-show 0s linear 2.2s both;
+  }
+  .ag-cmdrail[data-on] .ag-cmdline i {
+    animation:
+      ag-show 0s linear 2.9s both,
+      ag-blink 1.1s steps(1) 2.9s infinite;
+  }
+}
+
+/* rule 3's note on touch screens: WebKit rounds a paragraph's height and its line height apart, so
+   "whole lines only" (round down to 1lh) never reached the last line of a finding: it stayed hidden
+   until the sheet took over and showed it at once, a blink (iPhone, 2026-12-03). A quarter of a line
+   of slack keeps the line-at-a-time writing and lets the last line in */
+@media (pointer: coarse) {
+  @supports (height: round(down, 10px, 1px)) {
+    .ag-note dd.ag-note__in {
+      clip-path: inset(
+        -0.4em -0.4em
+          calc(
+            100% - round(down, var(--w) * 100% + 0.25lh, 1lh) - 0.4em * round(down, var(--w), 1)
+          ) -0.4em
+      );
+    }
+  }
+}
+
+/* my row on the first screen, on touch screens: its ink and paper on the page's scroll at positions
+   open-to-run.tsx measures (--band-a, --band-b: cover 48%..74% of its way through the small
+   viewport), not on its view of the scroll, which moved with Safari's bar */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll(root)) {
+    .ag-band--me[data-page] {
+      animation-timeline: scroll(root);
+      animation-range: var(--band-a) var(--band-b);
+    }
+    .ag-band--me[data-page]::before {
+      animation-timeline: auto, scroll(root);
+      animation-range:
+        normal,
+        var(--band-a) var(--band-b);
+    }
+    .ag-band--me[data-page] em {
+      animation-timeline: auto, scroll(root);
+      animation-range:
+        normal,
+        var(--band-a) var(--band-b);
+    }
+  }
+}

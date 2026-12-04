@@ -1,11 +1,17 @@
 name: CI
 
+# A branch with an open PR is checked once, by pull_request; push covers only main.
+# Pushing release/** too ran every job twice on the same commit (owner, 2026-12-04).
 on:
   push:
     branches:
       - 'main'
-      - 'release/**'
   pull_request:
+
+# A newer commit on the same PR stops the older run instead of queueing behind it.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   audit:

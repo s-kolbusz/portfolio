@@ -25,7 +25,7 @@ async function openRoute(page: Page, path: string) {
 
 test('projects index page exposes canonical metadata and ItemList JSON-LD', async ({ page }) => {
   test.setTimeout(180_000)
-  await openRoute(page, '/en/projects')
+  await openRoute(page, '/legacy/en/projects')
 
   await expect(page).toHaveTitle('Selected Work | Sebastian Kolbusz')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
@@ -34,7 +34,7 @@ test('projects index page exposes canonical metadata and ItemList JSON-LD', asyn
   )
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
-    'https://kolbusz.xyz/en/projects'
+    'https://kolbusz.xyz/legacy/en/projects'
   )
 
   const itemListPayload = await getJsonLdPayloadByType(page, 'ItemList')
@@ -50,7 +50,7 @@ test('projects index page exposes canonical metadata and ItemList JSON-LD', asyn
       '@type': 'ListItem',
       position: 1,
       name: 'ready2order',
-      url: 'https://kolbusz.xyz/en/projects/ready2order',
+      url: 'https://kolbusz.xyz/legacy/en/projects/ready2order',
     }),
   ])
 })
@@ -59,7 +59,7 @@ test('project detail page exposes canonical metadata and CreativeWork JSON-LD', 
   page,
 }) => {
   test.setTimeout(180_000)
-  await openRoute(page, '/en/projects/ready2order')
+  await openRoute(page, '/legacy/en/projects/ready2order')
 
   await expect(page).toHaveTitle('ready2order | Sebastian Kolbusz')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
@@ -68,7 +68,7 @@ test('project detail page exposes canonical metadata and CreativeWork JSON-LD', 
   )
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
-    'https://kolbusz.xyz/en/projects/ready2order'
+    'https://kolbusz.xyz/legacy/en/projects/ready2order'
   )
 
   const creativeWorkPayload = await getJsonLdPayloadByType(page, 'CreativeWork')
@@ -77,6 +77,6 @@ test('project detail page exposes canonical metadata and CreativeWork JSON-LD', 
     '@context': 'https://schema.org',
     '@type': 'CreativeWork',
     headline: 'ready2order',
-    url: 'https://kolbusz.xyz/en/projects/ready2order',
+    url: 'https://kolbusz.xyz/legacy/en/projects/ready2order',
   })
 })

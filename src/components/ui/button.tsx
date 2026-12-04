@@ -6,7 +6,7 @@ import {
   type Ref,
 } from 'react'
 
-import { Link } from '@/i18n/navigation'
+import { Link } from '@/i18n/navigation-legacy'
 import type { Locale } from '@/i18n/routing'
 import { cn } from '@/lib/cn'
 

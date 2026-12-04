@@ -9,7 +9,7 @@ import { ArrowLeftIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import type { PortfolioEntry } from '@/data/projects'
 import { useFocusTrap } from '@/hooks/use-focus-trap'
-import { useRouter } from '@/i18n/navigation'
+import { useRouter } from '@/i18n/navigation-legacy'
 
 import { BookEdgeNav } from './book-edge-nav'
 import { BookPageDots } from './book-page-dots'

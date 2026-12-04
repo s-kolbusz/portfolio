@@ -1,14 +1,21 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 
-import { externalProjectRedirects } from './src/data/project-redirects'
+import { RELEASE } from './scripts/release.mjs'
+import { externalProjectRedirects, legacyRedirects } from './src/data/project-redirects'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
   // the day of the build, shown in act 4 as the site's last change (how-i-work.tsx)
-  env: { BUILD_DATE: new Date().toISOString().slice(0, 10) },
+  // RELEASE: the commit, on every error report (src/lib/rustrak.ts, scripts/release.mjs)
+  env: { BUILD_DATE: new Date().toISOString().slice(0, 10), RELEASE },
+  // Source maps for Rustrak, so an error shows the real file and line, not minified code. Debug IDs
+  // tie each bundle to its map; the SDK reads them from globalThis._debugIds. The maps are uploaded
+  // and then deleted by scripts/upload-sourcemaps.mjs, so they are never served to visitors.
+  productionBrowserSourceMaps: true,
+  turbopack: { debugIds: true },
   experimental: {
     optimizePackageImports: ['@phosphor-icons/react', 'gsap', 'lenis'],
   },
@@ -27,13 +34,9 @@ const nextConfig: NextConfig = {
         destination: '/en',
         permanent: true,
       },
-      // the redesign, at /v2/<locale> until it replaces the old site (not permanent: it will move)
-      {
-        source: '/v2',
-        destination: '/v2/en',
-        permanent: false,
-      },
+      // client work first: its old case-study addresses go straight to stronypodhale.pl in one hop
       ...externalProjectRedirects(),
+      ...legacyRedirects(),
     ]
   },
   async rewrites() {

@@ -35,14 +35,23 @@ export const JsonLd = () => {
       'https://linkedin.com/in/skolbusz',
       'https://x.com/s_kolbusz',
     ],
+    // what the CV and the site show, in the order a recruiter reads it (owner, 2026-12-04: the site is a
+    // portfolio for hiring; hobbies such as 3D printing stay on the about page, not in the entity)
     knowsAbout: [
-      'Web Development',
+      'Frontend Development',
+      'TypeScript',
       'React',
       'Next.js',
-      'TypeScript',
-      'Three.js',
-      '3D Printing',
-      'UI/UX Design',
+      'GraphQL',
+      'Apollo Client',
+      'Astro',
+      'Svelte',
+      'Payload CMS',
+      'Web Performance Optimization',
+      'Web Accessibility',
+      'GSAP',
+      'WebGL',
+      'AI-Assisted Software Development',
     ],
   }
 

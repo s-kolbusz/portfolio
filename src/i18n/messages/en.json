@@ -3,8 +3,8 @@
     "back": "Back"
   },
   "Metadata": {
-    "title": "Sebastian Kolbusz | Creative Developer · Full-stack Engineer",
-    "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of stronypodhale.pl."
+    "title": "Sebastian Kolbusz | Senior Frontend Engineer",
+    "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV."
   },
   "actions": {
     "skip_to_main": "Skip to main content",
@@ -29,7 +29,8 @@
     "close": "Close",
     "elsewhere": "Elsewhere",
     "in_progress": "in progress",
-    "here": "here"
+    "here": "here",
+    "pages": "Pages"
   },
   "HomePage": {
     "title": "Sebastian Kolbusz",
@@ -287,6 +288,7 @@
     "x": "X",
     "location": "Zakopane, Poland · remote",
     "rights": "© {year} Sebastian Kolbusz",
+    "privacy": "Privacy",
     "title": "Let's Build Together",
     "tagline": "I'm currently accepting new projects. Reach out to discuss how we can build your next high-performance digital presence.",
     "email": "Email",
@@ -298,9 +300,11 @@
   "cv": {
     "title": "Curriculum Vitae",
     "metaDescription": "CV | Sebastian Kolbusz - Senior Frontend Engineer. Astro by default, React and Next.js where the product is an application; six years on a POS SaaS platform, own web studio since 2026. Download the PDF.",
-    "backHome": "Back to Overview",
-    "selectedWork": "Selected Case Studies",
-    "download": "Download CV (PDF)"
+    "download": "Download CV (PDF)",
+    "zoom": "Zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit"
   },
   "projectsBook": {
     "title": "Selected Work",
@@ -698,6 +702,310 @@
       "note": "Prices exclude VAT. Reverse charge applies to EU businesses. We set the price after a short call.",
       "contact": "Get in touch",
       "about": "Write to me {about}"
+    }
+  },
+  "subpage": {
+    "next": "Next",
+    "pull": "Keep scrolling",
+    "soon": "This page is still being built"
+  },
+  "subpages": {
+    "about": {
+      "title": "About",
+      "tail": " me",
+      "line": "Everything I do starts with a question.",
+      "peek": "I don't take things on trust."
+    },
+    "agents": {
+      "title": "How I work",
+      "tail": " with agents",
+      "line": "Six rules I follow when I work with AI. Each one came from a specific mistake.",
+      "peek": "How do I know an agent is done?"
+    },
+    "ready2order": {
+      "title": "ready2order",
+      "tail": "",
+      "line": "Why did the POS app take so long to start?",
+      "peek": "Why did the POS app take so long to start?"
+    }
+  },
+  "aboutPage": {
+    "meta_title": "About me",
+    "meta_description": "I'm Sebastian Kolbusz, a frontend developer and designer in Zakopane. I work remotely and have built websites since 2016. Here are some things I've made.",
+    "name": "About me",
+    "label": "About · Sebastian Kolbusz",
+    "title": "I don't take things on trust.",
+    "line": "Here are a few things I've built and tested for myself, both at work and in my own time.",
+    "facts": {
+      "from": "Based in",
+      "from_v": "Zakopane, Poland",
+      "from_n": "working remotely",
+      "job": "Job",
+      "job_v": "Senior Frontend Engineer",
+      "job_n": "since 2016",
+      "off": "Away from code",
+      "off_v": "Home · printer · cars",
+      "off_n": "three paths",
+      "work": "Projects",
+      "work_v": "Plugin · Airchos",
+      "work_n": "two projects"
+    },
+    "home": {
+      "p1": "I started with a fence made from solar panels. My smart devices each had their own app, so I brought them into <b>Home Assistant</b>. The house is now in one place, and I can choose any brand.",
+      "p2": "I connected two inverters, including a <b>Fronius</b>, and an old heat pump through a <b>Shelly</b> relay for hot water on demand. I made my own energy dashboards too. I really enjoyed working with hardware and software together.",
+      "photo1": "A fence made of solar panels on a stone wall in front of the house",
+      "photo1b": "The same fence from a drone: the panels set at alternating angles, in a zig-zag",
+      "photo2": "screenshot: my energy dashboard",
+      "dec": "I use Home Assistant every day to manage the house.",
+      "say": "I build an idea physically <nw><fence>photo: the solar panel fence</fence>,</nw> then take it over in software <energy>screenshot: my energy dashboard</energy> so that I have full control of it.",
+      "apps": "Fronius|second inverter|Shelly|sockets|lights"
+    },
+    "printer": {
+      "photo": "The rebuilt print head of my Creality K1 in a green shroud with a fan. I printed the green and orange parts myself.",
+      "photo2": "My Creality K1 from the front. I printed the purple hinges, feet and screen frame, and the green axis mounts, myself.",
+      "p1": "I bought a <b>Creality K1</b> out of curiosity. Being able to make everyday objects at home, as well as software, was pretty exciting.",
+      "p2": "I rebuilt it with a new board, processor, motors, and X and Y mechanism. The print head got a new nozzle and extruder, plus a processor. Eventually, my interest faded.",
+      "quote": "Something <nw><w></w> × <d></d> × <h></h> cm,</nw> in <m></m>, with <f></f> infill, takes {hours, plural, one {about an hour} other {about # hours}} to print and costs <price></price>",
+      "hint": "Change an underlined value and the price updates.",
+      "width": "Width in centimeters",
+      "depth": "Depth in centimeters",
+      "height": "Height in centimeters",
+      "material": "Material",
+      "infill": "Infill in percent",
+      "dec": "These days I print when I need something or someone asks. I'm also available for custom print orders.",
+      "say": "At home I can make <print>photo: parts of my printer that I printed myself</print> more than software."
+    },
+    "cars": {
+      "p1": "A problem with my car led me to buy a cable and install <b>VCDS</b>. I started running diagnostics on other cars in the family too. Over time, I got into oil and filter changes, along with minor repairs.",
+      "dec": "I'm still working on the family cars, with no particular idea of how far I'll take it.",
+      "say": "I use VCDS to figure out what’s wrong with the family cars <nw><pill>screenshot: a VCDS readout</pill>,</nw> and I’ve started doing small repairs too.",
+      "read": "Address 01: Engine|Status: 1 fault|P0420  Catalyst efficiency below threshold|  intermittent · count 3|Coolant temp  88 °C|Engine speed  780 rpm|Voltage  14.1 V|Address 03: ABS|Status: no faults",
+      "read_label": "sample readout"
+    },
+    "work": {
+      "aspect": "I built a Payload CMS plugin to crop a photo once, set its focal point, and preview the crop across every page layout.",
+      "aspect_s": "Open source and available on npm.",
+      "airchos": "I'm building my own project about working with AI, with the same habit of checking things for myself.",
+      "airchos_s": "Currently in development.",
+      "dec": "Get in touch if you'd like to talk about a project.",
+      "say": "I use my own projects <aspect>screenshot: aspect-preview</aspect> to try things out and figure out how I want them to work <airchos>screenshot: Airchos</airchos>."
+    },
+    "parts": {
+      "home": "Home",
+      "printer": "Printer",
+      "cars": "Cars",
+      "work": "Projects"
+    },
+    "open": {
+      "home": "Home",
+      "printer": "printer",
+      "cars": "cars",
+      "plugin": "Plugin",
+      "airchos": "Airchos",
+      "fence": "photo: the solar fence",
+      "k1": "photo: Creality K1"
+    }
+  },
+  "agentsPage": {
+    "meta_title": "How I work with AI agents",
+    "meta_description": "Six rules I follow when I work with AI agents: verification by tools, a plan before code, decisions in files, small sessions, a read test, and what stays with me.",
+    "name": "How I work with agents",
+    "label": "How I work with agents · 6 rules",
+    "title": "How do I know an agent is done?",
+    "line": "I work alone, and part of the work is done by AI agents. I don't take their word for it, just as I don't take anyone's: I check before I accept.",
+    "facts": {
+      "code": "Code",
+      "code_v": "Claude",
+      "code_n": "I write code with it",
+      "research": "Research",
+      "research_v": "Gemini · ChatGPT",
+      "research_n": "outside code",
+      "cover": "Test coverage",
+      "cover_v": "80% · 85%",
+      "cover_n": "branches · functions and lines",
+      "first": "First",
+      "first_v": "Quality and security",
+      "first_n": "no vulnerabilities, no secrets in the repo"
+    },
+    "prompt": {
+      "agent": "agent ›",
+      "done": "done",
+      "me": "me ›",
+      "check": "checking"
+    },
+    "parts": {
+      "run": "Done",
+      "path": "Order",
+      "files": "Files",
+      "sessions": "Sessions",
+      "tools": "Tools",
+      "mine": "Decisions"
+    },
+    "r1": {
+      "say": "“Done” means verified, <g>and not by the agent that did the work.</g>",
+      "p1": "Agents reported “done” when it wasn't done. Models are inconsistent, and <b>checking is the step they skip most often</b>.",
+      "p2": "So I don't leave verification to the model. It goes to tools that handled it before LLMs became popular.",
+      "p3": "Green tests are a condition, not the end. An agent once proposed releasing the whole redesign because the tests passed and I had accepted one scene. <b>Accepting one scene is not approval to release.</b>",
+      "checks": "prettier · formatting|eslint · linting|tsc · type checking|vitest · 80% branch, 85% function and line coverage|playwright · browser tests|axe · accessibility test|screenshot comparison",
+      "passed": "passed",
+      "me": "I judge look and motion myself, in the browser and on my own phone.",
+      "me_tag": "me › looked at it",
+      "ok": "Done",
+      "ok_n": "accepted after seven checks and one look"
+    },
+    "r2": {
+      "words": "questions|spec|plan|build|verification",
+      "n0": "A round of questions picks holes in the idea.",
+      "n3": "Prototypes are built only in the real code, not on boards next to the repository.",
+      "n4": "A reviewer who didn't know the conversation found <b>15</b> gaps in the first clean version of this site's concept.",
+      "say": "Questions and a plan first, then code.",
+      "skip": "Small things (text, a color, spacing) skip this path.",
+      "p1": "A larger change follows a fixed order. I work the same way on client projects.",
+      "p2": "Guessing ends in more rounds of fixes. <b>One solid round of research at the start gives a better result.</b>"
+    },
+    "r3": {
+      "say1": "Decisions live in files,",
+      "say2": "not in the conversation.",
+      "note": "Note after a session",
+      "note_s": "committed with the change",
+      "set": "Decided",
+      "set_v": "Tasks live on the board. The agent asks it only for the open tasks of one project.",
+      "out": "Tried and ruled out",
+      "out_v": "One file with every task. It grew with every closed task and had to be read in full at the start of every session.",
+      "watch": "Watch out",
+      "watch_v": "What costs is what gets read, not how it is read.",
+      "p1": "A conversation with an agent disappears with the session. So what was agreed goes into files in the repository and onto the task board, and <b>a new session starts from those, not from chat history</b>.",
+      "p2": "One file is the index: it says which document is the source of truth and in what order to read the rest. A session also leaves a short note, so the next session doesn't discover the same thing twice."
+    },
+    "r4": {
+      "say": "One session,|one topic,|one agent.",
+      "file": "a file and a few sentences",
+      "brief": "Brief",
+      "brief_l": "what to do|what not to touch|what not to do|how to tell it's finished",
+      "p1": "One session keeps the direction, and concrete pieces are done by separate, small sessions. Heavy work comes back as a file and a few sentences of summary. I took this split from the Elephant-Goldfish model (egm.dev).",
+      "p2": "By default one agent does the work. Before I'm shown a result there is at most one round of fixes; after that I look at it myself instead of letting the agent keep fixing it in circles.",
+      "p3": "A long session that mixes topics loses details: once the conversation is summarized, some of what was agreed is gone, and the result is harder to check. Its cost grows too, but that is a side effect, not the reason for this rule.",
+      "chat": {
+        "main": "main session",
+        "side": "session:",
+        "you": "you ›",
+        "agent": "agent ›",
+        "stage": "stage 2: tackle five pages in order",
+        "out": "→ separate session",
+        "back": "+ 3-sentence summary",
+        "found": "note:",
+        "closed": "closed",
+        "working": "working",
+        "summary": "all five pages are ready",
+        "bar": "if all five tasks ran in one session",
+        "barTotal": "about 1M tokens",
+        "k": "{n}k"
+      },
+      "tasks": [
+        {
+          "name": "pricing",
+          "file": "pricing.md",
+          "found": "two files calculated VAT",
+          "k": 240,
+          "log": [
+            "reading brief and prior decisions",
+            "reading pricing.tsx",
+            "reading data/prices.ts",
+            "reading pl.json and en.json",
+            "searching for VAT",
+            "matches in two files",
+            "moving prices into one file",
+            "4 tests failed",
+            "fixing price formatting",
+            "1 test failed",
+            "fixing rounding",
+            "all tests passed",
+            "screenshots: 1600/390 px, pl/en",
+            "saving pricing.md"
+          ]
+        },
+        {
+          "name": "contact",
+          "file": "contact.md",
+          "found": "the form allowed unlimited messages",
+          "k": 210,
+          "log": [
+            "reading the brief",
+            "reading contact.tsx",
+            "reading api/send/route.ts",
+            "no limit on submissions",
+            "limiting submissions to 3 per hr",
+            "2 tests failed",
+            "fixing email validation",
+            "all tests passed",
+            "screenshots: 390 px, pl/en",
+            "saving contact.md"
+          ]
+        },
+        {
+          "name": "about",
+          "file": "about.md",
+          "k": 190,
+          "log": ["reading about.tsx", "fixing the headings", "all tests passed", "saving about.md"]
+        },
+        {
+          "name": "blog",
+          "file": "blog.md",
+          "k": 180,
+          "log": [
+            "reading blog/[slug]",
+            "adding a table of contents",
+            "all tests passed",
+            "saving blog.md"
+          ]
+        },
+        {
+          "name": "work",
+          "file": "work.md",
+          "k": 180,
+          "log": [
+            "reading projects-en.ts",
+            "adding two projects",
+            "all tests passed",
+            "saving work.md"
+          ]
+        }
+      ]
+    },
+    "r5": {
+      "say": "A tool enters the stack <g>after a read test and a measurement.</g>",
+      "plane": "No read access",
+      "plane_ask": "reading the document",
+      "plane_got": "content: 0 characters",
+      "plane_c": "The project strategy, written into the pages of a tool I was testing. This is all the agent saw: they are CRDT documents that can't be read with an API key. The tool was dropped.",
+      "linear_h": "Project strategy",
+      "linear_l": "Only what has been decided and has a next step goes on the work board.|Ideas have a separate place and their own path: from a raw note, through a round of questions, to a yes or a no.|A rejected idea stays in the archive together with the reason.",
+      "linear_c": "The document answers an ordinary query.",
+      "three": "Three candidates tested on the same task; trail stayed.",
+      "p1": "Before a tool goes into my stack, I check whether an agent can read from it through the API. I learned this the expensive way: I wrote the project strategy into a tool the agent couldn't read.",
+      "p2": "The second half of the rule: measurement comes before choosing. I picked my code search tool after testing <b>three candidates on the same task</b>. An agent can measure and present the result. The decision about what stays is mine."
+    },
+    "r6": {
+      "p1": "Only what has been <b>decided and has a next step</b> goes on the work board<t>; ideas have a separate place.</t>",
+      "p2": "An agent can close a task that already exists once the work is finished and verified. It doesn't create new tasks: it raises them in the conversation.",
+      "p3": "Also staying with me: the choice of tools, the moment of release, and every sentence that says something about me. I'm no good at open-ended questions about myself.",
+      "work": "Work",
+      "ideas": "Ideas",
+      "t1": "One subpage",
+      "t1_n": "closed by the agent · a comment says what exactly it did",
+      "t2": "Exists so that someone doesn't fix something",
+      "t2_tag": "do not touch",
+      "t3": "Waiting on a condition",
+      "t3_tag": "blocked",
+      "t3_n": "the condition is in the description",
+      "i1": "Raw note",
+      "i1_n": "then a round of questions, then my yes or no",
+      "i2": "Rejected idea",
+      "i2_n": "stays with its reason, because the reason is worth as much as the idea",
+      "final_a": "The agent executes and checks.",
+      "final_b": "What counts as a task, which tool stays and when something goes to production:",
+      "final_c": "I decide.",
+      "onward": "Where next: <b>Airchos</b>, the same principle, verification handed to tools, as a separate project."
     }
   }
 }

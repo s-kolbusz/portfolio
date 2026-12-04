@@ -1,5 +1,5 @@
-import { getCaseStudies } from '@/data/get-projects'
 import { routing, type Locale } from '@/i18n/routing'
+import { SITE_PAGES } from '@/i18n/site-pages'
 import { toAbsoluteSiteUrl } from '@/lib/site'
 
 export function generateStaticParams() {
@@ -11,21 +11,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   const currentLocale = locale as Locale
   const locales = routing.locales
 
-  // Case studies only: client work on stronypodhale.pl redirects away (SEB-20).
-  const projects = getCaseStudies(currentLocale)
-  const uniqueProjectIds = Array.from(new Set(projects.map((p) => p.id)))
-
-  // /design is an internal design-system preview, not a page for search (SEB-66, audit A9).
-  const staticRoutes = ['', '/projects', '/cv', '/services']
-  const sitemapEntries = []
-
-  // Add static routes
-  for (const route of staticRoutes) {
-    const path = `/${currentLocale}${route}`
-    const url = toAbsoluteSiteUrl(path)
+  // The site at /<locale>: the home and its built subpages. The old site at /legacy is noindex and stays
+  // out (owner, 2026-12-04), as do the internal design previews.
+  const routes = ['', ...SITE_PAGES]
+  const sitemapEntries = routes.map((route) => {
+    const url = toAbsoluteSiteUrl(`/${currentLocale}${route}`)
 
     // x-default points to the "en" (default) variant for each route
-    const defaultHref = toAbsoluteSiteUrl(`/en${route}`)
+    const defaultHref = toAbsoluteSiteUrl(`/${routing.defaultLocale}${route}`)
     const alternates = [
       `<xhtml:link rel="alternate" hreflang="x-default" href="${defaultHref}" />`,
       ...locales.map(
@@ -34,32 +27,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
       ),
     ].join('\n    ')
 
-    sitemapEntries.push(`  <url>
+    return `  <url>
     <loc>${url}</loc>
     ${alternates}
-  </url>`)
-  }
-
-  // Add project routes
-  for (const id of uniqueProjectIds) {
-    const path = `/${currentLocale}/projects/${id}`
-    const url = toAbsoluteSiteUrl(path)
-
-    // x-default points to the "en" (default) variant
-    const defaultProjectHref = toAbsoluteSiteUrl(`/en/projects/${id}`)
-    const alternates = [
-      `<xhtml:link rel="alternate" hreflang="x-default" href="${defaultProjectHref}" />`,
-      ...locales.map(
-        (l) =>
-          `<xhtml:link rel="alternate" hreflang="${l}" href="${toAbsoluteSiteUrl(`/${l}/projects/${id}`)}" />`
-      ),
-    ].join('\n    ')
-
-    sitemapEntries.push(`  <url>
-    <loc>${url}</loc>
-    ${alternates}
-  </url>`)
-  }
+  </url>`
+  })
 
   const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">

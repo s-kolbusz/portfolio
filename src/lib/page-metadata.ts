@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import type { PortfolioEntry } from '@/data/projects'
+import { LEGACY_BASE } from '@/i18n/hrefs'
 import { routing, type Locale } from '@/i18n/routing'
 import {
   SITE_NAME,
@@ -22,6 +23,15 @@ const DEFAULT_SOCIAL_IMAGE = {
   alt: SITE_SOCIAL_IMAGE_ALT,
 }
 
+/**
+ * The old site's share picture: a ready 1200x630 file in its own design. The old site at /legacy is
+ * noindex, but its links still get shared.
+ */
+const LEGACY_SOCIAL_IMAGE = {
+  ...DEFAULT_SOCIAL_IMAGE,
+  url: toAbsoluteSiteUrl('/images/og-image.png'),
+}
+
 function toAbsoluteImageUrl(url: string) {
   if (/^https?:\/\//.test(url)) {
     return url
@@ -30,12 +40,17 @@ function toAbsoluteImageUrl(url: string) {
   return toAbsoluteSiteUrl(url)
 }
 
-function getMetadataAlternates(path: string, currentLocale: Locale) {
+/**
+ * The page's canonical and hreflang addresses. The old site lives at /legacy/<locale> since the redesign
+ * took the root (owner, 2026-12-04); it is noindex there, its addresses point at its own pages.
+ */
+function getMetadataAlternates(path: string, currentLocale: Locale, legacy = false) {
   const languages: Record<string, string> = {}
+  const base = legacy ? LEGACY_BASE : ''
 
   routing.locales.forEach((locale) => {
     // Ensure we generate absolute URLs for each locale
-    languages[locale] = toAbsoluteSiteUrl(`/${locale}${path === '/' ? '' : path}`)
+    languages[locale] = toAbsoluteSiteUrl(`${base}/${locale}${path === '/' ? '' : path}`)
   })
 
   // x-default indicates the fallback URL for unmatched locales (Google recommendation)
@@ -52,7 +67,12 @@ type LocalizedMetadataInput = {
   title: string
   description: string
   path: string
+  /** a page of the old site at /legacy/<locale> */
+  legacy?: boolean
 }
+
+/** A page's own 1200x630 share card (public/og/, made by scripts/og/generate-og.mjs). */
+type ShareCard = { path: string; alt: string }
 
 type PageMetadataInput = LocalizedMetadataInput & {
   absoluteTitle?: boolean
@@ -68,9 +88,9 @@ type SocialImage = {
   alt?: string
 }
 
-function getOpenGraphImages(images?: PageMetadataInput['images']): SocialImage[] {
+function getOpenGraphImages(images?: PageMetadataInput['images'], legacy = false): SocialImage[] {
   if (!images || images.length === 0) {
-    return [{ ...DEFAULT_SOCIAL_IMAGE, url: toAbsoluteImageUrl(DEFAULT_SOCIAL_IMAGE.url) }]
+    return [legacy ? LEGACY_SOCIAL_IMAGE : DEFAULT_SOCIAL_IMAGE]
   }
 
   return images.map((image) => {
@@ -119,14 +139,15 @@ function buildPageMetadata({
   absoluteTitle = false,
   description,
   images,
+  legacy,
   locale,
   other,
   path,
   title,
   type = 'website',
 }: PageMetadataInput): Metadata {
-  const alternates = getMetadataAlternates(path, locale)
-  const openGraphImages = getOpenGraphImages(images)
+  const alternates = getMetadataAlternates(path, locale, legacy)
+  const openGraphImages = getOpenGraphImages(images, legacy)
   const twitterImages = openGraphImages?.map((image) => image.url) ?? []
 
   const normalisedDescription = normaliseDescription(description)
@@ -167,11 +188,13 @@ export function buildHomePageMetadata({
   locale,
   title,
   description,
+  legacy,
 }: Omit<LocalizedMetadataInput, 'path'>): Metadata {
   return buildPageMetadata({
     locale,
     title,
     description,
+    legacy,
     path: '/',
     absoluteTitle: true,
   })
@@ -182,12 +205,16 @@ export function buildStaticPageMetadata({
   title,
   description,
   path,
-}: LocalizedMetadataInput): Metadata {
+  legacy,
+  card,
+}: LocalizedMetadataInput & { card?: ShareCard }): Metadata {
   return buildPageMetadata({
     locale,
     title,
     description,
     path,
+    legacy,
+    images: card ? [{ url: card.path, width: 1200, height: 630, alt: card.alt }] : undefined,
   })
 }
 
@@ -195,12 +222,13 @@ export function buildCvPageMetadata({
   locale,
   title,
   description,
-}: Omit<LocalizedMetadataInput, 'path'>): Metadata {
+}: Omit<LocalizedMetadataInput, 'path' | 'legacy'>): Metadata {
   return buildStaticPageMetadata({
     locale,
     title,
     description,
     path: '/cv',
+    card: { path: `/og/cv-${locale}.png`, alt: title },
   })
 }
 
@@ -208,12 +236,13 @@ export function buildProjectsPageMetadata({
   locale,
   title,
   description,
-}: Omit<LocalizedMetadataInput, 'path'>): Metadata {
+}: Omit<LocalizedMetadataInput, 'path' | 'legacy'>): Metadata {
   return buildStaticPageMetadata({
     locale,
     title,
     description,
     path: '/projects',
+    legacy: true,
   })
 }
 
@@ -221,12 +250,13 @@ export function buildServicesPageMetadata({
   locale,
   title,
   description,
-}: Omit<LocalizedMetadataInput, 'path'>): Metadata {
+}: Omit<LocalizedMetadataInput, 'path' | 'legacy'>): Metadata {
   return buildStaticPageMetadata({
     locale,
     title,
     description,
     path: '/services',
+    legacy: true,
   })
 }
 
@@ -248,6 +278,7 @@ export function buildProjectDetailPageMetadata({
     title: project.title,
     description: buildProjectMetaDescription(project),
     path: `/projects/${slug}`,
+    legacy: true,
     type: 'article',
     images: [project.heroImage],
     other: {

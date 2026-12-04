@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react'
 
-import { usePathname } from '@/i18n/navigation'
+import { usePathname } from '@/i18n/navigation-legacy'
 import { isHomeRoute } from '@/lib/route-predicates'
 
 export function useActiveSection(sectionIds: string[]) {

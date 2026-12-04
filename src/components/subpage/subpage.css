@@ -1,0 +1,366 @@
+/* The shared frame of the redesign's subpages (owner, 2026-11-26; board in the session notes, podstrona-kadr).
+   Only the first screen's grammar and the ending are shared; the middle belongs to each page. Sizes come
+   from the site's system (system.css) and the approved frame: Mattone for titles, Satoshi for reading,
+   the bar's mono for labels and facts. Each page may set its own paper and ink with --sp-bg / --sp-fg. */
+
+@font-face {
+  font-family: 'Mattone';
+  font-weight: 900;
+  font-display: swap;
+  src: url('/fonts/mattone/Mattone-Black.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Mattone';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/mattone/Mattone-Bold.woff2') format('woff2');
+}
+
+.sp {
+  --sp-bg: var(--sys-paper);
+  --sp-fg: var(--sys-ink);
+  --sp-fg-2: rgba(43, 38, 32, 0.72);
+  --sp-fg-3: rgba(43, 38, 32, 0.42);
+  --sp-mono: ui-monospace, Menlo, monospace;
+  --sp-in: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  width: 100%;
+  background: var(--sp-bg);
+  color: var(--sp-fg);
+  overflow-x: clip;
+}
+
+.sp-label {
+  margin: 0;
+  font: 400 var(--sys-micro) / 1.4 var(--sp-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sp-fg-2);
+}
+
+/* ---------- first screen ---------- */
+.sp-open {
+  position: relative;
+  min-height: max(100svh, 720px);
+  padding: calc(var(--sys-s8) + var(--sys-s3)) var(--sys-margin) var(--sys-s6);
+  display: grid;
+  grid-template-columns: minmax(0, 620px) 1fr;
+  grid-template-rows: auto 1fr auto;
+  column-gap: var(--sys-s5);
+}
+.sp-open__text {
+  grid-column: 1;
+  grid-row: 1;
+}
+.sp-title {
+  margin: var(--sys-s4) 0 0;
+  max-width: 600px;
+  font:
+    900 clamp(34px, 4.13vw, 80px) / 1.04 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.sp-line {
+  margin: var(--sys-s4) 0 0;
+  max-width: 44ch;
+  font: 400 14px / 1.6 var(--sp-mono);
+  color: var(--sp-fg-2);
+}
+.sp-open__obj {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.sp-facts {
+  grid-column: 1;
+  grid-row: 3;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sys-s4) var(--sys-s5);
+  max-width: 600px;
+}
+.sp-facts dt {
+  margin-bottom: 10px;
+  font: 400 var(--sys-micro) / 1 var(--sp-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sp-fg-3);
+}
+.sp-facts dd {
+  margin: 0;
+  font:
+    700 15px / 1.35 'Mattone',
+    system-ui,
+    sans-serif;
+}
+.sp-facts small {
+  display: block;
+  margin-top: 4px;
+  font: 400 12px / 1.5 var(--sp-mono);
+  color: var(--sp-fg-2);
+}
+
+/* words rise out of their own line (as on the home page) */
+.sp-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* the mask a word rises through: room on every side for accents (Ś, Ż), tails (ą, ę, g) and
+     the heavy type's overhang, so a word that has risen is never cut; the margins keep the layout */
+  padding: 0.3em 0.08em;
+  margin: -0.3em -0.08em;
+}
+.sp-word > span {
+  display: inline-block;
+}
+
+/* entry: the frame grows in. CSS only, so it plays on the first paint, before any script. */
+@media (prefers-reduced-motion: no-preference) {
+  .sp-open .sp-word > span {
+    animation: sp-rise 0.9s var(--sp-in) both;
+    animation-delay: calc(0.15s + var(--i) * 70ms);
+  }
+  .sp-open .sp-in {
+    animation: sp-up 0.8s var(--sp-in) both;
+    animation-delay: calc(0.15s + var(--i) * 70ms);
+  }
+  .sp-open__obj > * {
+    animation: sp-swell 1.3s var(--sp-in) 0.25s both;
+  }
+}
+@keyframes sp-rise {
+  from {
+    transform: translateY(calc(100% + 0.4em));
+  }
+}
+@keyframes sp-up {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sys-s3));
+  }
+}
+@keyframes sp-swell {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+/* parts further down come in when they reach the screen (reveal.tsx) */
+@media (prefers-reduced-motion: no-preference) {
+  .sp-reveal[data-rv-ready] [data-rv]:not([data-in]) .sp-word > span {
+    transform: translateY(calc(100% + 0.4em));
+  }
+  .sp-reveal[data-rv-ready] [data-rv] .sp-word > span {
+    transition: transform 0.9s var(--sp-in) calc(var(--i, 0) * 60ms);
+  }
+  .sp-reveal[data-rv-ready] [data-rv='up']:not([data-in]) {
+    opacity: 0;
+    transform: translateY(var(--sys-s5));
+  }
+  .sp-reveal[data-rv-ready] [data-rv='up'] {
+    transition:
+      opacity 0.9s var(--sp-in) var(--d, 0s),
+      transform 1.1s var(--sp-in) var(--d, 0s);
+  }
+}
+
+/* ---------- ending: contact (from the home page), then the door ---------- */
+.sp-end {
+  position: relative;
+  background: var(--sys-paper);
+  color: var(--sys-ink);
+}
+
+/* the runway: the band stretches over it, the door itself sticks to the bottom of the screen */
+.sp-door-run {
+  --door-h: max(520px, 58svh);
+  position: relative;
+  height: calc(var(--door-h) + var(--run) * 100svh);
+  border-top: 1px solid rgba(43, 38, 32, 0.13);
+  background: var(--sys-paper);
+}
+/* the stretch shows as a widening green seam under the band's top edge. Everything the pull moves
+   is a transform or an opacity: door.tsx plays them on the page's scroll timeline, so the browser
+   keeps them with the scroll (they read --pull only where there is no scroll timeline) */
+.sp-door__seam {
+  position: absolute;
+  left: var(--sys-margin);
+  right: var(--sys-margin);
+  top: -1px;
+  height: 3px;
+  background: var(--sys-liquid);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--pull, 0));
+}
+.sp-door {
+  position: sticky;
+  top: calc(100svh - var(--door-h));
+  height: var(--door-h);
+  overflow: hidden;
+  padding: var(--sys-s6) var(--sys-margin) 0;
+}
+.sp-door__next {
+  display: inline-block;
+  margin-top: var(--sys-s3);
+  font:
+    900 clamp(34px, calc((100vw - 2 * var(--sys-margin)) * 0.033), 104px) / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.03em;
+  color: var(--sys-ink);
+  text-decoration: none;
+  transform-origin: 0 100%;
+  transform: scale(calc(1 + var(--pull, 0) * 0.25));
+}
+.sp-door__tail {
+  color: #b5b0a7;
+  transition: color 0.4s ease;
+}
+.sp-door[data-pulled] .sp-door__tail {
+  color: var(--sys-ink);
+}
+.sp-door__line {
+  margin: var(--sys-s3) 0 0;
+  max-width: 40ch;
+  font:
+    400 19px / 1.5 var(--font-sans),
+    system-ui,
+    sans-serif;
+  color: var(--sp-fg-2, rgba(43, 38, 32, 0.72));
+  opacity: calc(1 - var(--pull, 0) * 1.6);
+}
+/* a glimpse of the next page's first screen: it rises and straightens as the band is pulled */
+.sp-door__peek {
+  position: absolute;
+  right: var(--sys-margin);
+  top: 200px;
+  width: min(560px, 38vw);
+  height: 420px;
+  overflow: hidden;
+  transform: translate(calc(var(--pull, 0) * 60px), calc(var(--pull, 0) * -120px))
+    rotate(calc(2.2deg - var(--pull, 0) * 2.2deg));
+  box-shadow: 0 30px 60px rgba(43, 38, 32, 0.18);
+}
+.sp-door__pull {
+  position: absolute;
+  left: var(--sys-margin);
+  bottom: 40px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 400 10.5px / 1 var(--sp-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(43, 38, 32, 0.72);
+}
+.sp-door__pull b {
+  position: relative;
+  width: 120px;
+  height: 1px;
+  background: var(--sys-ink);
+}
+.sp-door__pull i {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 100%;
+  height: 3px;
+  background: var(--sys-liquid);
+  transform-origin: 0 50%;
+  /* 34px of the 120px at rest, all of it pulled through */
+  transform: scaleX(calc(0.2833 + var(--pull, 0) * 0.7167));
+}
+
+/* going through the door: the next page's ground opens out of its glimpse to fill the screen */
+.sp-door__veil {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  transition: clip-path 0.62s cubic-bezier(0.7, 0, 0.15, 1);
+}
+
+/* coming through a door the title is already set (it flew in from the card): its words do not rise.
+   The page-wide flag covers the swap; the title's own data-arrived keeps it for as long as it stands,
+   so the rise never restarts (door.tsx, DoorArrival) */
+html[data-door-in] .sp-open h1 .sp-word > span,
+.sp-open h1[data-arrived] .sp-word > span {
+  animation: none;
+}
+/* the card's question rides in the veil, where it stood on the card */
+.sp-door__words {
+  position: absolute;
+  margin: 0;
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 700px) {
+  .sp-open {
+    min-height: 0;
+    padding: calc(var(--sys-s7) + var(--sys-s1)) var(--sys-margin) var(--sys-s5);
+    display: block;
+  }
+  .sp-title {
+    margin-top: 20px;
+    font-size: 33px;
+  }
+  .sp-line {
+    margin-top: 18px;
+    font-size: 13px;
+  }
+  .sp-open__obj {
+    margin-top: var(--sys-s4);
+  }
+  .sp-facts {
+    margin-top: var(--sys-s4);
+    gap: 26px 20px;
+  }
+  .sp-door-run {
+    --door-h: max(470px, 62svh);
+  }
+  .sp-door {
+    padding-top: 44px;
+  }
+  .sp-door__next {
+    font-size: calc((100vw - 2 * var(--sys-margin)) / 8.6);
+    white-space: normal;
+  }
+  .sp-door__line {
+    font-size: 16px;
+  }
+  .sp-door__peek {
+    top: auto;
+    bottom: -40px;
+    right: -30px;
+    width: 300px;
+    height: 240px;
+    transform: translate(calc(var(--pull, 0) * 60px), calc(var(--pull, 0) * -90px))
+      rotate(calc(2.2deg - var(--pull, 0) * 2.2deg));
+  }
+}
+
+/* reduced motion: the door is a plain section, its title a link */
+@media (prefers-reduced-motion: reduce) {
+  .sp-door-run {
+    height: auto;
+  }
+  .sp-door {
+    position: relative;
+    top: auto;
+  }
+  .sp-door__pull {
+    display: none;
+  }
+}

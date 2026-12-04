@@ -22,7 +22,7 @@ vi.mock('next-intl', () => ({
 
 // Mock navigation
 const replace = vi.fn()
-vi.mock('@/i18n/navigation', () => ({
+vi.mock('@/i18n/navigation-legacy', () => ({
   usePathname: vi.fn(() => '/test'),
   useRouter: vi.fn(() => ({
     replace,

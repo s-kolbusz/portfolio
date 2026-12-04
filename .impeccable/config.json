@@ -1,0 +1,71 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": ["cook/ciecz-na-wprost/index.html"],
+        "createdAt": "2026-11-16T10:27:31.080Z",
+        "reason": "agent: test still reuses the site's existing --background token from src/app/globals.css; palette is out of scope for this material test"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": ["cook/ciecz-ruch/index.html"],
+        "createdAt": "2026-11-16T11:32:03.038Z",
+        "reason": "agent: motion test reuses the site's existing --background token from src/app/globals.css; palette is out of scope for this test"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": ["cook/ciecz-czastki/index.html"],
+        "createdAt": "2026-11-16T12:40:56.798Z",
+        "reason": "agent: liquid test reuses the site's existing --background token from src/app/globals.css; palette is out of scope for this test"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": ["cook/nawigacja/index.html"],
+        "createdAt": "2026-11-17T14:07:22.476Z",
+        "reason": "paper #fbf9f4 is the hero's background on the accepted liquid test page (owner accepted 2026-11-17); the nav sketch must match it"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": ["cook/nawigacja/skala.html"],
+        "createdAt": "2026-11-17T15:49:43.652Z",
+        "reason": "paper #fbf9f4 is the hero background accepted by the owner on 2026-11-17; the menu stills must match it"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": ["cook/nawigacja/skala.html"],
+        "createdAt": "2026-11-17T15:49:43.670Z",
+        "reason": "tracking is only on short mono labels (tick numbers, footer links, CLOSE), the hero's SEE THE WORK style; no body text is tracked"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": ["cook/akt3/index.html"],
+        "createdAt": "2026-11-18T09:51:43.170Z",
+        "reason": "Claude: the <img id=ph> in this still page gets its src from script on load; not a broken image"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": ["cook/akt3/index.html"],
+        "createdAt": "2026-11-18T09:51:43.190Z",
+        "reason": "Claude: paper #fbf9f4 is the site's size-system colour (src/app/system.css), set in earlier sessions"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": ["cook/kontakt/index.html"],
+        "createdAt": "2026-11-24T15:12:56.227Z",
+        "reason": "site's established paper colour --sys-paper #fbf9f4 used by every redesigned section; mock must match it"
+      }
+    ]
+  }
+}
