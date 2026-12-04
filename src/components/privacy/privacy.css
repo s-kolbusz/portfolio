@@ -1,0 +1,103 @@
+/* The privacy policy: a reading page in the subpage frame's grammar (subpage.css). The title screen is
+   the frame's first screen without the object and the facts, so it is only as tall as its text; each
+   part is a numbered mono heading beside its text, the reading column in Satoshi at a comfortable
+   measure. */
+
+.pv-open.sp-open {
+  min-height: 0;
+  display: block;
+  padding-bottom: var(--sys-s7);
+}
+.pv-title {
+  max-width: 14ch;
+}
+.pv-updated {
+  margin: var(--sys-s3) 0 0;
+  font: 400 var(--sys-micro) / 1.4 var(--sp-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sp-fg-3);
+}
+
+.pv-part {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  column-gap: var(--sys-s5);
+  margin: 0 var(--sys-margin);
+  padding: var(--sys-s5) 0 var(--sys-s6);
+  border-top: var(--sys-line) solid var(--sp-fg);
+}
+.pv-part:last-of-type {
+  margin-bottom: var(--sys-s7);
+}
+.pv-head {
+  margin: 0;
+  font:
+    700 clamp(18px, 1.6vw, 26px) / 1.2 'Mattone',
+    system-ui,
+    sans-serif;
+  text-wrap: balance;
+}
+.pv-num {
+  display: block;
+  margin-bottom: var(--sys-s2);
+  font: 400 var(--sys-label) / 1 var(--sp-mono);
+  letter-spacing: 0.3em;
+  color: var(--sp-fg-3);
+}
+
+.pv-body {
+  max-width: 64ch;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.pv-body p {
+  margin: 0 0 1em;
+}
+.pv-body p:last-child {
+  margin-bottom: 0;
+}
+.pv-body a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: var(--sys-line);
+  text-underline-offset: 0.2em;
+}
+.pv-body a:hover {
+  text-decoration-color: var(--sys-liquid);
+}
+.pv-body code {
+  font: 400 0.88em var(--sp-mono);
+  padding: 0.1em 0.35em;
+  background: var(--sys-light);
+  overflow-wrap: anywhere;
+}
+
+.pv-list {
+  margin: var(--sys-s3) 0;
+}
+.pv-list > div {
+  padding: var(--sys-s2) 0;
+  border-top: var(--sys-line) solid rgba(43, 38, 32, 0.16);
+}
+.pv-list dt {
+  font:
+    700 15px / 1.35 'Mattone',
+    system-ui,
+    sans-serif;
+}
+.pv-list dd {
+  margin: 6px 0 0;
+  color: var(--sp-fg-2);
+}
+
+@media (max-width: 767px) {
+  .pv-part {
+    grid-template-columns: 1fr;
+    row-gap: var(--sys-s3);
+    padding: var(--sys-s4) 0 var(--sys-s5);
+  }
+  .pv-body {
+    font-size: 16px;
+  }
+}
