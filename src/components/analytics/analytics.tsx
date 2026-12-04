@@ -78,22 +78,35 @@ const tracker = `(() => {
   for (const level of ['warn', 'error']) {
     const original = console[level];
     console[level] = function (...args) {
-      const message = args.map((a) => (a instanceof Error ? a.message : String(a))).join(' ');
-      crumb({ category: 'console', level: level === 'warn' ? 'warning' : 'error', message: message.slice(0, 300) });
+      // Never let the record break the call: an object whose toString throws is skipped.
+      try {
+        const text = (a) => (a instanceof Error ? a.message : typeof a === 'string' ? a : String(a));
+        crumb({ category: 'console', level: level === 'warn' ? 'warning' : 'error', message: args.map(text).join(' ').slice(0, 300) });
+      } catch {}
       return original.apply(this, args);
     };
   }
+  // Failed requests only. Cancelled ones (Next aborts them on every quick page change) and opaque
+  // cross-site answers say nothing and would push real entries out. No query, no fragment.
   const fetchOriginal = window.fetch;
+  const where = (input) => {
+    try {
+      const url = String(input instanceof Request ? input.url : input);
+      return /^(data|blob):/.test(url) ? url.slice(0, 5) + '…' : url.split(/[?#]/)[0].slice(0, 200);
+    } catch {
+      return '';
+    }
+  };
   window.fetch = function (input, init) {
-    const url = String(input instanceof Request ? input.url : input).split('?')[0];
+    const url = where(input);
     const method = (init && init.method) || (input instanceof Request ? input.method : 'GET');
     return fetchOriginal.apply(this, arguments).then(
       (res) => {
-        if (!res.ok) crumb({ category: 'fetch', level: 'warning', data: { method, url, status_code: res.status } });
+        if (!res.ok && res.type !== 'opaque') crumb({ category: 'fetch', level: 'warning', data: { method, url, status_code: res.status } });
         return res;
       },
       (err) => {
-        crumb({ category: 'fetch', level: 'error', data: { method, url, reason: String(err) } });
+        if (!err || err.name !== 'AbortError') crumb({ category: 'fetch', level: 'error', data: { method, url, reason: String(err) } });
         throw err;
       }
     );

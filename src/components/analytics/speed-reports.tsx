@@ -49,7 +49,7 @@ const target = (metric: Metric): Record<string, string> => {
     const element = describe(last?.element)
     return {
       ...(element ? { 'lcp.element': element } : {}),
-      ...(last?.url ? { 'lcp.url': last.url } : {}),
+      ...(last?.url ? { 'lcp.url': last.url.split(/[?#]/)[0].slice(0, 200) } : {}),
     }
   }
   if (metric.name === 'CLS') {
