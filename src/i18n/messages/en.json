@@ -804,7 +804,7 @@
     }
   },
   "agentsPage": {
-    "meta_title": "How I work with AI agents · Sebastian Kolbusz",
+    "meta_title": "How I work with AI agents",
     "meta_description": "Six rules I follow when I work with AI agents: verification by tools, a plan before code, decisions in files, small sessions, a read test, and what stays with me.",
     "name": "How I work with agents",
     "label": "How I work with agents · 6 rules",
