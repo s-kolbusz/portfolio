@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Portfolio — Existing identity refinement</title>
+    <link rel="stylesheet" href="board.css" />
+  </head>
+  <body>
+    <header class="board-header">
+      <div>
+        <p class="eyebrow">Portfolio / Refinement 01 / Replacement preview</p>
+        <h1>The existing identity, brought into focus.</h1>
+      </div>
+      <p class="scope">
+        Current theme tokens · Original WebGL shader<br />Design preview — no enquiries are sent.
+      </p>
+    </header>
+    <main>
+      <section class="toolbar" aria-label="Preview controls">
+        <label
+          >Scene<select id="scene">
+            <option value="home">Home → selected work</option>
+            <option value="case">Zakofy → enquiry</option>
+            <option value="contact">Contact</option>
+          </select></label
+        >
+        <label
+          >Viewport<select id="size">
+            <option value="0">Phone · 390 × 844</option>
+            <option value="1">Tablet · 1024 × 768</option>
+            <option value="2" selected>Laptop · 1440 × 900</option>
+            <option value="3">Desktop · 1920 × 1080</option>
+            <option value="4">Ultrawide · 3440 × 1440</option>
+          </select></label
+        >
+        <label
+          >Theme<select id="theme">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select></label
+        >
+        <label
+          >Language<select id="lang">
+            <option value="en">English</option>
+            <option value="pl">Polski</option>
+          </select></label
+        >
+        <label class="check"><input id="motion" type="checkbox" checked /> Motion</label
+        ><button id="replay" class="utility">Replay</button
+        ><a id="full" class="utility" href="scene.html" target="_blank" rel="noopener"
+          >Open preview ↗</a
+        ><a class="utility" href="https://kolbusz.xyz/en" target="_blank" rel="noopener"
+          >Current site ↗</a
+        >
+      </section>
+      <div class="frame-meta">
+        <span id="caption" aria-live="polite"></span
+        ><span>Scroll inside the preview · scaled to fit</span>
+      </div>
+      <div class="stage" id="stage">
+        <div id="frame-wrap"><iframe id="preview" title="Refined portfolio preview"></iframe></div>
+      </div>
+      <section class="notes">
+        <div>
+          <h2>Preserved</h2>
+          <p>
+            Original emerald and neutral theme values, original blob shader, Fraunces / Satoshi /
+            JetBrains Mono. The serif name remains the introduction; technical detail remains part
+            of the identity.
+          </p>
+        </div>
+        <div>
+          <h2>Changed</h2>
+          <p>
+            Work follows the opening directly. Project imagery is visible without hovering. The same
+            navigation follows you into the case and enquiry.
+          </p>
+        </div>
+        <div>
+          <h2>Scope</h2>
+          <p>
+            A close visual refinement with three navigable scenes. Draft copy and existing project
+            captures; About / Services / Lab link to planning context. Delivery and final motion
+            choreography are not implemented.
+          </p>
+        </div>
+      </section>
+    </main>
+    <script src="refinement-board.js"></script>
+  </body>
+</html>
