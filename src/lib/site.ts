@@ -9,10 +9,11 @@ export const SITE_NAME = 'Sebastian Kolbusz'
  */
 export const SITE_ROLE = 'Creative Developer · Full-stack Engineer'
 export const SITE_DESCRIPTION =
-  'Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.'
+  'Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.'
 export const SITE_TWITTER_HANDLE = '@s_kolbusz'
-export const SITE_SOCIAL_IMAGE_PATH = '/og-image'
-export const SITE_SOCIAL_IMAGE_ALT = 'Sebastian Kolbusz - High-performance web engineering'
+/** The share card for the home page, made by scripts/og/generate-og.mjs like the subpages' cards. */
+export const SITE_SOCIAL_IMAGE_PATH = '/og/home.png'
+export const SITE_SOCIAL_IMAGE_ALT = 'Sebastian Kolbusz'
 
 export function toAbsoluteSiteUrl(pathname: string) {
   return `${SITE_ORIGIN}${pathname.startsWith('/') ? pathname : `/${pathname}`}`

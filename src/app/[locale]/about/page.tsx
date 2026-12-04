@@ -15,6 +15,7 @@ export async function generateMetadata(props: {
     title: t('meta_title'),
     description: t('meta_description'),
     path: '/about',
+    card: { path: `/og/about-${locale}.png`, alt: t('title') },
   })
 }
 

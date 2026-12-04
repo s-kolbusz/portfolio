@@ -148,3 +148,24 @@ test("the home page's server HTML links to every built subpage, so crawlers find
     expect(html).toContain(`href="/${locale}/agents"`)
   }
 })
+
+test('every page of the new site shares its own card, and the card is served', async ({
+  request,
+}) => {
+  const cards = [
+    ['/en', '/og/home.png'],
+    ['/pl', '/og/home.png'],
+    ['/en/about', '/og/about-en.png'],
+    ['/pl/about', '/og/about-pl.png'],
+    ['/en/agents', '/og/agents-en.png'],
+    ['/pl/agents', '/og/agents-pl.png'],
+  ]
+  for (const [path, card] of cards) {
+    const html = await (await request.get(path)).text()
+    expect(html, path).toContain(`<meta property="og:image" content="https://kolbusz.xyz${card}"`)
+    expect(html, path).toContain(`<meta name="twitter:image" content="https://kolbusz.xyz${card}"`)
+    const image = await request.get(card)
+    expect(image.status(), card).toBe(200)
+    expect(image.headers()['content-type'], card).toBe('image/png')
+  }
+})

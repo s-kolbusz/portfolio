@@ -14,6 +14,25 @@ import {
 } from './page-metadata'
 
 describe('page metadata', () => {
+  it('gives a subpage its own share card when it has one', () => {
+    const metadata = buildStaticPageMetadata({
+      locale: 'pl',
+      title: 'Kim jestem',
+      description: 'x'.repeat(MIN_DESCRIPTION_LENGTH),
+      path: '/about',
+      card: { path: '/og/about-pl.png', alt: 'Nie wierzę na słowo.' },
+    })
+    const card = {
+      url: 'https://kolbusz.xyz/og/about-pl.png',
+      width: 1200,
+      height: 630,
+      alt: 'Nie wierzę na słowo.',
+    }
+
+    expect(metadata.openGraph?.images).toEqual([card])
+    expect(metadata.twitter?.images).toEqual([card.url])
+  })
+
   it('builds home metadata', () => {
     const metadata = buildHomePageMetadata({
       locale: 'en',
@@ -31,14 +50,14 @@ describe('page metadata', () => {
             "x-default": "https://kolbusz.xyz/en",
           },
         },
-        "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
+        "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
         "openGraph": {
-          "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
+          "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
           "images": [
             {
-              "alt": "Sebastian Kolbusz - High-performance web engineering",
+              "alt": "Sebastian Kolbusz",
               "height": 630,
-              "url": "https://kolbusz.xyz/og-image",
+              "url": "https://kolbusz.xyz/og/home.png",
               "width": 1200,
             },
           ],
@@ -54,9 +73,9 @@ describe('page metadata', () => {
         "twitter": {
           "card": "summary_large_image",
           "creator": "@s_kolbusz",
-          "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
+          "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
           "images": [
-            "https://kolbusz.xyz/og-image",
+            "https://kolbusz.xyz/og/home.png",
           ],
           "title": "Sebastian Kolbusz | Creative Developer · Full-stack Engineer",
         },
@@ -81,12 +100,12 @@ describe('page metadata', () => {
             "x-default": "https://kolbusz.xyz/legacy/en/cv",
           },
         },
-        "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
+        "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
         "openGraph": {
-          "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
+          "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
           "images": [
             {
-              "alt": "Sebastian Kolbusz - High-performance web engineering",
+              "alt": "Sebastian Kolbusz",
               "height": 630,
               "url": "https://kolbusz.xyz/images/og-image.png",
               "width": 1200,
@@ -102,7 +121,7 @@ describe('page metadata', () => {
         "twitter": {
           "card": "summary_large_image",
           "creator": "@s_kolbusz",
-          "description": "Developer in Zakopane, Poland, building animated websites with GSAP and WebGL. stronypodhale.pl is my studio for Podhale small businesses.",
+          "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
           "images": [
             "https://kolbusz.xyz/images/og-image.png",
           ],
@@ -134,7 +153,7 @@ describe('page metadata', () => {
           "description": "Selected case studies covering high-performance websites, SaaS interfaces, and digital platforms built with clarity, speed, and measurable outcomes.",
           "images": [
             {
-              "alt": "Sebastian Kolbusz - High-performance web engineering",
+              "alt": "Sebastian Kolbusz",
               "height": 630,
               "url": "https://kolbusz.xyz/images/og-image.png",
               "width": 1200,

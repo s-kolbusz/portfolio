@@ -25,7 +25,7 @@ const DEFAULT_SOCIAL_IMAGE = {
 
 /**
  * The old site's share picture: a ready 1200x630 file in its own design. The old site at /legacy is
- * noindex, but its links still get shared, and /og-image has no route (a 404 on every page).
+ * noindex, but its links still get shared.
  */
 const LEGACY_SOCIAL_IMAGE = {
   ...DEFAULT_SOCIAL_IMAGE,
@@ -70,6 +70,9 @@ type LocalizedMetadataInput = {
   /** a page of the old site at /legacy/<locale> */
   legacy?: boolean
 }
+
+/** A page's own 1200x630 share card (public/og/, made by scripts/og/generate-og.mjs). */
+type ShareCard = { path: string; alt: string }
 
 type PageMetadataInput = LocalizedMetadataInput & {
   absoluteTitle?: boolean
@@ -203,13 +206,15 @@ export function buildStaticPageMetadata({
   description,
   path,
   legacy,
-}: LocalizedMetadataInput): Metadata {
+  card,
+}: LocalizedMetadataInput & { card?: ShareCard }): Metadata {
   return buildPageMetadata({
     locale,
     title,
     description,
     path,
     legacy,
+    images: card ? [{ url: card.path, width: 1200, height: 630, alt: card.alt }] : undefined,
   })
 }
 
