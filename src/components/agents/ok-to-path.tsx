@@ -7,6 +7,8 @@ import { useScrollStore } from '@/lib/stores'
 import { setWheelFactor } from '@/lib/wheel-speed'
 
 import { screenH } from './screen'
+import { hiddenWithin, onScroll, onScrollThread, shownWithin, swaps } from './scroll-swap'
+import { touchScreen } from './touch'
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const span = (t: number, from: number, to: number) => clamp01((t - from) / (to - from))
@@ -42,9 +44,11 @@ const glyphs = (el: HTMLElement) => {
 export function OkToPath({ ok }: { ok: string }) {
   const lenis = useScrollStore((state) => state.lenis)
   const flyRef = useRef<HTMLParagraphElement>(null)
+  const inkRef = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
     const fly = flyRef.current
+    const ink = inkRef.current
     const track = document.querySelector<HTMLElement>('.ag-r1__track')
     const pin = track?.querySelector<HTMLElement>('.ag-r1__pin')
     const from = pin?.querySelector<HTMLElement>('.ag-ok p')
@@ -59,20 +63,47 @@ export function OkToPath({ ok }: { ok: string }) {
     // the track is the scroll it takes, and each Enter pushes the list up one row, as a terminal does
     const pTrack = list?.closest<HTMLElement>('.ag-path__track')
     const stage = list?.closest<HTMLElement>('.ag-path__stage')
-    if (!fly || !track || !pin || !from || !r2 || !list || !okLi || !to || !pTrack || !stage) return
+    if (
+      !fly ||
+      !ink ||
+      !track ||
+      !pin ||
+      !from ||
+      !r2 ||
+      !list ||
+      !okLi ||
+      !to ||
+      !pTrack ||
+      !stage
+    )
+      return
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // touch screens (touch.ts): nothing travels over the page. Rule 1's "done" stays in the run
+    // and rule 2's paper rises over it; the path's last line waits empty under the caret, and the
+    // path is written in its stage, which sticks to the screen as on computers
+    const touch = touchScreen()
+    const win = fly.closest<HTMLElement>('.ag-okwin')
+    if (touch && win) win.hidden = true
     const rows = Array.from(list.children) as HTMLElement[]
     const okAt = rows.indexOf(okLi)
     const steps = rows.filter((li) => li !== okLi)
     const letters = Array.from(okLi.querySelectorAll<HTMLElement>('.ag-ok__l'))
     // the same word while it travels: erased there, so it reaches the path as an empty line
-    const flyLetters = Array.from(fly.querySelectorAll<HTMLElement>('.ag-okfly__l'))
+    // On touch screens the word travels as two copies, the run's green one above rule 2's paper
+    // edge and the ink one below it, each in a window whose edge is the paper's, moved by the browser
+    // on its scroll (a split written by a script trailed the iPhone's scroll and shook)
+    const flies = [fly, ink]
+    const wins = flies.map((f) => f.closest<HTMLElement>('.ag-okwin')!)
+    const ins = flies.map((f) => f.parentElement!)
+    const flyLetters = flies.map((f) => Array.from(f.querySelectorAll<HTMLElement>('.ag-okfly__l')))
     const flyCur = fly.querySelector<HTMLElement>('.ag-okfly__cur')
     // the caret's state is the same on the travelling word and on the path's line
     const mark = (name: string, on: boolean) => {
       okLi.toggleAttribute(name, on)
-      fly.toggleAttribute(name, on)
+      flies.forEach((f) => f.toggleAttribute(name, on))
     }
+    const swapped = swaps()
+    let thread = false
     const n = steps.length
 
     // a share of the page's base wheel speed (wheel-speed.ts), so letting go returns to the base
@@ -171,6 +202,44 @@ export function OkToPath({ ok }: { ok: string }) {
       pTrack.style.marginBottom = `${(tops[0] - tops[okAt]).toFixed(1)}px`
       r2.style.position = held[0]
       r2.style.top = held[1]
+
+      // touch screens: the browser makes the swaps (run's word -> travelling word -> path's line)
+      // and moves the paper's edge through the travelling word (scroll-swap.ts)
+      const quiet = note ? [from, okLi, note] : [from, okLi]
+      swapped.clear(...flies, ...quiet)
+      ins.forEach((el) => el.style.removeProperty('transform'))
+      thread = !touch && onScrollThread()
+      wins.forEach((w) => w.toggleAttribute('data-thread', thread))
+      wins[1].hidden = !thread
+      if (thread) {
+        quiet.forEach((el) => (el.style.visibility = ''))
+        const WH = vh * 3
+        const e0 = r2Y - start
+        const e1 = r2Y - end
+        const move = (el: HTMLElement, a: number, b: number) =>
+          swapped.add(
+            onScroll(
+              el,
+              [
+                { transform: `translateY(${a.toFixed(1)}px)` },
+                { transform: `translateY(${b.toFixed(1)}px)` },
+              ],
+              start,
+              end,
+              'both'
+            )
+          )
+        // the green window ends at the edge, the ink window starts there; each holds its word still
+        move(wins[0], e0 - WH, e1 - WH)
+        move(ins[0], WH - e0, WH - e1)
+        move(wins[1], e0, e1)
+        move(ins[1], -e0, -e1)
+        wins.forEach((w) => w.style.setProperty('--wh', `${WH.toFixed(1)}px`))
+        flies.forEach((f) => swapped.add(shownWithin(f, start, end)))
+        swapped.add(hiddenWithin(from, start, 1e7))
+        if (note) swapped.add(hiddenWithin(note, start, 1e7))
+        swapped.add(hiddenWithin(okLi, 0, end))
+      }
     }
 
     // One caret writes the whole line of work, as a tape of keys: it erases the agent's "done" (L
@@ -201,7 +270,7 @@ export function OkToPath({ ok }: { ok: string }) {
     // what the tape looks like at a point: the travelling word, the steps, the caret's line
     const paint = () => {
       const erased = Math.min(at, L)
-      flyLetters.forEach((l, i) => l.toggleAttribute('hidden', i >= L - erased))
+      flyLetters.forEach((ls) => ls.forEach((l, i) => l.toggleAttribute('hidden', i >= L - erased)))
       const okShown = at <= L ? L - at : at >= finalAt ? at - finalAt : 0
       letters.forEach((l, i) => l.toggleAttribute('hidden', i >= okShown))
       let entered = 0
@@ -269,27 +338,36 @@ export function OkToPath({ ok }: { ok: string }) {
       const t = clamp01((y - start) / (end - start))
       const flying = t > 0 && t < 1
       const onPath = t >= 1
-      from.style.visibility = t > 0 ? 'hidden' : ''
-      if (note) note.style.visibility = t > 0 ? 'hidden' : ''
-      fly.toggleAttribute('hidden', !flying)
-      okLi.style.visibility = onPath ? '' : 'hidden'
+      // (on touch screens the browser shows and hides them; the travelling word is drawn a little
+      // before and after its stretch, ready for the frame the scroll reaches it)
+      const lead = thread ? screenH() * 0.5 : 0
+      const near = touch ? false : thread ? y > start - lead && y < end + lead : flying
+      if (!thread && !touch) {
+        from.style.visibility = t > 0 ? 'hidden' : ''
+        if (note) note.style.visibility = t > 0 ? 'hidden' : ''
+        okLi.style.visibility = onPath ? '' : 'hidden'
+      }
+      flies.forEach((f) => f.toggleAttribute('hidden', touch || !near))
       wheelFly = flying ? 1 - 0.3 * Math.sin(Math.PI * t) : 1
 
-      if (flying) {
+      if (near) {
         // the paper's edge crosses the word (a hard line); then it takes the path's size, its top
         // held where it stood
         const z = glide(span(t, 0.35, 1))
-        const s = fly.style
-        s.transform = `translate(${lerp(A.x, B.x, z).toFixed(1)}px, ${H.toFixed(1)}px)`
-        s.fontSize = `${lerp(A.fs, B.fs, z).toFixed(2)}px`
-        s.lineHeight = `${lerp(A.lh, B.lh, z).toFixed(2)}px`
-        s.setProperty('--cut', `${(r2Y - y - H).toFixed(1)}px`)
-        if (flyCur) s.setProperty('--cy', `${flyCur.offsetTop.toFixed(1)}px`)
+        for (const f of flies) {
+          const s = f.style
+          s.transform = `translate(${lerp(A.x, B.x, z).toFixed(1)}px, ${H.toFixed(1)}px)`
+          s.fontSize = `${lerp(A.fs, B.fs, z).toFixed(2)}px`
+          s.lineHeight = `${lerp(A.lh, B.lh, z).toFixed(2)}px`
+        }
+        fly.style.setProperty('--cut', `${(r2Y - y - H).toFixed(1)}px`)
+        if (flyCur) fly.style.setProperty('--cy', `${flyCur.offsetTop.toFixed(1)}px`)
       }
 
       // the caret goes where the scroll puts it; a scroll resting a hair short of a key (a
       // trackpad's drift) never takes the key back and types it again
-      const pos = tapeAt(t, y)
+      // (on touch screens the agent's "done" is not carried over: the tape starts after its erasing)
+      const pos = touch ? Math.max(L, tapeAt(t, y)) : tapeAt(t, y)
       let next = Math.floor(pos + 0.001)
       if (next === at - 1 && pos > at - 0.6) next = at
       const r = (y - pinStart) / stride
@@ -352,6 +430,10 @@ export function OkToPath({ ok }: { ok: string }) {
       window.removeEventListener('scroll', schedule)
       unResize()
       clearTimeout(idle)
+      swapped.clear(...flies, from, okLi, ...(note ? [note] : []))
+      wins.forEach((w) => w.removeAttribute('data-thread'))
+      wins[1].hidden = true
+      if (win) win.hidden = false
       list.style.transform = ''
       stage.style.position = ''
       stage.style.top = ''
@@ -363,7 +445,7 @@ export function OkToPath({ ok }: { ok: string }) {
       okLi.style.transform = ''
       list.removeAttribute('data-b')
       list.style.removeProperty('--underline')
-      flyLetters.forEach((l) => l.removeAttribute('hidden'))
+      flyLetters.flat().forEach((l) => l.removeAttribute('hidden'))
       letters.forEach((l) => l.removeAttribute('hidden'))
       stepLetters.flat().forEach((l) => l.removeAttribute('data-off'))
       okLi.style.removeProperty('--cx')
@@ -376,19 +458,37 @@ export function OkToPath({ ok }: { ok: string }) {
         li.removeAttribute('data-now')
         li.removeAttribute('data-full')
       })
-      fly.setAttribute('hidden', '')
+      flies.forEach((f) => f.setAttribute('hidden', ''))
       if (braking) setWheel(1)
     }
   }, [lenis])
 
-  return (
-    <p ref={flyRef} className="ag-okfly" aria-hidden="true" hidden>
+  const word = (
+    <>
       {Array.from(ok).map((c, i) => (
         <span key={i} className="ag-okfly__l">
           {c}
         </span>
       ))}
       <b className="ag-okfly__cur" />
-    </p>
+    </>
+  )
+  return (
+    <>
+      <div className="ag-okwin" aria-hidden="true">
+        <div className="ag-okwin__in">
+          <p ref={flyRef} className="ag-okfly" hidden>
+            {word}
+          </p>
+        </div>
+      </div>
+      <div className="ag-okwin ag-okwin--ink" aria-hidden="true" hidden>
+        <div className="ag-okwin__in">
+          <p ref={inkRef} className="ag-okfly" hidden>
+            {word}
+          </p>
+        </div>
+      </div>
+    </>
   )
 }

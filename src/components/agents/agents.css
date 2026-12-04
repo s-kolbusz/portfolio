@@ -158,6 +158,15 @@
 .ag-r1 {
   overflow-x: clip;
 }
+/* touch: no clip between rule 1's sticky screen and the page. Of all the pins on the site only this
+   one sat inside a clipping section, and only this one shook 1-3 px with the finger on the owner's
+   iPhone (2026-12-03): Safari moves a sticky layer on its scrolling thread but the clip of an
+   ancestor on the main thread, a frame apart. The page (main.sp) already clips the sides */
+@media (pointer: coarse) {
+  .ag-r1 {
+    overflow-x: visible;
+  }
+}
 .ag-r1__body {
   display: grid;
   grid-template-columns: 5fr 3.5fr 3.5fr;
@@ -603,6 +612,45 @@
 }
 .ag-okfly[hidden] {
   display: none;
+}
+/* its windows (ok-to-path.tsx). Elsewhere a box with no size that changes nothing; on touch screens
+   ([data-thread]) the green copy shows above rule 2's paper edge and the ink copy below it, each
+   window moved by the browser on its scroll, so the split stays on the edge */
+.ag-okwin {
+  position: fixed;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ag-okwin[hidden] {
+  display: none;
+}
+.ag-okwin[data-thread] {
+  width: 100%;
+  height: var(--wh, 300svh);
+  overflow: hidden;
+}
+.ag-okwin[data-thread] .ag-okwin__in {
+  position: absolute;
+  inset: 0;
+  transform: translateY(0);
+}
+.ag-okwin[data-thread] .ag-okfly {
+  position: absolute;
+  background: none;
+  color: var(--ag-green);
+}
+.ag-okwin--ink[data-thread] .ag-okfly {
+  color: var(--sys-ink);
+}
+.ag-okwin[data-thread] .ag-okfly__cur {
+  background: var(--ag-green);
+}
+.ag-okwin--ink[data-thread] .ag-okfly__cur {
+  background: var(--ag-green-paper);
 }
 .ag-path__n {
   flex: 0 1 15em;
@@ -1849,7 +1897,7 @@
     width: 0;
   }
   to {
-    width: calc(var(--n) * 1ch);
+    width: var(--w, calc(var(--n) * 1ch));
   }
 }
 @keyframes ag-band-in {
@@ -2024,6 +2072,10 @@
   .ag-r3__say {
     font-size: 13.4vw;
   }
+  /* "conversation." is one word wider than the phone's column at the Polish size; it was cut */
+  :lang(en) .ag-r3__say {
+    font-size: 10vw;
+  }
   .ag-r3__grid {
     margin-top: 48px;
   }
@@ -2181,8 +2233,23 @@
     left: var(--ag-x) !important;
     right: var(--ag-x);
   }
+  /* the document's title sits on Linear's row, at the right: the sheet from rule 4 waits under the
+     bar at that same right edge and comes down onto it (file-to-doc.tsx), so it crosses no text */
+  .ag-split__doc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .ag-split__doc > * {
+    flex: 1 0 100%;
+  }
+  .ag-split__doc > h3,
+  .ag-split__doc > h4 {
+    flex: 0 0 auto;
+  }
   .ag-split__linear h4 {
-    margin-top: 32px;
+    margin: 0 0 0 auto;
   }
   .ag-r5__foot {
     padding: 64px var(--ag-x) 96px;
@@ -2221,5 +2288,1279 @@
   }
   .ag-peek {
     padding: 24px;
+  }
+}
+
+/* Progress (progress.tsx) on touch screens: --p is a scroll-driven animation the browser plays with
+   its own scroll, never a value written from a script (which trails the iPhone's threaded scroll and
+   shook every pinned screen). Pinned tracks run from their top at the screen's top to their foot at
+   the screen's foot; the others while a line at --at of the screen sweeps over them, as in the script */
+@property --agp {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@keyframes ag-p {
+  from {
+    --agp: 0;
+  }
+  to {
+    --agp: 1;
+  }
+}
+/* On the page's scroll, between scroll positions in px that progress.tsx measures from the layout
+   (--sdt-a, --sdt-b): a view() timeline counts from the current screen height, which Safari's bar
+   changes as it hides and shows, and every rule moved with it (2026-12-03). Pinned tracks run from
+   their top at the screen's top to their foot at the screen's foot; the others while a line at --at
+   of the small viewport sweeps over them */
+@supports (animation-timeline: scroll(root)) {
+  [data-sdt] {
+    --p: var(--agp);
+    /* longhands only: the build's minifier drops an `animation` shorthand next to
+       animation-timeline (as on /about) */
+    animation-name: ag-p;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-duration: auto;
+    animation-timeline: scroll(root);
+    animation-range: var(--sdt-a, 0px) var(--sdt-b, 1px);
+  }
+}
+
+/* rule 1's paper on touch screens (pinned): the same lift as .ag-me's transform, as keyframes on the
+   page's scroll over the track's own stretch (--sdt-a, --sdt-b, inherited from the track), so the
+   browser moves the paper with its scroll instead of following --p (sampled every 0.005 of --p from
+   the formula above; generated, do not edit by hand). Touch has its own phases and a longer track:
+   with the wide screens' 8% the lift took ~120 px of a finger's scroll, a flick, and read as a jump
+   on the owner's iPhone (2026-12-03): slide .41-.49, lift .49-.61, pan .60-.79, down .80-.88 */
+@media (pointer: coarse) and (min-height: 620px) {
+  .ag-r1__track {
+    height: 400svh;
+  }
+}
+@supports (animation-timeline: scroll(root)) {
+  .ag-r1__track[data-sdt-pin] .ag-me {
+    animation-name: ag-me-lift;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-duration: auto;
+    animation-timeline: scroll(root);
+    animation-range: var(--sdt-a, 0px) var(--sdt-b, 1px);
+  }
+}
+@keyframes ag-me-lift {
+  0.0% {
+    transform: translateX(-102%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  41.0% {
+    transform: translateX(-102%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  41.5% {
+    transform: translateX(-100.8545%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  42.0% {
+    transform: translateX(-97.6172%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  42.5% {
+    transform: translateX(-92.5869%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  43.0% {
+    transform: translateX(-86.0625%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  43.5% {
+    transform: translateX(-78.3428%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  44.0% {
+    transform: translateX(-69.7266%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  44.5% {
+    transform: translateX(-60.5127%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  45.0% {
+    transform: translateX(-51%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  45.5% {
+    transform: translateX(-41.4873%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  46.0% {
+    transform: translateX(-32.2734%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  46.5% {
+    transform: translateX(-23.6572%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  47.0% {
+    transform: translateX(-15.9375%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  47.5% {
+    transform: translateX(-9.4131%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  48.0% {
+    transform: translateX(-4.3828%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  48.5% {
+    transform: translateX(-1.1455%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  49.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  49.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.0051))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.0051) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.0051));
+  }
+  50.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.0197))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.0197) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.0197));
+  }
+  50.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.043))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.043) - (100vw - 2 * var(--ag-x))) *
+            0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.043));
+  }
+  51.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.0741))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.0741) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.0741));
+  }
+  51.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.1121))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.1121) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.1121));
+  }
+  52.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.1563))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.1563) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.1563));
+  }
+  52.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.2056))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.2056) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.2056));
+  }
+  53.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.2593))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.2593) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.2593));
+  }
+  53.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.3164))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.3164) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.3164));
+  }
+  54.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.3762))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.3762) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.3762));
+  }
+  54.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.4376))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.4376) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.4376));
+  }
+  55.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.5))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.5) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.5));
+  }
+  55.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.5624))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.5624) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.5624));
+  }
+  56.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.6238))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.6238) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.6238));
+  }
+  56.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.6836))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.6836) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.6836));
+  }
+  57.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.7407))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.7407) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.7407));
+  }
+  57.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.7944))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.7944) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.7944));
+  }
+  58.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.8437))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.8437) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.8437));
+  }
+  58.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.8879))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.8879) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.8879));
+  }
+  59.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.9259))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.9259) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.9259));
+  }
+  59.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.957))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.957) - (100vw - 2 * var(--ag-x))) *
+            0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.957));
+  }
+  60.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.9803))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.9803) - (100vw - 2 * var(--ag-x))) * 0
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.9803));
+  }
+  60.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.9949))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.9949) - (100vw - 2 * var(--ag-x))) *
+            0.002
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.9949));
+  }
+  61.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.008
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  61.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.0177
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  62.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.0309
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  62.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.0474
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  63.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.0669
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  63.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.0893
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  64.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.1143
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  64.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.1417
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  65.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.1713
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  65.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.2029
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  66.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.2362
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  66.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.271
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  67.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.3072
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  67.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.3444
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  68.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.3826
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  68.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.4213
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  69.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.4606
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  69.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) * 0.5
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  70.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.5394
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  70.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.5787
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  71.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.6174
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  71.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.6556
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  72.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.6928
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  72.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.729
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  73.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.7638
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  73.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.7971
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  74.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.8287
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  74.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.8583
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  75.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.8857
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  75.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.9107
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  76.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.9331
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  76.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.9526
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  77.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.9691
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  77.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.9823
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  78.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.992
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  78.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) *
+            0.998
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  79.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  80.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 1))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 1) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 1));
+  }
+  80.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.9888))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.9888) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.9888));
+  }
+  81.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.957))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.957) - (100vw - 2 * var(--ag-x))) *
+            1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.957));
+  }
+  81.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.9077))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.9077) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.9077));
+  }
+  82.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.8438))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.8438) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.8438));
+  }
+  82.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.7681))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.7681) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.7681));
+  }
+  83.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.6836))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.6836) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.6836));
+  }
+  83.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.5933))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.5933) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.5933));
+  }
+  84.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.5))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.5) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.5));
+  }
+  84.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.4067))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.4067) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.4067));
+  }
+  85.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.3164))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.3164) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.3164));
+  }
+  85.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.2319))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.2319) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.2319));
+  }
+  86.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.1563))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.1563) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.1563));
+  }
+  86.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.0923))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.0923) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.0923));
+  }
+  87.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.043))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.043) - (100vw - 2 * var(--ag-x))) *
+            1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.043));
+  }
+  87.5% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0.0112))
+      translateX(
+        calc(
+          -1 *
+            max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0.0112) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0.0112));
+  }
+  88.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+  100.0% {
+    transform: translateX(0%) translateY(calc(var(--dy, 0px) * 0))
+      translateX(
+        calc(
+          -1 * max(0px, var(--tw, 0px) * (1 + (var(--S) - 1) * 0) - (100vw - 2 * var(--ag-x))) * 1
+        )
+      )
+      scale(calc(1 + (var(--S) - 1) * 0));
+  }
+}
+
+/* Rule 1's held screen on touch screens: nothing on the held screen itself changes while it is held.
+   On the owner's iPhone the whole terminal (list, "done") shook 1 to 3 px up and down against the
+   command line, which stood still in the same frames (recording 2026-12-03, frame by frame): the
+   track played --p and every part of the held screen took it by inheritance, so the held screen's
+   own style changed on every frame of the scroll, and its rows moved and faded by transform and
+   opacity inside it; each of those made Safari place the held screen again from the page's thread,
+   a frame behind the finger. So here the track plays nothing (its --p stays 1), each part that
+   moves plays --p on itself over the same stretch, and what it changes is only paint: ink, grounds
+   and a text shadow, never transform or opacity. The same values as the formulas above. */
+@supports (animation-timeline: scroll(root)) {
+  .ag-r1__track[data-sdt-pin] {
+    animation-name: none;
+  }
+  .ag-r1__track[data-sdt-pin] .ag-rows li,
+  .ag-r1__track[data-sdt-pin] .ag-wait,
+  .ag-r1__track[data-sdt-pin] .ag-me i,
+  .ag-r1__track[data-sdt-pin] .ag-ok {
+    --p: var(--agp);
+    animation-name: ag-p;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-duration: auto;
+    animation-timeline: scroll(root);
+    animation-range: var(--sdt-a, 0px) var(--sdt-b, 1px);
+  }
+  /* the green bar at the margin: the same bar, as wide as it was scaled */
+  .ag-r1__track[data-sdt-pin] .ag-rows li::before {
+    transform: none;
+    background: linear-gradient(
+      90deg,
+      var(--ag-green) calc(var(--lit) * (1 - var(--lit)) * 400%),
+      transparent 0
+    );
+  }
+  .ag-r1__track[data-sdt-pin] .ag-rows__cur {
+    opacity: 1;
+    background: color-mix(in srgb, var(--ag-green) calc(var(--cur) * 100%), transparent);
+  }
+  /* "passed" slides in from 14 px to the right as it comes: drawn as the word's shadow while it
+     moves (--on 0), and as the word itself once it has arrived (--on 1) */
+  .ag-r1__track[data-sdt-pin] .ag-rows i {
+    --on: clamp(0, (var(--lit) - 0.999) * 1000, 1);
+    opacity: 1;
+    transform: none;
+    color: color-mix(in srgb, var(--ag-green) calc(var(--on) * 100%), transparent);
+    text-shadow: calc((1 - var(--lit)) * 14px) 0 0
+      color-mix(in srgb, var(--ag-green) calc(var(--lit) * (1 - var(--on)) * 100%), transparent);
+  }
+  .ag-r1__track[data-sdt-pin] .ag-wait {
+    opacity: 1;
+  }
+  .ag-r1__track[data-sdt-pin] .ag-wait i {
+    /* its blink too: on and off, not through opacity */
+    animation-name: ag-blink-ink;
+    background: color-mix(
+      in srgb,
+      var(--ag-green)
+        calc(
+          clamp(0, (var(--p, 1) - 0.385) / 0.01, 1) *
+            (1 - clamp(0, (var(--p, 1) - 0.44) / 0.03, 1)) * 100%
+        ),
+      transparent
+    );
+  }
+  .ag-r1__track[data-sdt-pin] .ag-me i {
+    opacity: 1;
+    color: color-mix(
+      in srgb,
+      rgba(43, 38, 32, 0.72) calc(clamp(0, (var(--p, 1) - 0.88) / 0.03, 1) * 100%),
+      transparent
+    );
+  }
+  .ag-r1__track[data-sdt-pin] .ag-ok i {
+    opacity: 1;
+    color: color-mix(
+      in srgb,
+      var(--sp-fg-2) calc(clamp(0, (var(--p, 1) - 0.94) / 0.04, 1) * 100%),
+      transparent
+    );
+  }
+}
+
+@keyframes ag-blink-ink {
+  50% {
+    visibility: hidden;
+  }
+}
+
+/* ---------- touch screens (touch.ts): no copies fixed over the page ---------- */
+@media (pointer: coarse) {
+  /* 3 -> 4: the sheet lies over the note in the page and is rewritten there (note-to-brief.tsx);
+     what is typed takes the brief's type */
+  .ag-hand-at[data-touch] {
+    position: relative;
+    z-index: 3;
+    height: 0;
+  }
+  .ag-hand[data-touch] {
+    position: absolute;
+  }
+  .ag-hand[data-touch] .ag-hand__to {
+    font: 400 var(--b-line) / var(--b-lh) var(--sys-mono);
+    letter-spacing: 0;
+  }
+  .ag-hand[data-touch] [data-row='title'] .ag-hand__to {
+    font:
+      700 var(--b-title) / 1 'Mattone',
+      system-ui,
+      sans-serif;
+  }
+}
+@media (pointer: coarse) {
+  /* 4 -> 5: the document's title comes in as rule 4's file and is rewritten (file-to-doc.tsx); both
+     words share one box, so nothing around it moves */
+  /* the label keeps the title's size (as on computers): the file's name is laid over it, wrapping
+     inside it, and takes no room of its own (sized by both, the label ran across the screen) */
+  .ag-r5__file[data-touch] {
+    position: relative;
+  }
+  .ag-r5__file[data-touch] > .ag-r5__now {
+    white-space: nowrap;
+  }
+  .ag-r5__file[data-touch] > .ag-r5__was {
+    position: absolute;
+    inset: 0;
+    padding: 0.45em 0.6em;
+    font: 400 11px / 1.25 var(--sys-mono);
+  }
+}
+@media (pointer: coarse) {
+  /* 4 -> 5: Linear's half comes in on its own view of the scroll, before its title is rewritten
+     (file-to-doc.tsx); rule 5's --p would bring it in later on a tall rule */
+  @supports (animation-timeline: scroll(root)) {
+    /* the document is held (sticky) inside this half only after it has come in: past its range the
+       half has no transform at all (fill backwards, base none), as rule 1 learned that a sticky
+       screen under a transformed or clipping ancestor shakes on the iPhone (2026-12-03) */
+    .ag-r5[data-sdt] {
+      overflow-x: visible;
+    }
+    .ag-r5[data-sdt] .ag-split__linear {
+      transform: none;
+      animation-name: ag-half-in;
+      animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+      animation-fill-mode: backwards;
+      animation-duration: auto;
+      animation-timeline: scroll(root);
+      animation-range: var(--half-a, 0px) var(--half-b, 1px);
+    }
+  }
+}
+@keyframes ag-half-in {
+  from {
+    transform: translateX(101%);
+  }
+  to {
+    transform: none;
+  }
+}
+/* the ink above the held document; only on touch screens while it is held (linear-to-board.tsx) */
+.ag-split__cap {
+  display: none;
+}
+@media (pointer: coarse) {
+  .ag-split__doc[data-held] > .ag-split__cap {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: var(--cap, 0px);
+    background: var(--sys-ink);
+  }
+}
+
+/* touch screens: the browser's scroll anchoring stays out of this page. Scripts here set sticky
+   stages, track heights and held rules after the page is painted; WebKit took each of those as
+   content moving under the reader and scrolled the page after it, 700 to 1500 px at a time, so a
+   page scrolled or reloaded in its middle jumped a second later (review 2026-12-03). The heights
+   are set once, at mount, and the page stays where the reader put it. */
+@media (pointer: coarse) {
+  .ag,
+  .ag * {
+    overflow-anchor: none;
+  }
+}
+
+/* first screen -> 1 on touch screens (open-to-run.tsx lineOnTouch): my line is one element held by
+   the browser. Its rail runs from my row down to where the pinned run lets go; in it the line is
+   sticky at the list's command line. Computers: the rail is no box at all */
+.ag-cmdrail {
+  display: contents;
+}
+@media (pointer: coarse) {
+  .ag-cmdrail[data-on] {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+  }
+  .ag-cmdrail[data-on] .ag-cmdline {
+    position: sticky;
+    top: var(--hold, 76px);
+    will-change: auto;
+  }
+  /* the run's screen goes over the line's rail, so my lifted paper covers the line as it covers the
+     terminal; where the line stands it has nothing of its own (its command line is hidden) */
+  .ag-r1__pin[data-line] {
+    z-index: 2;
+  }
+  .ag-r1__pin[data-line] .ag-rows__cmd {
+    visibility: hidden;
+  }
+  .ag-cmdline__type {
+    display: inline-block;
+    vertical-align: bottom;
+    overflow-x: clip;
+    overflow-y: visible;
+    white-space: nowrap;
+  }
+}
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  /* typed as my row is (its start is set to my row's, open-to-run.tsx) */
+  .ag-cmdrail[data-on] .ag-cmdline__type {
+    animation: ag-type calc(var(--n) * 55ms) steps(var(--n), end) 2.35s both;
+  }
+  .ag-cmdrail[data-on] .ag-cmdline em {
+    animation: ag-show 0s linear 2.2s both;
+  }
+  .ag-cmdrail[data-on] .ag-cmdline i {
+    animation:
+      ag-show 0s linear 2.9s both,
+      ag-blink 1.1s steps(1) 2.9s infinite;
+  }
+}
+
+/* rule 3's note on touch screens: WebKit rounds a paragraph's height and its line height apart, so
+   "whole lines only" (round down to 1lh) never reached the last line of a finding: it stayed hidden
+   until the sheet took over and showed it at once, a blink (iPhone, 2026-12-03). A quarter of a line
+   of slack keeps the line-at-a-time writing and lets the last line in */
+@media (pointer: coarse) {
+  @supports (height: round(down, 10px, 1px)) {
+    .ag-note dd.ag-note__in {
+      clip-path: inset(
+        -0.4em -0.4em
+          calc(
+            100% - round(down, var(--w) * 100% + 0.25lh, 1lh) - 0.4em * round(down, var(--w), 1)
+          ) -0.4em
+      );
+    }
+  }
+}
+
+/* my row on the first screen, on touch screens: its ink and paper on the page's scroll at positions
+   open-to-run.tsx measures (--band-a, --band-b: cover 48%..74% of its way through the small
+   viewport), not on its view of the scroll, which moved with Safari's bar */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll(root)) {
+    .ag-band--me[data-page] {
+      animation-timeline: scroll(root);
+      animation-range: var(--band-a) var(--band-b);
+    }
+    .ag-band--me[data-page]::before {
+      animation-timeline: auto, scroll(root);
+      animation-range:
+        normal,
+        var(--band-a) var(--band-b);
+    }
+    .ag-band--me[data-page] em {
+      animation-timeline: auto, scroll(root);
+      animation-range:
+        normal,
+        var(--band-a) var(--band-b);
+    }
   }
 }

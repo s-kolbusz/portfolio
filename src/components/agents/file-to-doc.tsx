@@ -5,6 +5,17 @@ import { useEffect, useRef } from 'react'
 import { onResize } from '@/components/about/stop'
 
 import { screenH } from './screen'
+import {
+  afterOpening,
+  animSet,
+  onLayout,
+  onView,
+  scrollAt,
+  shownBetween,
+  step,
+  touchMotion,
+  touchScreen,
+} from './touch'
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const span = (t: number, from: number, to: number) => clamp01((t - from) / (to - from))
@@ -13,6 +24,71 @@ const glide = (t: number) => {
   return c * c * (3 - 2 * c)
 }
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+
+/**
+ * Touch screens (touch.ts): rule 5's document title comes in as the sheet rule 4 ended with, the file
+ * and its few sentences, and a caret-less edit rewrites it into the title as Linear's half goes up
+ * the screen (the half, not the document, which is held):
+ * the file's words deleted from the end, the title typed. Both words share one box (stacked), so the
+ * page around it never changes size. On the half's view of the scroll. Returns the cleanup.
+ */
+function rewriteTitle(target: HTMLElement, panel: HTMLElement, file: string, title: string) {
+  const set = animSet()
+  const letters = (text: string, cls: string) => {
+    const box = document.createElement('span')
+    box.className = cls
+    box.setAttribute('aria-hidden', 'true')
+    for (const c of Array.from(text)) {
+      const l = document.createElement('span')
+      l.textContent = c
+      box.appendChild(l)
+    }
+    return box
+  }
+  const was = letters(file, 'ag-r5__was')
+  const now = letters(title, 'ag-r5__now')
+  const text = target.textContent ?? ''
+  target.textContent = ''
+  target.append(was, now)
+  target.setAttribute('aria-label', title)
+  target.setAttribute('data-touch', '')
+  const build = () => {
+    if (set.dead) return
+    set.clear()
+    const run = (el: Element, keys: Keyframe[]) => set.add(onView(el, keys, panel, 0.55, 0.25))
+    const a = Array.from(was.children)
+    const b = Array.from(now.children)
+    a.forEach((l, j) => run(l, step('opacity', 1, 0, 0.1 + (0.3 * (a.length - j)) / a.length)))
+    b.forEach((l, j) => run(l, shownBetween(0.42 + (0.5 * (j + 1)) / b.length)))
+  }
+  // Linear's half comes in over the first 40% of the screen after its top enters it (agents.css
+  // ag-half-in), as page scroll positions
+  const place = () => {
+    const a = scrollAt(panel, 1)
+    panel.style.setProperty('--half-a', `${a.toFixed(1)}px`)
+    panel.style.setProperty('--half-b', `${(a + 0.4 * screenH()).toFixed(1)}px`)
+  }
+  const wait = afterOpening(build)
+  const again = () => {
+    place()
+    wait.build()
+  }
+  again()
+  void document.fonts.ready.then(again)
+  const unResize = onResize(again)
+  const unLayout = onLayout(again)
+  return () => {
+    unResize()
+    unLayout()
+    wait.cancel()
+    set.end()
+    panel.style.removeProperty('--half-a')
+    panel.style.removeProperty('--half-b')
+    target.textContent = text
+    target.removeAttribute('aria-label')
+    target.removeAttribute('data-touch')
+  }
+}
 
 /**
  * Handoff 4 -> 5: the file on top of rule 4's stack ("a file and a few sentences") is ONE sheet that
@@ -36,6 +112,9 @@ export function FileToDoc({ file, title }: { file: string; title: string }) {
     const caret = sheet?.querySelector<HTMLElement>('i')
     if (!sheet || !stage || !track || !source || !r5 || !target || !panel || !textEl || !caret)
       return
+    // touch screens: nothing travels over the page; the document's title arrives as the file and
+    // is rewritten into the title where it stands (touch.ts)
+    if (touchScreen()) return touchMotion() ? rewriteTitle(target, panel, file, title) : undefined
 
     const px = (el: Element, prop: string) =>
       parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0
@@ -51,8 +130,17 @@ export function FileToDoc({ file, title }: { file: string; title: string }) {
     let B: Box = { x: 0, y: 0, rot: 0, fs: 12, lh: 1, pad: [0, 0, 0, 0] }
     let start = 0
     let end = 1
+    // phones (one column): the sheet waits under the site bar at the right, where the text is
+    // leaving the screen, and is rewritten only once Linear's ink is under it (owner's phone review,
+    // 2026-12-03: it hung over the title and was rewritten on top of the other tool's text)
+    let phone = false
+    let H = { x: 0, y: 0 }
+    let rise = 0
+    let ink = 0
+    let fly = 0
     const measure = () => {
       const vh = screenH()
+      phone = window.innerWidth <= 700
       // the file where it lies when the pinned screen lets go: the stage is then at the screen's top
       A = {
         x: stage.getBoundingClientRect().left + source.offsetLeft,
@@ -89,6 +177,22 @@ export function FileToDoc({ file, title }: { file: string; title: string }) {
       const r5top = r5.getBoundingClientRect().top + window.scrollY
       end = r5top - vh * 0.7 + 0.395 * r5.offsetHeight
       if (end < start + vh * 0.5) end = start + vh * 0.5
+      if (phone) {
+        const bar = document.querySelector<HTMLElement>('.site-bar')
+        const under = (bar ? bar.offsetTop + bar.offsetHeight : 56) + 10
+        // x: the gap it keeps from the screen's right edge (the column's own margin)
+        H = { x: px(panel, 'padding-right'), y: under }
+        rise = start + vh * 0.2
+        // it waits until Linear's ink comes up under it and is rewritten there; the document is then
+        // held under the bar (linear-to-board.tsx) with its title on the row right under the sheet,
+        // and the sheet comes down onto it while the screen stands
+        const panelTop = panel.getBoundingClientRect().top + window.scrollY
+        const docTop = panelTop + px(panel, 'padding-top') + (doc ? px(doc, 'margin-top') : 0)
+        const held = docTop - (under - 10 + Math.max(14, vh * 0.025))
+        ink = Math.max(rise, panelTop - (under + source.offsetHeight))
+        fly = Math.max(ink + vh * 0.06, held + vh * 0.02)
+        end = fly + vh * 0.1
+      }
     }
 
     let shown = ''
@@ -124,6 +228,28 @@ export function FileToDoc({ file, title }: { file: string; title: string }) {
       sheet.hidden = !flying
       if (!flying) return
 
+      if (phone) {
+        const y = window.scrollY
+        // up to its place under the bar, then it waits; rewritten over the ink; then onto the title
+        const up = glide(span(y, start, rise))
+        const f = glide(span(y, fly, end))
+        // the title where it is now, coming in with the half
+        const r = target.getBoundingClientRect()
+        const bx = r.left + r.width / 2 - target.offsetWidth / 2
+        const by = r.top + r.height / 2 - target.offsetHeight / 2
+        const yy = lerp(lerp(A.y, H.y, up), by, f)
+        edit(span(y, ink, fly + (end - fly) * 0.5))
+        // the sheet's own width as it is now (its words change on the way)
+        const hx = window.innerWidth - H.x - sheet.offsetWidth
+        const x = lerp(lerp(A.x, hx, up), bx, f)
+        const rot = lerp(lerp(A.rot, 0, up), B.rot, f)
+        const st = sheet.style
+        st.setProperty('--fs', `${lerp(A.fs, B.fs, f).toFixed(2)}px`)
+        st.setProperty('--lh', lerp(A.lh, B.lh, f).toFixed(3))
+        st.padding = A.pad.map((p, i) => `${lerp(p, B.pad[i], f).toFixed(1)}px`).join(' ')
+        st.transform = `translate(${x.toFixed(1)}px, ${yy.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`
+        return
+      }
       // the words change once it is over the Linear half, not while it hangs where it was
       edit(span(t, 0.55, 0.92))
       const f = glide(span(t, 0.5, 0.92))
@@ -149,7 +275,15 @@ export function FileToDoc({ file, title }: { file: string; title: string }) {
       write()
     }
     // anything above that changes height (fonts, the other plates) moves both ends
-    const resized = new ResizeObserver(remeasure)
+    // only a real change of the page's size measures again (as ok-to-path.tsx)
+    let sized = ''
+    const resized = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect
+      const now = r ? `${Math.round(r.width)}x${Math.round(r.height)}` : ''
+      if (now === sized) return
+      sized = now
+      remeasure()
+    })
     edit(0)
     measure()
     write()

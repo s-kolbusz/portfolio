@@ -6,6 +6,7 @@ import { onResize } from '@/components/about/stop'
 import { useScrollStore } from '@/lib/stores'
 
 import { screenH } from './screen'
+import { afterOpening, animSet, onView, touchMotion, touchScreen } from './touch'
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const span = (t: number, from: number, to: number) => clamp01((t - from) / (to - from))
@@ -58,6 +59,137 @@ const STAGGER = 0.18
  * scroll writes the text. The line holds no room (.ag-r3[data-tight]), so there is no hole
  * under the title. Without scripts or with reduced motion the title simply stands whole.
  */
+/**
+ * Touch screens (touch.ts): nothing stands. The conversation's line takes no room under the title
+ * (data-tight) and leaves it to the left, line after line, as the title goes up the screen; then
+ * the text under the title is written in from the top. All of it on the title's own view of the
+ * scroll, so it plays back when scrolled up. Returns the cleanup.
+ */
+function titleOnTouch(
+  r2: HTMLElement,
+  body: HTMLElement,
+  r3: HTMLElement,
+  say: HTMLElement,
+  words: HTMLElement[],
+  texts: HTMLElement[]
+) {
+  const set = animSet()
+  const out = 'cubic-bezier(0.55, 0, 1, 0.45)'
+  // rule 2 stops where its text is read and rule 3's desk covers it (the browser holds it:
+  // sticky, its top set here, never while scrolling). Layout: set at once, not after the opening
+  const place = () => {
+    if (set.dead) return
+    const vh = screenH()
+    r2.style.position = ''
+    r2.style.top = ''
+    const r3Top = r3.getBoundingClientRect().top
+    const b = body.getBoundingClientRect()
+    const hold = Math.min(vh, READ_AT * vh + b.height / 2 + (r3Top - b.bottom))
+    r2.style.position = 'sticky'
+    r2.style.top = `${(hold - r2.offsetHeight).toFixed(1)}px`
+  }
+  const animate = () => {
+    if (set.dead) return
+    set.clear()
+    // the line's words grouped by the lines the browser broke them into (layout, not drawn)
+    const gone = words.filter((w) => w.closest('.ag-r3__gone'))
+    const rows = new Map<number, HTMLElement[]>()
+    for (const w of gone) {
+      const y = Math.round(w.offsetTop)
+      const key = [...rows.keys()].find((k) => Math.abs(k - y) < 4) ?? y
+      rows.set(key, [...(rows.get(key) ?? []), w])
+    }
+    const left = say.getBoundingClientRect().left
+    ;[...rows]
+      .sort((a, b) => a[0] - b[0])
+      .forEach(([, els], g) => {
+        // far enough to the left that the line's last letter is off the screen
+        const away = left + Math.max(...els.map((e) => e.offsetLeft + e.offsetWidth)) + 24
+        for (const el of els)
+          set.add(
+            onView(
+              el,
+              [
+                { transform: 'translateX(0px)', easing: out },
+                { transform: `translateX(${(-away).toFixed(1)}px)` },
+              ],
+              say,
+              0.46 - g * 0.05,
+              0.26 - g * 0.05
+            )
+          )
+      })
+    // wider screens: the note stands beside the title, over where the line was; it comes in from
+    // beyond the right edge once the line has left (as on computers)
+    const note = r3.querySelector<HTMLElement>('.ag-note')
+    if (note && window.innerWidth > 700) {
+      const tilt = parseFloat(getComputedStyle(note).getPropertyValue('--tilt')) || 0
+      const far = (window.innerWidth * 0.85).toFixed(1)
+      set.add(
+        onView(
+          note,
+          [
+            {
+              transform: `translateX(${far}px) rotate(${tilt}deg)`,
+              easing: 'cubic-bezier(0.2, 0, 0, 1)',
+            },
+            { transform: `translateX(0px) rotate(${tilt}deg)` },
+          ],
+          say,
+          0.3,
+          0.12
+        )
+      )
+    }
+    texts.forEach((el, i) =>
+      set.add(
+        onView(
+          el,
+          [
+            { clipPath: 'inset(-0.5em -0.5em calc(100% + 0.5em) -0.5em)' },
+            { clipPath: 'inset(-0.5em -0.5em -0.5em -0.5em)' },
+          ],
+          say,
+          0.26 - i * 0.07,
+          0.06 - i * 0.07
+        )
+      )
+    )
+  }
+  r3.setAttribute('data-tight', '')
+  const wait = afterOpening(animate)
+  const build = () => {
+    place()
+    wait.build()
+  }
+  build()
+  void document.fonts.ready.then(build)
+  const unResize = onResize(build)
+  // rule 2's height is set by ok-to-path.tsx when it measures: again a frame later, whenever the
+  // page's size really changes
+  let sized = ''
+  let later = 0
+  const resized = new ResizeObserver((entries) => {
+    const r = entries[0]?.contentRect
+    const now = r ? `${Math.round(r.width)}x${Math.round(r.height)}` : ''
+    if (now === sized) return
+    sized = now
+    cancelAnimationFrame(later)
+    later = requestAnimationFrame(build)
+  })
+  resized.observe(document.body)
+  return () => {
+    unResize()
+    wait.cancel()
+    resized.disconnect()
+    cancelAnimationFrame(later)
+    set.end()
+    r2.style.position = ''
+    r2.style.top = ''
+    r3.removeAttribute('data-tight')
+  }
+}
+
 export function FilesTitle() {
   const lenis = useScrollStore((state) => state.lenis)
 
@@ -73,6 +205,10 @@ export function FilesTitle() {
     const words = Array.from(say.querySelectorAll<HTMLElement>('.ag-r3__w'))
     const texts = Array.from(r3.querySelectorAll<HTMLElement>('.ag-r3__body [data-rv]'))
     if (!words.length) return
+    // touch screens: rule 2 is held (sticky) as on computers, but rule 3 does not stand: the
+    // conversation's line leaves the title and the text is written on the title's own view (touch.ts)
+    if (touchScreen())
+      return touchMotion() ? titleOnTouch(r2, body, r3, say, words, texts) : undefined
 
     type Line = { els: HTMLElement[]; lag: number; gone: number; away: number }
     let lines: Line[] = []

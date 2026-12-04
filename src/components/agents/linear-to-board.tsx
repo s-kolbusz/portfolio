@@ -6,6 +6,18 @@ import { useEffect, useRef } from 'react'
 import { onResize } from '@/components/about/stop'
 
 import { screenH } from './screen'
+import {
+  afterOpening,
+  animSet,
+  onLayout,
+  onScrollPx,
+  onView,
+  pageTop,
+  scrollAt,
+  shownBetween,
+  touchMotion,
+  touchScreen,
+} from './touch'
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const span = (t: number, from: number, to: number) =>
@@ -13,6 +25,13 @@ const span = (t: number, from: number, to: number) =>
 const glide = (t: number) => {
   const c = clamp01(t)
   return c * c * (3 - 2 * c)
+}
+/** an element's left on the page as laid out (transforms left out) */
+const pageLeft = (el: HTMLElement) => {
+  let x = 0
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null)
+    x += e.offsetLeft
+  return x
 }
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const rgba = (s: string) => {
@@ -30,7 +49,169 @@ const TYPE = 0.3
 const GAP = 0.1
 const BUILD = 0.9
 const AFTER = 0.15
+/** phones: the line's way down into its place, and the typing of its end, as the page moves on */
+const PHONE_LAND = 0.14
+const PHONE_TYPE = 0.24
 const BR = 'ag-carry__br'
+
+/** where the board is laid on touch screens: --p runs while a line at this share of the screen
+ * sweeps over it (agents.css [data-sdt]) */
+const BOARD_AT = 0.85
+/** where rule 6's first line takes the sentence over from the document on touch screens: its top at
+ * this share of the screen, right before its end starts to be typed (0.82) */
+const HAND_AT = 0.84
+
+/**
+ * Touch screens (touch.ts): the end of rule 6's first line ("; ideas have a separate place") is typed
+ * as the line goes up the screen; the board is laid by its own view of the scroll (--p in CSS), and
+ * its stamps land once its tasks are on it. Returns the cleanup.
+ */
+/** phones on touch: the sentence's way from the document into rule 6, in page scroll px (main effect) */
+type Flight = {
+  from: number
+  to: number
+  typed: number
+  y: number
+  x: number
+  scale: number
+  /** the document line's colour and weight, and rule 6's */
+  c0: string
+  c1: string
+  w0: number
+  w1: number
+}
+
+function boardOnTouch(
+  source: HTMLElement,
+  target: HTMLElement,
+  letters: HTMLElement[],
+  board: HTMLElement,
+  panel: HTMLElement,
+  flight: () => Flight | null
+) {
+  const set = animSet()
+  const tags = Array.from(board.querySelectorAll<HTMLElement>('.ag-tag'))
+  const build = () => {
+    if (set.dead) return
+    set.clear()
+    // the sentence is in one place at a time, as on computers, where it is lifted out of the
+    // document and lands as rule 6's first line: here it stays the document's until rule 6's line
+    // has come up to where its end is typed, and from there it is rule 6's and gone from the
+    // document (owner's phone, 2026-12-03: both stood on one screen, the same sentence twice).
+    // A cut at one scroll position, both ways; each keeps its room, so nothing around it moves
+    const fly = flight()
+    const hand = fly ? fly.from : scrollAt(target, HAND_AT)
+    const cut = (el: HTMLElement, a: string, b: string) =>
+      set.add(
+        onScrollPx(el, [{ visibility: a }, { visibility: a }, { visibility: b }], hand, hand + 1)
+      )
+    cut(source, 'visible', 'hidden')
+    cut(target, 'hidden', 'visible')
+    if (fly) {
+      // phones (owner's phone, 2026-12-04: the sentence swapped places without moving, "no idea at
+      // all"): as on computers it is one sentence that travels. Where the document lets go, rule 6's
+      // line takes the document line's place and goes down into its own on a short stretch of the
+      // scroll, then its end is typed. It is the real line, moved by the page's scroll in the browser
+      // (no copy fixed to the screen, so nothing trembles). It must pass over the document's head,
+      // so from there Linear's half is no longer laid over rule 6
+      const at = pageTop(target)
+      const left = pageLeft(target)
+      const dy = fly.y - at
+      const dx = fly.x - left
+      const k = fly.scale.toFixed(4)
+      set.add(
+        onScrollPx(
+          target,
+          [
+            {
+              offset: 0,
+              transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k})`,
+              transformOrigin: '0 0',
+              easing: 'cubic-bezier(0.45, 0, 0.2, 1)',
+            },
+            { offset: 1, transform: 'none', transformOrigin: '0 0' },
+          ],
+          fly.from,
+          fly.to
+        )
+      )
+      // its colour and weight turn from the document's to rule 6's on the way, as on computers
+      // (the document's line is heavier, and fits the same breaks, so nothing rewraps)
+      set.add(
+        onScrollPx(
+          target,
+          [
+            { color: fly.c0, fontWeight: String(fly.w0) },
+            { color: fly.c1, fontWeight: String(fly.w1) },
+          ],
+          fly.from,
+          fly.to
+        )
+      )
+      set.add(onScrollPx(panel, [{ zIndex: 3 }, { zIndex: 3 }, { zIndex: 0 }], hand, hand + 1))
+      letters.forEach((l, j) =>
+        set.add(onScrollPx(l, shownBetween((j + 1) / letters.length), fly.to, fly.typed))
+      )
+    } else {
+      letters.forEach((l, j) =>
+        set.add(onView(l, shownBetween((j + 1) / letters.length), target, 0.82, 0.56))
+      )
+    }
+    // the stamps: once --p is past 0.8, one hit and no bounce (agents.css ag-stamp)
+    const vh = screenH()
+    const at = BOARD_AT - (0.8 * board.offsetHeight) / vh
+    tags.forEach((tag, i) => {
+      const turn = tag.classList.contains('ag-tag--k') ? -3 : 5
+      const from = at - i * 0.03
+      set.add(
+        onView(
+          tag,
+          [
+            { offset: 0, opacity: 0, transform: `scale(1.15) rotate(${turn}deg)` },
+            { offset: 0.7, opacity: 1 },
+            { offset: 1, opacity: 1, transform: `rotate(${turn}deg)` },
+          ],
+          board,
+          from,
+          from - 0.03
+        )
+      )
+    })
+  }
+  board.setAttribute('data-sdt', '')
+  board.style.setProperty('--at', String(BOARD_AT))
+  // the board's --p (agents.css [data-sdt]) as page scroll positions: while a line at BOARD_AT of the
+  // screen sweeps over it
+  const place = () => {
+    const a = scrollAt(board, BOARD_AT)
+    board.style.setProperty('--sdt-a', `${a.toFixed(1)}px`)
+    board.style.setProperty('--sdt-b', `${(a + board.offsetHeight).toFixed(1)}px`)
+  }
+  const wait = afterOpening(build)
+  const again = () => {
+    place()
+    wait.build()
+  }
+  again()
+  void document.fonts.ready.then(again)
+  const unResize = onResize(again)
+  const unLayout = onLayout(again)
+  return {
+    again,
+    /** drops the animations, so the layout and the line's own look can be measured */
+    drop: () => set.clear(),
+    end: () => {
+      unResize()
+      unLayout()
+      wait.cancel()
+      set.end()
+      board.removeAttribute('data-sdt')
+      board.style.removeProperty('--at')
+      board.style.removeProperty('--sdt-a')
+      board.style.removeProperty('--sdt-b')
+    },
+  }
+}
 
 /**
  * Handoff 5 -> 6. The tool that passed the read test stays on the screen while the one that passed
@@ -65,6 +246,18 @@ export function LinearToBoard({ children }: { children: ReactNode }) {
     if (!top || !target || !board || !dot || !caret) return
     const letters = Array.from(target.querySelectorAll<HTMLElement>('.ag-tail__l'))
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // touch screens (touch.ts): the document is held as on computers, but its line is not carried
+    // over the page (a copy fixed over it): it stays in the document, rule 6's line types its own
+    // end and the board is laid, each on its own view of the scroll; rule 6 does not stand
+    const touch = touchScreen()
+    // phones on touch: the sentence's way down, from the measured layout (null until measured)
+    let flight: Flight | null = null
+    const onTouch =
+      touch && touchMotion()
+        ? boardOnTouch(source, target, letters, board, panel, () => flight)
+        : undefined
+    const cap = doc.querySelector<HTMLElement>('.ag-split__cap')
+    let stuckAt = Infinity
 
     const px = (el: Element, prop: string) =>
       parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0
@@ -136,6 +329,7 @@ export function LinearToBoard({ children }: { children: ReactNode }) {
     let stick = 0
     let head = 0
     let docH = 0
+    let roomRest = 0
     let footY = 0
     let r6Top = 0
     let F0 = 0
@@ -160,6 +354,8 @@ export function LinearToBoard({ children }: { children: ReactNode }) {
     }
     const measure = () => {
       clear()
+      // touch: rule 6's line is measured as it rests, not as its flight has it (colour, weight)
+      onTouch?.drop()
       vh = screenH()
       wide = window.innerWidth > 700
       // the half as it rests (4 -> 5 may be moving it)
@@ -186,13 +382,27 @@ export function LinearToBoard({ children }: { children: ReactNode }) {
       // the document is held with its foot at the screen's foot (under the bar if it is taller);
       // on phones right under the bar, folded to its head: the title, the tab and the first line
       docH = doc.offsetHeight
+      // the room as it rests, and what comes after it: on phones the document's negative bottom margin
+      // collapses through the room and pulls rule 6 up, which a room of a set height no longer lets
+      // it do. The hold keeps the same total, or rule 6 and every timing measured here end up lower
+      // than measured (110 px: the line was lifted early and crossed the paper)
+      roomRest = room.offsetHeight + Math.min(0, px(doc, 'margin-bottom'))
       const docTop = docY(doc)
-      const l1 = docY(source) - docTop
+      // phones: in layout, not as drawn. The document's lines rise into place as they are written
+      // (translateY), and a rect taken before that put the head's edge 16 px into the next line, so
+      // its top showed over the measurement's text. Wide screens keep their approved timing
+      const inDoc = (el: HTMLElement) =>
+        !wide && el.offsetParent === doc ? el.offsetTop : docY(el) - docTop
+      const l1 = inDoc(source)
       stick = wide ? Math.max(under, Math.round(vh - px(panel, 'padding-bottom') - docH)) : under
       // the head ends right above the next line, so no sliver of it is left under the first
       const next = source.nextElementSibling
-      head = next ? docY(next) - docTop - 2 : l1 + source.offsetHeight + 16
+      head = next instanceof HTMLElement ? inDoc(next) - 2 : l1 + source.offsetHeight + 16
       footY = docY(foot)
+      // (touch screens: from here on the document stands under the bar, and the ink above it up to
+      // the screen's top is its own, so nothing of the page behind shows over it)
+      stuckAt = docTop - stick
+      cap?.style.setProperty('--cap', `${stick}px`)
 
       // rule 6 stands with its top block in the middle of the screen when it fits there
       r6Top = docY(r6)
@@ -207,10 +417,21 @@ export function LinearToBoard({ children }: { children: ReactNode }) {
       F0 = wide ? r6Top - (stick + l1 - 40) : r6Top - (stick + head)
       F0 = Math.min(F0, S3 - 80)
       REL = wide ? F0 + (S3 - F0) * 0.45 : F0
-      S4 = S3 + vh * TYPE
-      // the board is laid on the screen that stands, once the document is gone from it
+      // touch screens, wide: rule 6 does not stand and its line is not lifted, so the document lets
+      // go as rule 6 comes up at the screen's foot and leaves on top of it; held longer, rule 6's
+      // board rose under the document (iPad, 2026-12-03)
+      if (wide && touch) REL = Math.max(stuckAt, r6Top - vh)
+      // phones: rule 6 does not stand. A screen that stood while one line was typed was a screen of
+      // empty ink (owner's phone review, 2026-12-03); the line goes down into its place on a short
+      // stretch, its end is typed while the page moves on, and the paragraphs and the board follow
+      if (!wide) {
+        S3 = F0 + vh * PHONE_LAND
+        S4 = S3 + vh * PHONE_TYPE
+      } else S4 = S3 + vh * TYPE
+      // the board is laid on the screen that stands, once the document is gone from it; on phones
+      // as it comes up from the screen's foot, never before the line has landed
       const gone = REL + stick + docH
-      B0 = Math.max(S4 + vh * GAP, wide ? gone : 0)
+      B0 = wide ? Math.max(S4 + vh * GAP, gone) : Math.max(S3, docY(board) - vh * 0.95)
       B1 = B0 + (fits ? vh * BUILD : board.offsetHeight * 0.9)
       const stand = (fits ? B1 + vh * AFTER : S4 + vh * GAP) - S3
 
@@ -222,16 +443,36 @@ export function LinearToBoard({ children }: { children: ReactNode }) {
       )
       panel.style.transform = moved
       room.style.height = `${roomH}px`
-      room.style.marginBottom = `${docH - roomH}px`
+      room.style.marginBottom = `${roomRest - roomH}px`
       doc.style.position = 'sticky'
       doc.style.top = `${stick}px`
-      track.style.height = `${top.offsetHeight + stand}px`
-      top.style.position = 'sticky'
-      top.style.top = `${holdY - (tTop - topY)}px`
+      if (wide && !touch) {
+        track.style.height = `${top.offsetHeight + stand}px`
+        top.style.position = 'sticky'
+        top.style.top = `${holdY - (tTop - topY)}px`
+      }
       // the wheel is a little heavier from the lift until the line is typed
       const base = brake.offsetParent?.getBoundingClientRect().top ?? -window.scrollY
       brake.style.top = `${F0 - vh * 0.1 - (base + window.scrollY)}px`
       brake.style.height = `${S4 - F0 + vh * 0.1}px`
+      // phones on touch: the document lets go at F0, so from there its line stands still on the
+      // page, at the held document's line
+      flight =
+        touch && !wide
+          ? {
+              from: F0,
+              to: S3,
+              typed: S4,
+              y: F0 + stick + l1,
+              x: pageLeft(source),
+              scale: B.fs > 0 ? A.fs / B.fs : 1,
+              c0: mix(A.c, A.c, 0),
+              c1: mix(B.c, B.c, 0),
+              w0: A.wt,
+              w1: B.wt,
+            }
+          : null
+      onTouch?.again()
     }
 
     let shown = -1
@@ -261,14 +502,19 @@ export function LinearToBoard({ children }: { children: ReactNode }) {
       last = y
 
       // rule 6's ink comes up as the half the document is on and widens before the line is lifted
-      const widen = wide ? glide(span(y, r6Top - vh, F0)) : 1
+      // (touch screens: it is whole, as on phones)
+      const widen = wide && !touch ? glide(span(y, r6Top - vh, F0)) : 1
       r6.style.setProperty('--widen', widen.toFixed(4))
+      const held = touch && y >= stuckAt
+      doc.toggleAttribute('data-held', held)
       // phones: the measurement comes up over the held document until only its head is left
       if (!wide) {
         const docTop = doc.getBoundingClientRect().top
         const cut = docH - Math.min(docH, Math.max(head, footY - y - docTop))
-        doc.style.clipPath = cut > 0.5 ? `inset(0 0 ${cut.toFixed(1)}px 0)` : ''
+        const above = held ? -stick : 0
+        doc.style.clipPath = cut > 0.5 ? `inset(${above.toFixed(1)}px 0 ${cut.toFixed(1)}px 0)` : ''
       }
+      if (touch) return
 
       const flying = y >= F0 && y < S3
       source.style.opacity = y >= F0 ? '0' : ''
@@ -293,7 +539,9 @@ export function LinearToBoard({ children }: { children: ReactNode }) {
       // the end of the line is typed on the screen that stands, then the rest of rule 6 may come
       type(span(y, S3, S4))
       target.toggleAttribute('data-typing', y >= S3 && y < S4)
-      r6.toggleAttribute('data-wait', y < S4)
+      // phones: the paragraphs under the line do not wait for it; they are written as they come up, so
+      // rule 6's ink is never an empty screen while the line comes down into its place above them
+      r6.toggleAttribute('data-wait', wide && y < S4)
       const p = Math.round(span(y, B0, B1) * 1e4) / 1e4
       board.style.setProperty('--p', String(p))
       board.toggleAttribute('data-done', p >= 0.8)
@@ -308,9 +556,19 @@ export function LinearToBoard({ children }: { children: ReactNode }) {
       last = -1
       write()
     }
-    board.setAttribute('data-live', '')
-    target.setAttribute('data-live', '')
-    const resized = new ResizeObserver(remeasure)
+    if (!touch) {
+      board.setAttribute('data-live', '')
+      target.setAttribute('data-live', '')
+    }
+    // only a real change of the page's size measures again (as ok-to-path.tsx)
+    let sized = ''
+    const resized = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect
+      const now = r ? `${Math.round(r.width)}x${Math.round(r.height)}` : ''
+      if (now === sized) return
+      sized = now
+      remeasure()
+    })
     measure()
     write()
     void document.fonts.ready.then(remeasure)
@@ -319,6 +577,8 @@ export function LinearToBoard({ children }: { children: ReactNode }) {
     resized.observe(document.body)
     return () => {
       dead = true
+      onTouch?.end()
+      doc.removeAttribute('data-held')
       resized.disconnect()
       cancelAnimationFrame(raf)
       window.removeEventListener('scroll', schedule)

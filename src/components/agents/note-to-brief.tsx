@@ -53,6 +53,9 @@ export function NoteToBrief({
     const caret = sheet?.querySelector<HTMLElement>('.ag-hand__caret')
     if (!sheet || !hold || !noteEl || !r4 || !briefEl || !caret) return
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // touch screens fly the sheet exactly as wider screens do (owner, 2026-12-03: a copy rewritten
+    // in place over the note read as a second note, never agreed). It is fixed to the screen while
+    // it travels, so the scroll never shakes it; only its slow glide comes from the script
 
     // Lenis 1.3 keeps the wheel speed in its VirtualScroll's options (see scroll-brake.tsx)
     const wheel = (lenis as unknown as { virtualScroll?: { options: { wheelMultiplier: number } } })
@@ -276,13 +279,17 @@ export function NoteToBrief({
   ]
 
   return (
-    <div ref={sheetRef} className="ag-hand" aria-hidden="true" hidden>
-      {rows.map((r, i) => (
-        <p key={i} className="ag-hand__row" data-row={r.row} data-from={r.from} data-to={r.to}>
-          <span>{r.from}</span>
-        </p>
-      ))}
-      <i className="ag-hand__caret" hidden />
+    // the sheet's place in the page on touch screens (agents.css); elsewhere it is fixed and this
+    // box has no size
+    <div className="ag-hand-at">
+      <div ref={sheetRef} className="ag-hand" aria-hidden="true" hidden>
+        {rows.map((r, i) => (
+          <p key={i} className="ag-hand__row" data-row={r.row} data-from={r.from} data-to={r.to}>
+            <span>{r.from}</span>
+          </p>
+        ))}
+        <i className="ag-hand__caret" hidden />
+      </div>
     </div>
   )
 }

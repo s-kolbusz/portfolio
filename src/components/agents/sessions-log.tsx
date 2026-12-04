@@ -279,12 +279,18 @@ export function SessionsLog({
             const rise = glide(span(p, done, done + (landed - done) * 0.25))
             const to = rectIn(g.slot)
             const lg = rectIn(g.log)
-            const from = { x: lg.x, y: lg.y + lg.h - to.h * rise }
+            // while it rises its place in the thread is not laid out yet (hidden, 0 wide): it keeps
+            // its own size then, or it was squeezed to a word a line over the bar (phone review)
+            g.fly.style.width = to.w > 0 ? `${to.w}px` : ''
+            const h = to.h > 0 ? to.h : g.fly.offsetHeight
+            const from = { x: lg.x, y: lg.y + lg.h - h * rise }
             const k = glide(fly)
             const x = lerp(from.x, to.x, k)
             const y = lerp(from.y, to.y, k)
             const rot = lerp(1.5, -1.2, k)
-            g.fly.style.width = `${to.w}px`
+            // it comes up out of the log's foot (a hard edge), never down over the bar under the log
+            const below = k > 0 ? 0 : Math.max(0, y + h - (lg.y + lg.h))
+            g.fly.style.clipPath = below > 0.5 ? `inset(-8px -8px ${below.toFixed(1)}px -8px)` : ''
             g.fly.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`
           }
         }
@@ -296,7 +302,6 @@ export function SessionsLog({
       summaryLine?.toggleAttribute('hidden', sum <= 0)
       stackEl.style.visibility = sum > 0 ? '' : 'hidden'
       room?.toggleAttribute('hidden', sum <= 0)
-      if (room) room.style.height = `${stackEl.offsetHeight + 16}px`
       // the thread keeps its newest lines in view: the oldest go out of it, whole lines only.
       // Measured only when what it shows changed (a reflow per row; iPhone).
       const tKey = threadRows.map((el) => (el.hidden ? 0 : el.hasAttribute('data-short') ? 1 : 2))
@@ -367,6 +372,12 @@ export function SessionsLog({
       { rootMargin: '50% 0px' }
     )
     io.observe(stage)
+    // the summary's room follows the card's height; read by the browser after layout, never on a frame
+    const roomFit = new ResizeObserver(([e]) => {
+      const h = `${(e.borderBoxSize?.[0]?.blockSize ?? stackEl.offsetHeight) + 16}px`
+      if (room && room.style.height !== h) room.style.height = h
+    })
+    roomFit.observe(stackEl)
     const changed = () => {
       mode()
       measure()
@@ -380,6 +391,7 @@ export function SessionsLog({
     reducedQ.addEventListener('change', changed)
     return () => {
       io.disconnect()
+      roomFit.disconnect()
       cancelAnimationFrame(raf)
       unResize()
       reducedQ.removeEventListener('change', changed)

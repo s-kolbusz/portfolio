@@ -394,6 +394,8 @@ export async function AgentsPage({ locale }: { locale: string }) {
           <div className="ag-split__linear">
             <div className="ag-split__room">
               <div className="ag-split__doc">
+                {/* the ink above the held document on touch screens (linear-to-board.tsx) */}
+                <i className="ag-split__cap" aria-hidden="true" />
                 <h3>Linear</h3>
                 <h4 className="ag-slip ag-r5__file">{t('r5.linear_h')}</h4>
                 {linear.map((line, i) => (

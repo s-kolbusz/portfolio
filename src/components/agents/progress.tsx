@@ -2,7 +2,10 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
 
+import { onResize } from '@/components/about/stop'
+
 import { screenH } from './screen'
+import { onLayout, pageTop } from './touch'
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
@@ -46,10 +49,42 @@ export function Progress({
     if (!el) return
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const pinned = matchMedia(pinWhen)
+    // touch screens: the browser itself plays --p on the scroll (a scroll-driven CSS animation,
+    // agents.css [data-sdt]). On the iPhone the page scrolls on its own thread and a value written
+    // from a script trails it, so a pinned screen stood still while its contents shook and jumped
+    // (owner, 2026-12-03; the About page learned the same on 2026-12-01)
+    const touch = matchMedia('(pointer: coarse)')
+    const css = () =>
+      touch.matches && !reduced.matches && CSS.supports('animation-timeline: scroll(root)')
+    // on the page's scroll at positions in px (agents.css [data-sdt]), measured from the layout and
+    // the small viewport: a view of the scroll counted from the current screen height, which moved
+    // every rule whenever Safari's bar hid or showed (2026-12-03)
+    const place = () => {
+      if (!css()) return
+      const vh = screenH()
+      const top = pageTop(el)
+      const h = el.offsetHeight
+      const [a, b] =
+        pin && pinned.matches ? [top, top + h - vh] : [top - at * vh, top - at * vh + h]
+      el.style.setProperty('--sdt-a', `${a.toFixed(1)}px`)
+      el.style.setProperty('--sdt-b', `${Math.max(a + 0.1, b).toFixed(1)}px`)
+    }
     let raf = 0
     let last = -1
     const write = () => {
       raf = 0
+      const byCss = css()
+      el.toggleAttribute('data-sdt', byCss)
+      el.toggleAttribute('data-sdt-pin', byCss && pin && pinned.matches)
+      if (byCss) {
+        el.style.removeProperty('--p')
+        last = -1
+        if (doneAt !== undefined) {
+          const q = parseFloat(getComputedStyle(el).getPropertyValue('--agp')) || 0
+          el.toggleAttribute('data-done', q >= doneAt)
+        }
+        return
+      }
       let p = 1
       if (!reduced.matches) {
         const r = el.getBoundingClientRect()
@@ -72,17 +107,26 @@ export function Progress({
       if (!raf) raf = requestAnimationFrame(write)
     }
     el.setAttribute('data-live', '')
+    el.style.setProperty('--at', String(at))
+    place()
     write()
+    void document.fonts.ready.then(place)
+    const unResize = onResize(place)
+    const unLayout = onLayout(place)
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     reduced.addEventListener('change', schedule)
     pinned.addEventListener('change', schedule)
+    pinned.addEventListener('change', place)
     return () => {
+      unResize()
+      unLayout()
       cancelAnimationFrame(raf)
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
       reduced.removeEventListener('change', schedule)
       pinned.removeEventListener('change', schedule)
+      pinned.removeEventListener('change', place)
     }
   }, [pin, pinWhen, at, doneAt])
 
