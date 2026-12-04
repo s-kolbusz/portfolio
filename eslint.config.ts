@@ -123,6 +123,7 @@ const eslintConfig = defineConfig([
     'next-env.d.ts',
     // design sandboxes (test pages kept as references, not part of the app)
     'cook/**',
+    'docs/design/**',
   ]),
 ])
 
