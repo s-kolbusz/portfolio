@@ -138,3 +138,50 @@ test('the old site keeps its own shell and its links stay in /legacy', async ({ 
   await expect(nav.getByRole('link', { name: 'CV' })).toHaveAttribute('href', '/legacy/en/cv')
   await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/legacy/en')
 })
+
+test("the home page's server HTML links to every built subpage, so crawlers find them", async ({
+  request,
+}) => {
+  for (const locale of ['en', 'pl']) {
+    const html = await (await request.get(`/${locale}`)).text()
+    expect(html).toContain(`href="/${locale}/about"`)
+    expect(html).toContain(`href="/${locale}/agents"`)
+  }
+})
+
+test('every page of the new site shares its own card, and the card is served', async ({
+  request,
+}) => {
+  const cards = [
+    ['/en', '/og/home.png'],
+    ['/pl', '/og/home.png'],
+    ['/en/about', '/og/about-en.png'],
+    ['/pl/about', '/og/about-pl.png'],
+    ['/en/agents', '/og/agents-en.png'],
+    ['/pl/agents', '/og/agents-pl.png'],
+  ]
+  for (const [path, card] of cards) {
+    const html = await (await request.get(path)).text()
+    expect(html, path).toContain(`<meta property="og:image" content="https://kolbusz.xyz${card}"`)
+    expect(html, path).toContain(`<meta name="twitter:image" content="https://kolbusz.xyz${card}"`)
+    const image = await request.get(card)
+    expect(image.status(), card).toBe(200)
+    expect(image.headers()['content-type'], card).toBe('image/png')
+  }
+})
+
+test('the subpages carry their own schema node, joined to the person', async ({ request }) => {
+  const pages = [
+    ['/pl/about', 'ProfilePage', 'mainEntity'],
+    ['/en/agents', 'WebPage', 'author'],
+  ]
+  for (const [path, type, link] of pages) {
+    const html = await (await request.get(path)).text()
+    const json = html.match(/data-json-ld-id="page"[^>]*>([^<]+)</)?.[1]
+    expect(json, path).toBeTruthy()
+    const node = JSON.parse(json!)
+    expect(node['@type'], path).toBe(type)
+    expect(node.url, path).toBe(`https://kolbusz.xyz${path}`)
+    expect(node[link], path).toEqual({ '@id': 'https://kolbusz.xyz/#about' })
+  }
+})

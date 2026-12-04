@@ -23,6 +23,15 @@ const DEFAULT_SOCIAL_IMAGE = {
   alt: SITE_SOCIAL_IMAGE_ALT,
 }
 
+/**
+ * The old site's share picture: a ready 1200x630 file in its own design. The old site at /legacy is
+ * noindex, but its links still get shared.
+ */
+const LEGACY_SOCIAL_IMAGE = {
+  ...DEFAULT_SOCIAL_IMAGE,
+  url: toAbsoluteSiteUrl('/images/og-image.png'),
+}
+
 function toAbsoluteImageUrl(url: string) {
   if (/^https?:\/\//.test(url)) {
     return url
@@ -62,6 +71,9 @@ type LocalizedMetadataInput = {
   legacy?: boolean
 }
 
+/** A page's own 1200x630 share card (public/og/, made by scripts/og/generate-og.mjs). */
+type ShareCard = { path: string; alt: string }
+
 type PageMetadataInput = LocalizedMetadataInput & {
   absoluteTitle?: boolean
   type?: 'website' | 'article'
@@ -76,9 +88,9 @@ type SocialImage = {
   alt?: string
 }
 
-function getOpenGraphImages(images?: PageMetadataInput['images']): SocialImage[] {
+function getOpenGraphImages(images?: PageMetadataInput['images'], legacy = false): SocialImage[] {
   if (!images || images.length === 0) {
-    return [{ ...DEFAULT_SOCIAL_IMAGE, url: toAbsoluteImageUrl(DEFAULT_SOCIAL_IMAGE.url) }]
+    return [legacy ? LEGACY_SOCIAL_IMAGE : DEFAULT_SOCIAL_IMAGE]
   }
 
   return images.map((image) => {
@@ -135,7 +147,7 @@ function buildPageMetadata({
   type = 'website',
 }: PageMetadataInput): Metadata {
   const alternates = getMetadataAlternates(path, locale, legacy)
-  const openGraphImages = getOpenGraphImages(images)
+  const openGraphImages = getOpenGraphImages(images, legacy)
   const twitterImages = openGraphImages?.map((image) => image.url) ?? []
 
   const normalisedDescription = normaliseDescription(description)
@@ -194,13 +206,15 @@ export function buildStaticPageMetadata({
   description,
   path,
   legacy,
-}: LocalizedMetadataInput): Metadata {
+  card,
+}: LocalizedMetadataInput & { card?: ShareCard }): Metadata {
   return buildPageMetadata({
     locale,
     title,
     description,
     path,
     legacy,
+    images: card ? [{ url: card.path, width: 1200, height: 630, alt: card.alt }] : undefined,
   })
 }
 

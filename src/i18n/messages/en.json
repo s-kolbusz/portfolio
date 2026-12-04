@@ -3,8 +3,8 @@
     "back": "Back"
   },
   "Metadata": {
-    "title": "Sebastian Kolbusz | Creative Developer · Full-stack Engineer",
-    "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of stronypodhale.pl."
+    "title": "Sebastian Kolbusz | Senior Frontend Engineer",
+    "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV."
   },
   "actions": {
     "skip_to_main": "Skip to main content",
@@ -739,7 +739,7 @@
       "from_v": "Zakopane, Poland",
       "from_n": "working remotely",
       "job": "Job",
-      "job_v": "Frontend developer",
+      "job_v": "Senior Frontend Engineer",
       "job_n": "since 2016",
       "off": "Away from code",
       "off_v": "Home · printer · cars",

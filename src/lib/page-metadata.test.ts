@@ -14,6 +14,25 @@ import {
 } from './page-metadata'
 
 describe('page metadata', () => {
+  it('gives a subpage its own share card when it has one', () => {
+    const metadata = buildStaticPageMetadata({
+      locale: 'pl',
+      title: 'Kim jestem',
+      description: 'x'.repeat(MIN_DESCRIPTION_LENGTH),
+      path: '/about',
+      card: { path: '/og/about-pl.png', alt: 'Nie wierzę na słowo.' },
+    })
+    const card = {
+      url: 'https://kolbusz.xyz/og/about-pl.png',
+      width: 1200,
+      height: 630,
+      alt: 'Nie wierzę na słowo.',
+    }
+
+    expect(metadata.openGraph?.images).toEqual([card])
+    expect(metadata.twitter?.images).toEqual([card.url])
+  })
+
   it('builds home metadata', () => {
     const metadata = buildHomePageMetadata({
       locale: 'en',
@@ -31,34 +50,34 @@ describe('page metadata', () => {
             "x-default": "https://kolbusz.xyz/en",
           },
         },
-        "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+        "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
         "openGraph": {
-          "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+          "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
           "images": [
             {
-              "alt": "Sebastian Kolbusz - High-performance web engineering",
+              "alt": "Sebastian Kolbusz",
               "height": 630,
-              "url": "https://kolbusz.xyz/og-image",
+              "url": "https://kolbusz.xyz/og/home.png",
               "width": 1200,
             },
           ],
           "locale": "en_US",
-          "siteName": "Sebastian Kolbusz Portfolio",
-          "title": "Sebastian Kolbusz | Creative Developer · Full-stack Engineer",
+          "siteName": "Sebastian Kolbusz",
+          "title": "Sebastian Kolbusz | Senior Frontend Engineer",
           "type": "website",
           "url": "https://kolbusz.xyz/en",
         },
         "title": {
-          "absolute": "Sebastian Kolbusz | Creative Developer · Full-stack Engineer",
+          "absolute": "Sebastian Kolbusz | Senior Frontend Engineer",
         },
         "twitter": {
           "card": "summary_large_image",
           "creator": "@s_kolbusz",
-          "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+          "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
           "images": [
-            "https://kolbusz.xyz/og-image",
+            "https://kolbusz.xyz/og/home.png",
           ],
-          "title": "Sebastian Kolbusz | Creative Developer · Full-stack Engineer",
+          "title": "Sebastian Kolbusz | Senior Frontend Engineer",
         },
       }
     `)
@@ -81,19 +100,19 @@ describe('page metadata', () => {
             "x-default": "https://kolbusz.xyz/legacy/en/cv",
           },
         },
-        "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+        "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
         "openGraph": {
-          "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+          "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
           "images": [
             {
-              "alt": "Sebastian Kolbusz - High-performance web engineering",
+              "alt": "Sebastian Kolbusz",
               "height": 630,
-              "url": "https://kolbusz.xyz/og-image",
+              "url": "https://kolbusz.xyz/images/og-image.png",
               "width": 1200,
             },
           ],
           "locale": "en_US",
-          "siteName": "Sebastian Kolbusz Portfolio",
+          "siteName": "Sebastian Kolbusz",
           "title": "Curriculum Vitae",
           "type": "website",
           "url": "https://kolbusz.xyz/legacy/en/cv",
@@ -102,9 +121,9 @@ describe('page metadata', () => {
         "twitter": {
           "card": "summary_large_image",
           "creator": "@s_kolbusz",
-          "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
+          "description": "Sebastian Kolbusz is a frontend developer and designer in Zakopane, Poland. Explore his React, Next.js and TypeScript work, process and CV.",
           "images": [
-            "https://kolbusz.xyz/og-image",
+            "https://kolbusz.xyz/images/og-image.png",
           ],
           "title": "Curriculum Vitae",
         },
@@ -134,14 +153,14 @@ describe('page metadata', () => {
           "description": "Selected case studies covering high-performance websites, SaaS interfaces, and digital platforms built with clarity, speed, and measurable outcomes.",
           "images": [
             {
-              "alt": "Sebastian Kolbusz - High-performance web engineering",
+              "alt": "Sebastian Kolbusz",
               "height": 630,
-              "url": "https://kolbusz.xyz/og-image",
+              "url": "https://kolbusz.xyz/images/og-image.png",
               "width": 1200,
             },
           ],
           "locale": "en_US",
-          "siteName": "Sebastian Kolbusz Portfolio",
+          "siteName": "Sebastian Kolbusz",
           "title": "Selected Work",
           "type": "website",
           "url": "https://kolbusz.xyz/legacy/en/projects",
@@ -152,7 +171,7 @@ describe('page metadata', () => {
           "creator": "@s_kolbusz",
           "description": "Selected case studies covering high-performance websites, SaaS interfaces, and digital platforms built with clarity, speed, and measurable outcomes.",
           "images": [
-            "https://kolbusz.xyz/og-image",
+            "https://kolbusz.xyz/images/og-image.png",
           ],
           "title": "Selected Work",
         },
@@ -192,7 +211,7 @@ describe('page metadata', () => {
             },
           ],
           "locale": "en_US",
-          "siteName": "Sebastian Kolbusz Portfolio",
+          "siteName": "Sebastian Kolbusz",
           "title": "Zakofy",
           "type": "article",
           "url": "https://kolbusz.xyz/legacy/en/projects/zakofy",

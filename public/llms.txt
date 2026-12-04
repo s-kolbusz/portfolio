@@ -1,10 +1,10 @@
-# Sebastian Kolbusz — Creative Developer · Full-stack Engineer
+# Sebastian Kolbusz — Senior Frontend Engineer
 
-> Personal site of Sebastian Kolbusz, a creative developer and full-stack engineer based in Zakopane, Poland: animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of stronypodhale.pl, a web studio for small businesses in Podhale.
+> Portfolio of Sebastian Kolbusz, a frontend developer and designer in Zakopane, Poland, working remotely: React, Next.js and TypeScript applications, with motion in GSAP and WebGL. Here are his projects, how he works and his CV.
 
 ## About
 
-Sebastian Kolbusz builds animated websites and web applications with React, Next.js, TypeScript, GSAP and WebGL, and content-managed sites on Payload CMS, for companies and agencies in Poland and abroad.
+Sebastian Kolbusz has built web interfaces and applications since 2016, with React, Next.js, TypeScript, GSAP and WebGL, for companies and agencies in Poland and abroad. He takes on contract work and consulting.
 
 Websites for small businesses in Podhale (Zakopane, Nowy Targ and the surrounding area) are made and maintained by his studio, stronypodhale.pl — offer, prices and client work are described there: https://stronypodhale.pl/
 
@@ -13,18 +13,31 @@ Email: office@kolbusz.xyz
 
 ## Services
 
-- **Animated websites** — Landing pages and multi-page sites with motion, WebGL and custom interactions
-- **Web applications** — SaaS and data-driven React/Next.js applications
-- **Payload CMS** — Content-managed sites and admin panels
-- **Hourly consulting** — Frontend architecture, performance audits, and code reviews
+- **Contract development** — Frontend and full-stack work in React, Next.js and TypeScript
+- **Consulting** — Frontend architecture, performance audits and code reviews
+- **Web applications** — SaaS and data-driven React/Next.js applications, from MVP up
+- **Payload CMS** — Content-managed sites, admin panels and custom plugins
+- **Custom websites with motion** — Sites with storytelling, GSAP and WebGL
+
+## Rates
+
+As shown on the home page (https://kolbusz.xyz/en#prices):
+
+- Contract development — €45 per hour, €360 per day
+- Consulting and audits — €60 per hour
+- Web app / MVP — from €10,000 per project
+- Custom website with motion and storytelling — from €4,300 per project
+- Websites for Podhale businesses (stronypodhale.pl) — 369 zł upfront, then 85 zł per month; or 1835 zł once
 
 ## Skills & Technologies
 
-Next.js, React, TypeScript, Tailwind CSS, GSAP, WebGL / Three.js, Lenis (smooth scroll), Payload CMS, Zustand, Vitest, Playwright, Vercel, GitHub Actions, PostgreSQL (basic), Figma
+TypeScript, React, Next.js, Astro, Svelte, GraphQL / Apollo Client, Tailwind CSS, GSAP, WebGL, Payload CMS, Node.js, PostgreSQL, Cloudflare Workers, Docker, Vitest, Jest, Playwright, Cypress, GitHub Actions; AI agents (Claude Code, Codex) with automated checks
 
 ## Work
 
-- **ready2order** — Senior Frontend Engineer role on an enterprise POS SaaS product (2019–2025)
+- **payload-plugin-aspect-preview** — Open-source Payload CMS plugin: crop a photo once, set its focal point, and preview the crop across every page layout. npm: https://www.npmjs.com/package/payload-plugin-aspect-preview · source: https://github.com/s-kolbusz/payload-plugin-aspect-preview
+- **Airchos** (in development) — A quality-gate harness for AI coding agents: an agent cannot report done until deterministic checks pass, enforced at end of turn, on commit, in CI and on deploy, the same way in Claude Code and Codex
+- **ready2order** — Frontend Software Engineer on a POS SaaS used by 10,000+ businesses in Austria and Germany (2019–2025); cut the production bundle by 50%
 - **stronypodhale.pl** — Founder of a web studio for small businesses in Podhale; its client work (Zakofy, Your Krakow Travel, Wellezza, KAF Garage and others) is described at https://stronypodhale.pl/#realizacje
 
 ## Links
@@ -32,9 +45,8 @@ Next.js, React, TypeScript, Tailwind CSS, GSAP, WebGL / Three.js, Lenis (smooth 
 - Portfolio: https://kolbusz.xyz/en
 - About: https://kolbusz.xyz/en/about
 - How I work with AI agents: https://kolbusz.xyz/en/agents
+- Polish version: https://kolbusz.xyz/pl · Kim jestem: https://kolbusz.xyz/pl/about · Jak pracuję z agentami: https://kolbusz.xyz/pl/agents
 - CV: https://kolbusz.xyz/legacy/en/cv
-- Projects (previous site): https://kolbusz.xyz/legacy/en/projects
-- Services (previous site): https://kolbusz.xyz/legacy/en/services
 - Studio: https://stronypodhale.pl/
 - LinkedIn: https://linkedin.com/in/skolbusz
 - GitHub: https://github.com/s-kolbusz
