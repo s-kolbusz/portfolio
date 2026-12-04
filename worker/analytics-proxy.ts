@@ -10,15 +10,17 @@
 //               next to its own src)
 //   /api/e    → Rustrak's Sentry envelope endpoint, the SDK's `tunnel` (src/lib/rustrak.ts)
 //
-// Nothing else is forwarded: this is not an open proxy.
+// Nothing else is forwarded: only the Rybbit paths its script calls (RYBBIT_PATHS) and the one
+// envelope endpoint. This is not an open proxy.
 //
 // Why a Cloudflare Worker in front of a Vercel site, not a Next route or a rewrite: Rybbit tells
 // people from bots by the visitor's address, which goes on as X-Forwarded-For. Traefik on the VPS
 // keeps that header only from senders it trusts, and Cloudflare's address ranges are a fixed,
 // published list it can trust; Vercel's are not. From Vercel every visit would arrive with a data
 // centre's address, and Rybbit's bot detection convicts those. Rybbit trusts the header only with
-// "First-Party Proxy" switched on in the site's settings. All other browser headers go along
-// untouched for the same reason: Rybbit reads Accept-*, Sec-Fetch-* and the user agent.
+// "First-Party Proxy" switched on in the site's settings. Rybbit's other browser headers go along
+// untouched for the same reason: it reads Accept-*, Sec-Fetch-* and the user agent. Error reports
+// get none of them, the address included: Rustrak needs the stack, not the visitor.
 //
 // Deploy: `npx wrangler deploy -c worker/wrangler.jsonc` (routes on the kolbusz.xyz zone).
 
@@ -30,40 +32,96 @@ const RUSTRAK = 'https://rustrak.kolbusz.xyz'
 const RUSTRAK_PROJECT = '2'
 const RUSTRAK_KEY = '3849f86fcbe54c73a0cd56ece6311e7b'
 
+// Only what Rybbit's script calls (its script.js, 2026-12): every other path of its API (the
+// dashboard's login, sites, exports) stays off this address. `{id}` is a site id.
+const RYBBIT_PATHS = [
+  /^script\.js$/,
+  /^replay\.js$/,
+  /^track$/,
+  /^identify$/,
+  /^site\/tracking-config\/[\w-]+$/,
+  /^site\/[\w-]+\/feature-flags\/evaluate$/,
+  /^session-replay\/record\/[\w-]+$/,
+]
+
+/** the error envelopes are a few KB; anything far larger is not the SDK */
+export const MAX_ENVELOPE = 200_000
+/** Rybbit's events are small; a session-replay batch is the largest it sends */
+export const MAX_RYBBIT_BODY = 1_000_000
+
 export const target = (url: URL): string | null => {
   const p = url.pathname
-  if (p.startsWith('/api/s/')) return `${RYBBIT}/${p.slice('/api/s/'.length)}${url.search}`
+  if (p.startsWith('/api/s/')) {
+    const rest = p.slice('/api/s/'.length)
+    if (!RYBBIT_PATHS.some((re) => re.test(rest))) return null
+    return `${RYBBIT}/${rest}${url.search}`
+  }
   if (p === '/api/e') return `${RUSTRAK}/api/${RUSTRAK_PROJECT}/envelope/?sentry_key=${RUSTRAK_KEY}`
   return null
 }
+
+const tooLarge = (request: Request, max: number) =>
+  Number(request.headers.get('content-length') ?? 0) > max
 
 export const proxyAnalytics = async (request: Request, ctx?: Ctx): Promise<Response> => {
   const url = new URL(request.url)
   const to = target(url)
   if (!to) return new Response(null, { status: 404 })
 
-  const headers = new Headers(request.headers)
-  const ip = request.headers.get('cf-connecting-ip')
-  if (ip) {
-    headers.set('x-forwarded-for', ip)
-    headers.set('x-real-ip', ip)
+  const isEnvelope = url.pathname === '/api/e'
+  const allowed = isEnvelope ? ['POST'] : ['GET', 'HEAD', 'POST']
+  if (!allowed.includes(request.method)) {
+    return new Response(null, { status: 405, headers: { allow: allowed.join(', ') } })
   }
-  for (const h of ['host', 'cookie', 'cf-connecting-ip', 'cf-ray', 'cf-visitor', 'cf-worker'])
-    headers.delete(h)
 
-  const upstream = new Request(to, {
-    method: request.method,
-    headers,
-    body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body,
-    redirect: 'manual',
-  })
+  let headers: Headers
+  let body: BodyInit | null | undefined
+  if (isEnvelope) {
+    // An error report carries the stack, not the visitor: no address, no browser headers. The body
+    // is read whole so a chunked upload without Content-Length is held to the same limit.
+    if (tooLarge(request, MAX_ENVELOPE)) return new Response(null, { status: 413 })
+    const bytes = await request.arrayBuffer()
+    if (bytes.byteLength > MAX_ENVELOPE) return new Response(null, { status: 413 })
+    headers = new Headers()
+    const type = request.headers.get('content-type')
+    if (type) headers.set('content-type', type)
+    body = bytes
+  } else {
+    if (tooLarge(request, MAX_RYBBIT_BODY)) return new Response(null, { status: 413 })
+    headers = new Headers(request.headers)
+    const ip = request.headers.get('cf-connecting-ip')
+    if (ip) {
+      headers.set('x-forwarded-for', ip)
+      headers.set('x-real-ip', ip)
+    }
+    for (const h of [
+      'host',
+      'cookie',
+      'authorization',
+      'x-api-key',
+      'true-client-ip',
+      'cf-connecting-ip',
+      'cf-ray',
+      'cf-visitor',
+      'cf-worker',
+    ])
+      headers.delete(h)
+    if (request.method === 'POST') {
+      const bytes = await request.arrayBuffer()
+      if (bytes.byteLength > MAX_RYBBIT_BODY) return new Response(null, { status: 413 })
+      body = bytes
+    }
+  }
+
+  const upstream = new Request(to, { method: request.method, headers, body, redirect: 'manual' })
 
   // The script is the same for everyone: cached at the edge for an hour, as Rybbit's own server
-  // says, so most visits never reach the VPS for it.
-  const isScript = request.method === 'GET' && url.pathname.endsWith('/script.js')
-  const cache = (caches as unknown as { default: Cache }).default
-  const key = new Request(to)
-  if (isScript) {
+  // says, so most visits never reach the VPS for it. One key whatever the query, so a random
+  // `?x=` cannot fill the cache or skip it.
+  const isScript = request.method === 'GET' && url.pathname === '/api/s/script.js'
+  const cache = isScript ? (caches as unknown as { default: Cache }).default : null
+  const key = new Request(`${RYBBIT}/script.js`)
+  if (cache) {
     const hit = await cache.match(key)
     if (hit) return hit
   }
@@ -76,7 +134,7 @@ export const proxyAnalytics = async (request: Request, ctx?: Ctx): Promise<Respo
   }
   const out = new Response(res.body, res)
   out.headers.delete('set-cookie')
-  if (isScript && res.ok) {
+  if (cache && res.ok) {
     out.headers.set('cache-control', 'public, max-age=3600')
     const put = cache.put(key, out.clone())
     if (ctx) ctx.waitUntil(put)
