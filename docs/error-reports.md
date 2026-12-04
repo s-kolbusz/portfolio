@@ -35,7 +35,7 @@ build can never be applied to another.
 | Variable            | Value                                                        |
 | ------------------- | ------------------------------------------------------------ |
 | `SENTRY_AUTH_TOKEN` | A Rustrak API token: Rustrak → Settings → API Tokens. Secret |
-| `SENTRY_URL`        | optional, default `https://rustrak.limneidos.com`              |
+| `SENTRY_URL`        | optional, default `https://rustrak.limneidos.com`            |
 | `SENTRY_PROJECT`    | optional, default `2` (this site)                            |
 
 Without the token the build still passes: the maps are deleted and a warning says they were not
