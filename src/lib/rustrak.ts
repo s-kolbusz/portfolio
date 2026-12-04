@@ -21,8 +21,10 @@ export const start = (missed: unknown[]) => {
     dsn: RUSTRAK_DSN,
     environment: 'production',
     // Sentry 11 replaced sendDefaultPii with this, and collects user info, cookies and headers by
-    // default. None of it is wanted: an error report needs the stack, not the visitor.
-    dataCollection: { userInfo: false, cookies: false, httpHeaders: false },
+    // default. The browser's headers stay: in a browser they are only the user agent and the referrer,
+    // and which browser and system an error happened in is half of the report (owner, 2026-12-04).
+    // No user info (the address) and no cookies: those describe the visitor, not the error.
+    dataCollection: { userInfo: false, cookies: false, httpHeaders: true },
     // Through the site's own address, past ad blockers (worker/analytics-proxy.ts).
     tunnel: '/api/e',
     integrations: (defaults) => defaults.filter((i) => i.name !== 'BrowserSession'),

@@ -37,7 +37,7 @@ describe('analytics proxy requests', () => {
     return { res, sent: fetchMock.mock.calls[0]?.[0] as Request | undefined }
   }
 
-  it('sends error reports with no visitor address or browser headers', async () => {
+  it('sends error reports with the browser but without the visitor address', async () => {
     const { res, sent } = await upstreamOf(
       new Request('https://kolbusz.xyz/api/e', {
         method: 'POST',
@@ -52,7 +52,11 @@ describe('analytics proxy requests', () => {
       })
     )
     expect(res.status).toBe(200)
-    expect([...sent!.headers.keys()]).toEqual(['content-type'])
+    expect(sent!.headers.get('user-agent')).toBe('Browser')
+    expect(sent!.headers.has('x-forwarded-for')).toBe(false)
+    expect(sent!.headers.has('x-real-ip')).toBe(false)
+    expect(sent!.headers.has('cf-connecting-ip')).toBe(false)
+    expect(sent!.headers.has('cookie')).toBe(false)
   })
 
   it('refuses other methods and oversized error reports', async () => {

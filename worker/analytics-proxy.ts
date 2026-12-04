@@ -20,7 +20,7 @@
 // centre's address, and Rybbit's bot detection convicts those. Rybbit trusts the header only with
 // "First-Party Proxy" switched on in the site's settings. Rybbit's other browser headers go along
 // untouched for the same reason: it reads Accept-*, Sec-Fetch-* and the user agent. Error reports
-// get none of them, the address included: Rustrak needs the stack, not the visitor.
+// keep the user agent and language (which browser failed) but never the visitor's address.
 //
 // Deploy: `npx wrangler deploy -c worker/wrangler.jsonc` (routes on the kolbusz.xyz zone).
 
@@ -105,14 +105,17 @@ export const proxyAnalytics = async (request: Request, ctx?: Ctx): Promise<Respo
   let headers: Headers
   let body: BodyInit | null | undefined
   if (isEnvelope) {
-    // An error report carries the stack, not the visitor: no address, no browser headers. The body
-    // is read whole so a chunked upload without Content-Length is held to the same limit.
+    // An error report keeps which browser it came from (its user agent and language: Rustrak shows
+    // the browser and system from them, owner 2026-12-04), never the visitor's address. The body is
+    // read with a cap so a chunked upload without Content-Length is held to the same limit.
     if (tooLarge(request, MAX_ENVELOPE)) return new Response(null, { status: 413 })
     const bytes = await readCapped(request, MAX_ENVELOPE)
     if (!bytes) return new Response(null, { status: 413 })
     headers = new Headers()
-    const type = request.headers.get('content-type')
-    if (type) headers.set('content-type', type)
+    for (const h of ['content-type', 'user-agent', 'accept-language']) {
+      const value = request.headers.get(h)
+      if (value) headers.set(h, value)
+    }
     body = bytes
   } else {
     if (tooLarge(request, MAX_RYBBIT_BODY)) return new Response(null, { status: 413 })
