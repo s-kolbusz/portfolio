@@ -37,7 +37,7 @@ function Rich({ text }: { text: string }) {
 /**
  * The privacy policy: the subpage frame's grammar (the bar's scale, the contact ending) without its
  * object and facts, because a legal text has none. A reading page: the title, then each part as a
- * numbered heading beside its text, one tick on the bar per part.
+ * heading beside its text, one tick on the bar per part (the bar numbers them, so the page does not).
  */
 export function PrivacyPage({ privacy }: { privacy: Privacy }) {
   return (
@@ -57,7 +57,7 @@ export function PrivacyPage({ privacy }: { privacy: Privacy }) {
         </p>
       </header>
 
-      {privacy.sections.map((section, n) => (
+      {privacy.sections.map((section) => (
         <section
           key={section.id}
           id={section.id}
@@ -66,10 +66,7 @@ export function PrivacyPage({ privacy }: { privacy: Privacy }) {
           data-sp-name={section.name}
           data-rv="up"
         >
-          <h2 className="pv-head">
-            <span className="pv-num">{String(n + 1).padStart(2, '0')}</span>
-            {section.heading}
-          </h2>
+          <h2 className="pv-head">{section.heading}</h2>
           <div className="pv-body">
             {section.paragraphs.map((text, i) => (
               <p key={i}>

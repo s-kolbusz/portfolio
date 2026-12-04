@@ -31,19 +31,16 @@
   margin-bottom: var(--sys-s7);
 }
 .pv-head {
+  /* stays beside its text while a long part is read, below the bar's plates */
+  position: sticky;
+  top: calc(var(--sys-s7) + var(--sys-s2));
+  align-self: start;
   margin: 0;
   font:
     700 clamp(18px, 1.6vw, 26px) / 1.2 'Mattone',
     system-ui,
     sans-serif;
   text-wrap: balance;
-}
-.pv-num {
-  display: block;
-  margin-bottom: var(--sys-s2);
-  font: 400 var(--sys-label) / 1 var(--sp-mono);
-  letter-spacing: 0.3em;
-  color: var(--sp-fg-3);
 }
 
 .pv-body {
@@ -70,7 +67,7 @@
   font: 400 0.88em var(--sp-mono);
   padding: 0.1em 0.35em;
   background: var(--sys-light);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .pv-list {
@@ -92,6 +89,9 @@
 }
 
 @media (max-width: 767px) {
+  .pv-head {
+    position: static;
+  }
   .pv-part {
     grid-template-columns: 1fr;
     row-gap: var(--sys-s3);
