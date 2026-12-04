@@ -74,11 +74,11 @@ describe('page metadata', () => {
     expect(metadata).toMatchInlineSnapshot(`
       {
         "alternates": {
-          "canonical": "https://kolbusz.xyz/en/cv",
+          "canonical": "https://kolbusz.xyz/legacy/en/cv",
           "languages": {
-            "en": "https://kolbusz.xyz/en/cv",
-            "pl": "https://kolbusz.xyz/pl/cv",
-            "x-default": "https://kolbusz.xyz/en/cv",
+            "en": "https://kolbusz.xyz/legacy/en/cv",
+            "pl": "https://kolbusz.xyz/legacy/pl/cv",
+            "x-default": "https://kolbusz.xyz/legacy/en/cv",
           },
         },
         "description": "Creative developer and full-stack engineer based in Zakopane, Poland. Animated websites (GSAP, WebGL), Next.js applications and Payload CMS. Founder of…",
@@ -96,7 +96,7 @@ describe('page metadata', () => {
           "siteName": "Sebastian Kolbusz Portfolio",
           "title": "Curriculum Vitae",
           "type": "website",
-          "url": "https://kolbusz.xyz/en/cv",
+          "url": "https://kolbusz.xyz/legacy/en/cv",
         },
         "title": "Curriculum Vitae",
         "twitter": {
@@ -122,11 +122,11 @@ describe('page metadata', () => {
     expect(metadata).toMatchInlineSnapshot(`
       {
         "alternates": {
-          "canonical": "https://kolbusz.xyz/en/projects",
+          "canonical": "https://kolbusz.xyz/legacy/en/projects",
           "languages": {
-            "en": "https://kolbusz.xyz/en/projects",
-            "pl": "https://kolbusz.xyz/pl/projects",
-            "x-default": "https://kolbusz.xyz/en/projects",
+            "en": "https://kolbusz.xyz/legacy/en/projects",
+            "pl": "https://kolbusz.xyz/legacy/pl/projects",
+            "x-default": "https://kolbusz.xyz/legacy/en/projects",
           },
         },
         "description": "Selected case studies covering high-performance websites, SaaS interfaces, and digital platforms built with clarity, speed, and measurable outcomes.",
@@ -144,7 +144,7 @@ describe('page metadata', () => {
           "siteName": "Sebastian Kolbusz Portfolio",
           "title": "Selected Work",
           "type": "website",
-          "url": "https://kolbusz.xyz/en/projects",
+          "url": "https://kolbusz.xyz/legacy/en/projects",
         },
         "title": "Selected Work",
         "twitter": {
@@ -176,11 +176,11 @@ describe('page metadata', () => {
     expect(metadata).toMatchInlineSnapshot(`
       {
         "alternates": {
-          "canonical": "https://kolbusz.xyz/en/projects/zakofy",
+          "canonical": "https://kolbusz.xyz/legacy/en/projects/zakofy",
           "languages": {
-            "en": "https://kolbusz.xyz/en/projects/zakofy",
-            "pl": "https://kolbusz.xyz/pl/projects/zakofy",
-            "x-default": "https://kolbusz.xyz/en/projects/zakofy",
+            "en": "https://kolbusz.xyz/legacy/en/projects/zakofy",
+            "pl": "https://kolbusz.xyz/legacy/pl/projects/zakofy",
+            "x-default": "https://kolbusz.xyz/legacy/en/projects/zakofy",
           },
         },
         "description": "Custom Tatra Mountain Offer Platform. Providing a modern digital appearance for mountain tourism with a custom-built offer presentation system.",
@@ -195,7 +195,7 @@ describe('page metadata', () => {
           "siteName": "Sebastian Kolbusz Portfolio",
           "title": "Zakofy",
           "type": "article",
-          "url": "https://kolbusz.xyz/en/projects/zakofy",
+          "url": "https://kolbusz.xyz/legacy/en/projects/zakofy",
         },
         "other": {
           "article:section": "Offer Presentation",
@@ -223,7 +223,7 @@ describe('page metadata', () => {
     })
 
     expect(metadata.openGraph).toMatchObject({
-      url: 'https://kolbusz.xyz/pl/services',
+      url: 'https://kolbusz.xyz/legacy/pl/services',
       title: 'Tworzenie stron internetowych',
     })
     expect(metadata.twitter).toMatchObject({

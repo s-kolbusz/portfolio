@@ -7,7 +7,7 @@ test.describe('visual regression', () => {
   })
 
   test('homepage matches baseline', async ({ page }) => {
-    await page.goto('/en')
+    await page.goto('/legacy/en')
     await page.evaluate(() => document.fonts.ready)
 
     // Force visibility of elements and HIDE dynamic canvas
@@ -64,7 +64,7 @@ test.describe('visual regression', () => {
   })
 
   test('cv page matches baseline', async ({ page }) => {
-    await page.goto('/en/cv')
+    await page.goto('/legacy/en/cv')
     await page.evaluate(() => document.fonts.ready)
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(1000)
@@ -83,7 +83,7 @@ test.describe('visual regression', () => {
   })
 
   test('project book matches baseline', async ({ page }) => {
-    await page.goto('/en/projects')
+    await page.goto('/legacy/en/projects')
     await page.evaluate(() => document.fonts.ready)
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(2000)
@@ -99,10 +99,11 @@ test.describe('visual regression', () => {
     })
   })
 
-  // The redesign at /v2 is a long run of pinned canvas scenes: a full-page screenshot of it times out
-  // and shows no real state. Its contact section is static, so that is what is compared.
-  test('v2 home contact section matches baseline', async ({ page }) => {
-    await page.goto('/v2/en')
+  // The home page is a long run of pinned canvas scenes: a full-page screenshot of it times out and
+  // shows no real state. Its contact section is static, so that is what is compared (the baseline keeps
+  // its name from when the redesign lived at /v2).
+  test('home contact section matches baseline', async ({ page }) => {
+    await page.goto('/en')
     await page.evaluate(() => document.fonts.ready)
     const contact = page.locator('#contact')
     await contact.scrollIntoViewIfNeeded()

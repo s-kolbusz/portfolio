@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test.describe('Print Calculator accessibility', () => {
   test('calculator form has accessible controls', async ({ page }) => {
-    await page.goto('/en')
+    await page.goto('/legacy/en')
 
     // Scroll to calculator
     const calculator = page.locator('#calculator')
