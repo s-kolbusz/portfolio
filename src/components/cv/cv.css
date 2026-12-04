@@ -117,34 +117,42 @@
   overscroll-behavior-x: contain;
 }
 .cv-paper {
-  width: 210mm;
+  /* the sheet's scale: the box takes the scaled size and the sheet inside is scaled as one picture.
+     Not CSS zoom: Safari on iPad zoomed the sheet's box but not its type, so the text reflowed and
+     left the sheet empty below it (owner's recording, 2026-12-04). */
+  --cv-s: 0.44;
+  width: calc(210mm * var(--cv-s));
+  height: calc(297mm * var(--cv-s));
   margin: 0 auto;
-  /* without script: a size near the fit (with script, FIT_SCRIPT sets the exact one before first paint) */
-  zoom: 0.44;
 }
+.cv-paper > .cv-a4 {
+  transform: scale(var(--cv-s));
+  transform-origin: 0 0;
+}
+/* without script: a size near the fit (with script, FIT_SCRIPT sets the exact one before first paint) */
 @media (min-width: 640px) {
   .cv-paper {
-    zoom: 0.7;
+    --cv-s: 0.7;
   }
 }
 @media (min-width: 900px) {
   .cv-paper {
-    zoom: 1;
+    --cv-s: 1;
   }
 }
 @media (min-width: 1280px) {
   .cv-paper {
-    zoom: 1.2;
+    --cv-s: 1.2;
   }
 }
 @media (min-width: 1440px) {
   .cv-paper {
-    zoom: 1.4;
+    --cv-s: 1.4;
   }
 }
 @media (min-width: 1680px) {
   .cv-paper {
-    zoom: 1.6;
+    --cv-s: 1.6;
   }
 }
 .cv-a4 {
@@ -191,7 +199,7 @@
     overflow: visible;
   }
   .cv-paper {
-    zoom: 1 !important;
+    --cv-s: 1 !important;
   }
   .cv-a4 {
     box-shadow: none;

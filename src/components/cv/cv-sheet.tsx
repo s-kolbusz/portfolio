@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { useTranslations } from 'next-intl'
 
@@ -11,7 +11,8 @@ import { A4_HEIGHT, A4_WIDTH, fitCap, STEPS } from './cv-fit'
  * can be zoomed in steps. The stage keeps the fitted sheet's height, so zooming never makes the page longer
  * (owner, 2026-12-04: a zoomed sheet had to be scrolled through before the contact): a zoomed sheet pans
  * in both directions inside it, like a page in a PDF viewer. The document inside (children)
- * is the generated one and is not touched here; the zoom scales it as a whole, as print preview does.
+ * is the generated one and is not touched here; the zoom scales it as a whole with a
+ * transform (cv.css), as print preview does.
  */
 export function CvSheet({ children }: { children: ReactNode }) {
   const t = useTranslations('cv')
@@ -89,7 +90,7 @@ export function CvSheet({ children }: { children: ReactNode }) {
         {/* the inline script in cv-page.tsx sizes this before hydration, so React leaves its style be */}
         <div
           className="cv-paper"
-          style={scale ? { zoom: scale } : undefined}
+          style={scale ? ({ '--cv-s': scale } as CSSProperties) : undefined}
           suppressHydrationWarning
         >
           {children}
