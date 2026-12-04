@@ -5,6 +5,7 @@ import { ProjectBook } from '@/components/features/project/project-book/project-
 import { ProjectCardStack } from '@/components/features/project/project-book/project-card-stack'
 import { StructuredData } from '@/components/seo/structured-data'
 import { getCaseStudies, getProjects } from '@/data/get-projects'
+import { LEGACY_BASE } from '@/i18n/hrefs'
 import { getLocaleFromParams } from '@/i18n/locale'
 import { buildProjectsPageMetadata } from '@/lib/page-metadata'
 import { toAbsoluteSiteUrl } from '@/lib/site'
@@ -46,7 +47,7 @@ export default async function ProjectsPage({ params }: Props) {
               itemListElement: caseStudies.map((project, index) => ({
                 '@type': 'ListItem',
                 position: index + 1,
-                url: toAbsoluteSiteUrl(`/${locale}/projects/${project.id}`),
+                url: toAbsoluteSiteUrl(`${LEGACY_BASE}/${locale}/projects/${project.id}`),
                 name: project.title,
               })),
             },

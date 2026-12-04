@@ -29,10 +29,12 @@ Next.js, React, TypeScript, Tailwind CSS, GSAP, WebGL / Three.js, Lenis (smooth 
 
 ## Links
 
-- Portfolio: https://kolbusz.xyz
-- Projects: https://kolbusz.xyz/en/projects
-- Services: https://kolbusz.xyz/en/services
-- CV: https://kolbusz.xyz/en/cv
+- Portfolio: https://kolbusz.xyz/en
+- About: https://kolbusz.xyz/en/about
+- How I work with AI agents: https://kolbusz.xyz/en/agents
+- CV: https://kolbusz.xyz/legacy/en/cv
+- Projects (previous site): https://kolbusz.xyz/legacy/en/projects
+- Services (previous site): https://kolbusz.xyz/legacy/en/services
 - Studio: https://stronypodhale.pl/
 - LinkedIn: https://linkedin.com/in/skolbusz
 - GitHub: https://github.com/s-kolbusz

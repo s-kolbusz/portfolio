@@ -6,6 +6,7 @@ import { ProjectCaseStudy } from '@/components/features/project/project-book/pro
 import { RoleCaseStudy } from '@/components/features/project/project-book/role-case-study'
 import { StructuredData } from '@/components/seo/structured-data'
 import { getCaseStudies, getCaseStudy } from '@/data/get-projects'
+import { LEGACY_BASE } from '@/i18n/hrefs'
 import { requireRoutingLocale } from '@/i18n/locale'
 import { routing } from '@/i18n/routing'
 import { buildProjectDetailPageMetadata } from '@/lib/page-metadata'
@@ -66,7 +67,7 @@ export default async function ProjectDetailPage({ params }: Props) {
             data: {
               '@context': 'https://schema.org',
               '@type': 'CreativeWork',
-              '@id': toAbsoluteSiteUrl(`/${locale}/projects/${project.id}`),
+              '@id': toAbsoluteSiteUrl(`${LEGACY_BASE}/${locale}/projects/${project.id}`),
               name: project.title,
               headline: project.title,
               description: structuredDataDescription,
@@ -77,7 +78,7 @@ export default async function ProjectDetailPage({ params }: Props) {
               },
               genre: project.category,
               inLanguage: locale,
-              url: toAbsoluteSiteUrl(`/${locale}/projects/${project.id}`),
+              url: toAbsoluteSiteUrl(`${LEGACY_BASE}/${locale}/projects/${project.id}`),
               author: {
                 '@type': 'Person',
                 '@id': `${toAbsoluteSiteUrl('/')}#about`,

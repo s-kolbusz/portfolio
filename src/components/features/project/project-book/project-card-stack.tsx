@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { isStudioCase } from '@/data/entry-href'
 import type { PortfolioEntry } from '@/data/projects'
 import { useTimeline } from '@/hooks/timeline'
-import { useRouter } from '@/i18n/navigation'
+import { useRouter } from '@/i18n/navigation-legacy'
 import { ANIMATION } from '@/lib/constants/animations'
 import { useNavigationStore } from '@/lib/stores/navigation'
 

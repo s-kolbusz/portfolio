@@ -6,8 +6,8 @@ import { useLocale, useTranslations } from 'next-intl'
 
 import { STUDIO, STUDIO_LINK_REL } from '@/data/studio'
 import { SUBPAGES } from '@/data/subpages'
-import { Link, usePathname, useRouter } from '@/i18n/navigation-v2'
-import { isV2Page } from '@/i18n/v2-pages'
+import { Link, usePathname, useRouter } from '@/i18n/navigation'
+import { isSitePage } from '@/i18n/site-pages'
 import { isHomeRoute, isProjectDetailRoute, isServicesRoute } from '@/lib/route-predicates'
 import { useScrollStore } from '@/lib/stores'
 
@@ -37,7 +37,7 @@ const ELSEWHERE = [
 type Phase = 'closed' | 'open' | 'closing' | 'leaving'
 
 /** the subpages built in the new design, listed in the menu under the home page's parts */
-const PAGES = SUBPAGES.filter((page) => isV2Page(page.href))
+const PAGES = SUBPAGES.filter((page) => isSitePage(page.href))
 
 /** the stronypodhale.pl wordmark exactly as its logo */
 function Wordmark() {

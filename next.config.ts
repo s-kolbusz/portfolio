@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 
-import { externalProjectRedirects } from './src/data/project-redirects'
+import { externalProjectRedirects, legacyRedirects } from './src/data/project-redirects'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
@@ -27,13 +27,9 @@ const nextConfig: NextConfig = {
         destination: '/en',
         permanent: true,
       },
-      // the redesign, at /v2/<locale> until it replaces the old site (not permanent: it will move)
-      {
-        source: '/v2',
-        destination: '/v2/en',
-        permanent: false,
-      },
+      // client work first: its old case-study addresses go straight to stronypodhale.pl in one hop
       ...externalProjectRedirects(),
+      ...legacyRedirects(),
     ]
   },
   async rewrites() {

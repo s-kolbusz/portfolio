@@ -10,7 +10,7 @@ vi.mock('next-intl', () => ({
 }))
 
 // Mock i18n navigation
-vi.mock('@/i18n/navigation', () => ({
+vi.mock('@/i18n/navigation-legacy', () => ({
   Link: ({ children, href, ...props }: { children: ReactNode; href: string }) => (
     <a href={href} {...props}>
       {children}

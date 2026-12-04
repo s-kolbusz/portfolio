@@ -12,7 +12,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { usePathname } from 'next/navigation'
 
-import { Link, useRouter } from '@/i18n/navigation-v2'
+import { Link, useRouter } from '@/i18n/navigation'
 import { useScrollStore } from '@/lib/stores'
 
 export interface DoorTarget {
@@ -153,7 +153,7 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
         sessionStorage.setItem(
           'door-title',
           JSON.stringify({
-            // next.href is the unprefixed path ('/agents'); the address gains /v2/<locale> in front
+            // next.href is the unprefixed path ('/agents'); the address gains /<locale> in front
             path: next.href,
             at: Date.now(),
             left: q.left,

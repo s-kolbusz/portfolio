@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeftIcon } from '@phosphor-icons/react'
 
 import { Button } from '@/components/ui/button'
-import { usePathname, useRouter } from '@/i18n/navigation'
+import { usePathname, useRouter } from '@/i18n/navigation-legacy'
 import { isServicesRoute } from '@/lib/route-predicates'
 
 export function ServicesBackButton() {

@@ -7,17 +7,15 @@ import localFont from 'next/font/local'
 import { RybbitAnalytics } from '@/components/analytics/rybbit'
 import { JsonLd } from '@/components/seo/json-ld'
 import { ThemeProvider } from '@/components/theme-provider'
-import { ClientOverlays } from '@/components/ui/client-overlays'
 import { SkipToMain } from '@/components/ui/skip-to-main'
 import { getLocaleFromParams } from '@/i18n/locale'
-import { Link } from '@/i18n/navigation-v2'
+import { Link } from '@/i18n/navigation-legacy'
 import { routing } from '@/i18n/routing'
+import { ClientOverlays } from '@/legacy/ui/client-overlays'
 import { SITE_DESCRIPTION, SITE_ORIGIN, SITE_ROLE, SITE_TWITTER_HANDLE } from '@/lib/site'
 
 import '../../globals.css'
-import '../../system.css'
 
-/** The redesign's own root layout: its shell (site nav, cursor, system.css) never loads on the old site. */
 type Props = {
   children: React.ReactNode
   params: Promise<{ locale: string }>
@@ -111,12 +109,12 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     creator: SITE_TWITTER_HANDLE,
   },
-  // the redesign is public at /v2 while it is finished, but kept out of search until it replaces the
-  // old site at the root (owner, 2026-11-26)
+  // the old site, kept at /legacy/<locale> since the redesign took the root (owner, 2026-12-04): open to
+  // anyone with a link, out of search
   robots: {
     index: false,
-    follow: false,
-    googleBot: { index: false, follow: false },
+    follow: true,
+    googleBot: { index: false, follow: true },
   },
 }
 
@@ -127,7 +125,7 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }))
 }
 
-export default async function V2Layout({ children, params }: Props) {
+export default async function LocaleLayout({ children, params }: Props) {
   const locale = await getLocaleFromParams(params)
 
   setRequestLocale(locale)
@@ -142,7 +140,7 @@ export default async function V2Layout({ children, params }: Props) {
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
-          forcedTheme="light"
+          enableSystem
           disableTransitionOnChange
         >
           <NextIntlClientProvider locale={locale} messages={messages}>

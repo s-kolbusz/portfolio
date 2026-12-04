@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { Bona_Nova } from 'next/font/google'
 import Link from 'next/link'
@@ -23,6 +24,9 @@ const bonaNova = Bona_Nova({
   variable: '--font-hero-display',
   display: 'swap',
 })
+
+// internal hero samples, not a page for search
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 interface Props {
   params: Promise<{ locale: string; variant: string }>
@@ -79,7 +83,7 @@ export default async function HeroSamplePage({ params }: Props) {
         {HERO_SAMPLE_VARIANTS.map((candidate, index) => (
           <Link
             key={candidate}
-            href={`/v2/${locale}/design/hero/${candidate}`}
+            href={`/${locale}/design/hero/${candidate}`}
             aria-current={candidate === variant ? 'page' : undefined}
             className="aria-[current=page]:text-primary underline-offset-4 hover:underline"
           >

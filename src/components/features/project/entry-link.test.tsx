@@ -7,7 +7,7 @@ import { STUDIO, STUDIO_LINK_REL } from '@/data/studio'
 
 import { EntryLink } from './entry-link'
 
-vi.mock('@/i18n/navigation', () => ({
+vi.mock('@/i18n/navigation-legacy', () => ({
   Link: ({ children, href, ...props }: { children: ReactNode; href: string }) => (
     <a href={href} data-locale-link {...props}>
       {children}

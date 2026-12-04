@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-import { Link } from '@/i18n/navigation'
+import { Link } from '@/i18n/navigation-legacy'
 
 type Props = {
   error: Error & { digest?: string }

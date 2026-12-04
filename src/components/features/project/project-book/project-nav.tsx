@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeftIcon, ArrowRightIcon } from '@phosphor-icons/react'
 
 import type { PortfolioEntry } from '@/data/projects'
-import { Link } from '@/i18n/navigation'
+import { Link } from '@/i18n/navigation-legacy'
 
 interface ProjectNavProps {
   prevProject?: PortfolioEntry

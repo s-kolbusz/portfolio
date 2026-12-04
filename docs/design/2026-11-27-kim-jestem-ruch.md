@@ -20,12 +20,12 @@ Nie ma osobnych kropel, ani zdjęć kropli.
 
 Stan cieczy zmienia się przy każdej drodze. To jest jedyne miejsce, gdzie ciecz coś znaczy:
 
-| Droga | Słowo | Kropla |
-|---|---|---|
-| Dom | Działa | lśniąca, pełne załamanie, jak w hero |
-| Drukarka | Zrozumiane i odłożone | matowieje i gęstnieje, prawie bez błysku |
-| Auta | (bez słowa) | kropla przepływa obok i się nie zatrzymuje |
-| Praca | W realizacji | dalej płynie i mutuje, nigdy nie siada do końca |
+| Droga    | Słowo                 | Kropla                                          |
+| -------- | --------------------- | ----------------------------------------------- |
+| Dom      | Działa                | lśniąca, pełne załamanie, jak w hero            |
+| Drukarka | Zrozumiane i odłożone | matowieje i gęstnieje, prawie bez błysku        |
+| Auta     | (bez słowa)           | kropla przepływa obok i się nie zatrzymuje      |
+| Praca    | W realizacji          | dalej płynie i mutuje, nigdy nie siada do końca |
 
 ## 1. Pierwszy ekran (rama)
 
@@ -38,6 +38,7 @@ dopiero, gdy kropla osiądzie.
 Teraz: zdania podjeżdżają, zdjęcia stoją.
 
 Nowy ruch: **dwie rzeczy łączą się w jedną.**
+
 - Zdanie wchodzi w dwóch tempach: część o „fizycznie” wchodzi pierwsza, część o „programowo”
   dojeżdża i domyka zdanie.
 - Zdjęcie płotu i zrzut ekranu z danymi przewijają się z różną prędkością i pod koniec drogi
@@ -49,6 +50,7 @@ Nowy ruch: **dwie rzeczy łączą się w jedną.**
 ## 3. Drukarka — „warstwa po warstwie”
 
 Nowy ruch: **druk.**
+
 - Zdanie „W domu mogę sam zrobić…” wyłania się od dołu w poziomych paskach, jak wydruk
   warstwa po warstwie (krótkie, ostre kroki, nie płynne przesunięcie).
 - Zdjęcie drukarki odsłania się tak samo, od dołu do góry.
@@ -59,6 +61,7 @@ Nowy ruch: **druk.**
 ## 4. Auta — „odczyt”
 
 Nowy ruch: **diagnostyka.**
+
 - Konturowy napis „Auta: tu definicji jeszcze nie mam” przebiega cienka zielona linia odczytu,
   od lewej do prawej, raz. Kontur się nie wypełnia, bo definicji nie ma.
 - Tekst o VCDS pojawia się wiersz po wierszu, jak odczyt z kabla.
@@ -67,6 +70,7 @@ Nowy ruch: **diagnostyka.**
 ## 5. Praca — „te same zdania mają własne strony”
 
 Nowy ruch: **nazwy jako wejścia.**
+
 - aspect-preview i ready2order wchodzą jak tytuły drzwi z końca strony (ta sama rodzina ruchu),
   bo to są drzwi do ich stron.
 - Po najechaniu kursorem kropla przy nazwie lekko się wyciąga w stronę kursora.

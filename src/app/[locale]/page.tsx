@@ -1,24 +1,21 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import dynamic from 'next/dynamic'
 
+import { Hero } from '@/components/sections/hero'
 import { getLocaleFromParams } from '@/i18n/locale'
-import { Hero } from '@/legacy/sections/hero'
 import { buildHomePageMetadata } from '@/lib/page-metadata'
 
-const About = dynamic(() =>
-  import('@/components/sections/about').then((m) => ({ default: m.About }))
+const AspectDemo = dynamic(() =>
+  import('@/components/sections/aspect-demo').then((m) => ({ default: m.AspectDemo }))
 )
-const Projects = dynamic(() =>
-  import('@/components/sections/projects').then((m) => ({ default: m.Projects }))
+const Ready2orderScene = dynamic(() =>
+  import('@/components/sections/ready2order-scene').then((m) => ({ default: m.Ready2orderScene }))
 )
-const Services = dynamic(() =>
-  import('@/components/sections/services').then((m) => ({ default: m.Services }))
-)
-const PrintCalculator = dynamic(() =>
-  import('@/components/sections/print-calculator').then((m) => ({ default: m.PrintCalculator }))
+const HowIWork = dynamic(() =>
+  import('@/components/sections/how-i-work').then((m) => ({ default: m.HowIWork }))
 )
 const Contact = dynamic(() =>
-  import('@/legacy/sections/contact').then((m) => ({ default: m.Contact }))
+  import('@/components/sections/contact').then((m) => ({ default: m.Contact }))
 )
 
 export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
@@ -39,10 +36,9 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
   return (
     <main id="main-content" className="flex min-h-screen flex-col items-center justify-between">
       <Hero />
-      <About />
-      <Projects locale={locale} />
-      <Services />
-      <PrintCalculator />
+      <AspectDemo />
+      <Ready2orderScene />
+      <HowIWork />
       <Contact />
     </main>
   )

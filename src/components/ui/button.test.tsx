@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/i18n/navigation', () => ({
+vi.mock('@/i18n/navigation-legacy', () => ({
   Link: ({
     href,
     locale,

@@ -22,6 +22,7 @@ export async function generateMetadata(props: {
       title,
       description,
       path: '/design',
+      legacy: true,
     }),
     robots: {
       index: false,

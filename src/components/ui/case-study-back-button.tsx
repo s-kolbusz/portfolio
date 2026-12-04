@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeftIcon } from '@phosphor-icons/react'
 
 import { Button } from '@/components/ui/button'
-import { usePathname } from '@/i18n/navigation'
+import { usePathname } from '@/i18n/navigation-legacy'
 import { isProjectDetailRoute } from '@/lib/route-predicates'
 import { useNavigationStore } from '@/lib/stores/navigation'
 

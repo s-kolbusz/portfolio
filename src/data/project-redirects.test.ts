@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { routing } from '../i18n/routing'
 import { isStudioCase } from './entry-href'
-import { externalProjectRedirects } from './project-redirects'
+import { externalProjectRedirects, legacyRedirects } from './project-redirects'
 import { portfolioEntries } from './projects'
 import { STUDIO } from './studio'
 
@@ -14,7 +14,11 @@ const caseStudies = portfolioEntries.filter((entry) => !isStudioCase(entry))
 describe('externalProjectRedirects', () => {
   it('covers every moved project in each locale and without one, as a 301', () => {
     const redirects = externalProjectRedirects()
-    const prefixes = ['', ...routing.locales.map((locale) => `/${locale}`)]
+    const prefixes = [
+      '',
+      ...routing.locales.map((locale) => `/${locale}`),
+      ...routing.locales.map((locale) => `/legacy/${locale}`),
+    ]
 
     expect(studioCases.length).toBeGreaterThan(0)
     expect(redirects).toHaveLength(studioCases.length * prefixes.length)
@@ -27,6 +31,30 @@ describe('externalProjectRedirects', () => {
           statusCode: 301,
         })
       }
+    }
+  })
+
+  it('moves the old pages to /legacy and the /v2 preview to the root, as 301s', () => {
+    const redirects = legacyRedirects()
+
+    expect(redirects).toContainEqual({
+      source: '/:locale(en|pl)/cv',
+      destination: '/legacy/:locale/cv',
+      statusCode: 301,
+    })
+    expect(redirects).toContainEqual({
+      source: '/:locale(en|pl)/projects/:slug',
+      destination: '/legacy/:locale/projects/:slug',
+      statusCode: 301,
+    })
+    expect(redirects).toContainEqual({
+      source: '/v2/:path*',
+      destination: '/:path*',
+      statusCode: 301,
+    })
+    // the redesign's own pages are never sent away
+    for (const page of ['/about', '/agents']) {
+      expect(redirects.some((r) => r.source.endsWith(page))).toBe(false)
     }
   })
 

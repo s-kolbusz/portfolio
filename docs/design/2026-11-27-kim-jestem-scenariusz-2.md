@@ -20,12 +20,12 @@ Każda droga ma te same trzy kroki, ale każda pokazuje je inaczej, ze swojego m
 
 Cztery drogi to cztery różne zakończenia tej samej drogi:
 
-| Droga | Pytanie (zaślepka, tekst napisze Codex) | Decyzja |
-|---|---|---|
-| Dom | Czemu do jednego domu mam pięć aplikacji? | Zostało. Używam tego codziennie. |
+| Droga    | Pytanie (zaślepka, tekst napisze Codex)          | Decyzja                                     |
+| -------- | ------------------------------------------------ | ------------------------------------------- |
+| Dom      | Czemu do jednego domu mam pięć aplikacji?        | Zostało. Używam tego codziennie.            |
 | Drukarka | Czy w domu da się zrobić coś więcej niż program? | Nauczyłem się, czego chciałem, i odłożyłem. |
-| Auta | Co właściwie znaczy ta kontrolka? | Jeszcze nie wiem, dokąd to prowadzi. |
-| Praca | A gdyby ktoś za to zapłacił? | To samo podejście, tylko z klientem. |
+| Auta     | Co właściwie znaczy ta kontrolka?                | Jeszcze nie wiem, dokąd to prowadzi.        |
+| Praca    | A gdyby ktoś za to zapłacił?                     | To samo podejście, tylko z klientem.        |
 
 ## Kolejne ekrany
 

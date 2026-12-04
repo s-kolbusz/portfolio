@@ -43,7 +43,7 @@ vi.mock('@/components/ui/skip-to-main', () => ({
   SkipToMain: () => null,
 }))
 
-vi.mock('@/i18n/navigation', () => ({
+vi.mock('@/i18n/navigation-legacy', () => ({
   Link: ({ href, locale, children }: { href: string; locale?: string; children: ReactNode }) => (
     <a href={href} data-link-locale={locale ?? ''}>
       {children}
