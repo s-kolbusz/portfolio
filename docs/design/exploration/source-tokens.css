@@ -1,0 +1,85 @@
+/* Exact existing theme tokens; snapshot for this isolated design study. */
+:root {
+  /* Backgrounds - warm cream/ivory */
+  --background: oklch(0.985 0.005 85);
+  --foreground: oklch(0.2 0.015 55);
+
+  /* Card surfaces */
+  --card: oklch(0.98 0.004 85);
+  --card-foreground: oklch(0.2 0.015 55);
+
+  /* Primary - emerald accent (#10B981 converted) */
+  --primary: oklch(0.69 0.18 162);
+  --primary-foreground: oklch(0.985 0.005 85);
+
+  /* Secondary - warm neutral */
+  --secondary: oklch(0.92 0.01 85);
+  --secondary-foreground: oklch(0.2 0.015 55);
+
+  /* Muted - deeper warm gray for better contrast */
+  --muted: oklch(0.9 0.01 85);
+  --muted-foreground: oklch(0.4 0.02 55);
+
+  /* Accent - emerald tint */
+  --accent: oklch(0.92 0.05 162);
+  --accent-foreground: oklch(0.25 0.05 162);
+
+  /* Destructive - warm red */
+  --destructive: oklch(0.55 0.22 27);
+  --destructive-foreground: oklch(0.98 0.01 27);
+
+  /* Borders & inputs */
+  --border: oklch(0.85 0.01 85);
+  --input: oklch(0.85 0.01 85);
+  --ring: oklch(0.69 0.18 162);
+
+  /* Inverted primary */
+  --cursor: oklch(0.53 0.18 349.05);
+
+  /* Radius tokens (shadcn-compatible) */
+  --radius: 0.5rem;
+
+  /* WebGL-friendly RGB (0-1 range) for shader uniforms */
+  --primary-rgb: 0.494 0.773 0.557;
+}
+
+/* Dark Theme */
+.dark,
+[data-theme='dark'] {
+  /* Backgrounds - warm espresso/charcoal */
+  --background: oklch(0.15 0.01 65);
+  --foreground: oklch(0.95 0.008 85);
+
+  /* Card surfaces */
+  --card: oklch(0.18 0.008 65);
+  --card-foreground: oklch(0.95 0.008 85);
+
+  /* Primary - emerald (#34D399 converted) */
+  --primary: oklch(0.78 0.17 162);
+  --primary-foreground: oklch(0.15 0.03 162);
+
+  /* Secondary - warm charcoal */
+  --secondary: oklch(0.22 0.01 65);
+  --secondary-foreground: oklch(0.9 0.01 85);
+
+  /* Muted - warm dark gray */
+  --muted: oklch(0.25 0.008 65);
+  --muted-foreground: oklch(0.75 0.015 85);
+
+  /* Accent - emerald tint for dark */
+  --accent: oklch(0.28 0.06 162);
+  --accent-foreground: oklch(0.95 0.04 162);
+
+  /* Destructive */
+  --destructive: oklch(0.5 0.2 27);
+  --destructive-foreground: oklch(0.95 0.01 27);
+
+  /* Borders & inputs */
+  --border: oklch(0.28 0.008 65);
+  --input: oklch(0.28 0.008 65);
+  --ring: oklch(0.78 0.17 162);
+  --cursor: oklch(0.78 0.17 162);
+
+  /* WebGL-friendly RGB (0-1 range) for shader uniforms */
+  --primary-rgb: 0.075 0.333 0.204;
+}
