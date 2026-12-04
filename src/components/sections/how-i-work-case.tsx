@@ -203,7 +203,8 @@ export function HowIWorkCase() {
     const came = q<HTMLElement>('.cs-came')
     const foot = q<HTMLElement>('.cs-foot')
     const videos = q<HTMLElement>('.cs-rec')
-    // the recordings load only once the section is near
+    // the recordings load only once the section is near, and so do their first frames (posters,
+    // 645 KB of JPG): set as an attribute here, they were fetched with the page and slowed the hero
     const clips = Array.from(stage.querySelectorAll<HTMLVideoElement>('video'))
     let near = false
 
@@ -358,6 +359,7 @@ export function HowIWorkCase() {
       if (!near && rect.top < window.innerHeight * 2.5 && rect.bottom > -window.innerHeight) {
         near = true
         clips.forEach((v) => {
+          v.poster = `/video/act4/${CLIPS[Number(v.dataset.i)]}.jpg`
           v.preload = 'auto'
           v.load()
         })
@@ -479,7 +481,6 @@ export function HowIWorkCase() {
               <video
                 key={s}
                 src={`/video/act4/${CLIPS[i]}.mp4`}
-                poster={`/video/act4/${CLIPS[i]}.jpg`}
                 muted
                 playsInline
                 preload="none"

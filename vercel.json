@@ -24,6 +24,15 @@
           "value": "default-src 'self'; script-src 'self' 'unsafe-inline' analytics.limneidos.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://analytics.limneidos.com"
         }
       ]
+    },
+    {
+      "source": "/(fonts|video|images|hero)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
     }
   ]
 }
