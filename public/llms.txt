@@ -13,10 +13,11 @@ Email: office@kolbusz.xyz
 
 ## Services
 
-- **Animated websites** — Landing pages and multi-page sites with motion, WebGL and custom interactions
-- **Web applications** — SaaS and data-driven React/Next.js applications
-- **Payload CMS** — Content-managed sites and admin panels
-- **Hourly consulting** — Frontend architecture, performance audits, and code reviews
+- **Contract development** — Frontend and full-stack work in React, Next.js and TypeScript, joining an existing team
+- **Consulting** — Frontend architecture, performance audits and code reviews
+- **Web applications** — SaaS and data-driven React/Next.js applications, from MVP up
+- **Payload CMS** — Content-managed sites, admin panels and custom plugins
+- **Custom websites with motion** — Sites with storytelling, GSAP and WebGL
 
 ## Rates
 
@@ -30,12 +31,12 @@ As shown on the home page (https://kolbusz.xyz/en#prices):
 
 ## Skills & Technologies
 
-Next.js, React, TypeScript, Tailwind CSS, GSAP, WebGL / Three.js, Lenis (smooth scroll), Payload CMS, Zustand, Vitest, Playwright, Vercel, GitHub Actions, PostgreSQL (basic), Figma
+TypeScript, React, Next.js, Astro, Svelte, GraphQL / Apollo Client, Tailwind CSS, GSAP, WebGL / Three.js, Payload CMS, Node.js, PostgreSQL, Cloudflare Workers, Docker, Vitest, Jest, Playwright, Cypress, GitHub Actions, Figma; AI agents (Claude Code, Codex) with automated checks
 
 ## Work
 
 - **payload-plugin-aspect-preview** — Open-source Payload CMS plugin: crop a photo once, set its focal point, and preview the crop across every page layout. npm: https://www.npmjs.com/package/payload-plugin-aspect-preview · source: https://github.com/s-kolbusz/payload-plugin-aspect-preview
-- **ready2order** — Senior Frontend Engineer role on an enterprise POS SaaS product (2019–2025)
+- **ready2order** — Frontend Software Engineer on a POS SaaS used by 10,000+ businesses in Austria and Germany (2019–2025); cut the production bundle by 50%
 - **stronypodhale.pl** — Founder of a web studio for small businesses in Podhale; its client work (Zakofy, Your Krakow Travel, Wellezza, KAF Garage and others) is described at https://stronypodhale.pl/#realizacje
 
 ## Links
