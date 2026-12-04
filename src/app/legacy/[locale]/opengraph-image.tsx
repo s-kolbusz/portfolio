@@ -2,8 +2,6 @@ import { ImageResponse } from 'next/og'
 
 import { SITE_ROLE } from '@/lib/site'
 
-export const runtime = 'edge'
-
 export const alt = `Sebastian Kolbusz - ${SITE_ROLE}`
 export const size = {
   width: 1200,

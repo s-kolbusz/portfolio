@@ -42,6 +42,11 @@
   }
 }
 
+/* the desk under the title and the sheet: the darker beige of the site's photo stand-ins (about.css) */
+.cv-desk {
+  background: #ece6da;
+}
+
 .cv-sheet {
   padding: 0 var(--sys-margin) var(--sys-s7);
 }
@@ -101,12 +106,14 @@
   color: var(--sp-fg-3);
 }
 
-/* the stage holds the sheet; a zoomed sheet wider than it pans sideways */
+/* the stage holds the sheet at its fitted height (cv-sheet.tsx); a zoomed sheet pans inside it */
 .cv-stage {
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: hidden;
   /* room for the sheet's shadow inside the clipped stage */
   padding: var(--sys-s2) 0 var(--sys-s5);
+}
+.cv-sheet[data-zoomed] .cv-stage {
+  overflow: auto;
   overscroll-behavior-x: contain;
 }
 .cv-paper {

@@ -128,8 +128,11 @@ test('the CV is an A4 sheet that zooms', async ({ page }) => {
   const sheet = page.locator('.cv-a4')
   const fitted = (await sheet.boundingBox())!.width
   expect(fitted).toBeLessThanOrEqual(390)
+  const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight)
   await zoomIn.click()
   await expect.poll(async () => (await sheet.boundingBox())!.width).toBeGreaterThan(fitted * 1.4)
+  // zooming pans inside the stage; the page itself does not get longer
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(pageHeight)
   expect(await stage.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
   // at the end of the range the button stays focusable, so the keyboard does not lose its place
   for (let i = 0; i < 3; i++) await zoomIn.click()

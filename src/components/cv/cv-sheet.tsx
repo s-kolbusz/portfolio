@@ -4,11 +4,13 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { useTranslations } from 'next-intl'
 
-import { A4_WIDTH, fitCap, STEPS } from './cv-fit'
+import { A4_HEIGHT, A4_WIDTH, fitCap, STEPS } from './cv-fit'
 
 /**
  * The CV as a sheet of A4 at every width (owner, 2026-12-04): the sheet is fitted to the width it has, and
- * can be zoomed in steps; a zoomed sheet pans sideways inside its stage. The document inside (children)
+ * can be zoomed in steps. The stage keeps the fitted sheet's height, so zooming never makes the page longer
+ * (owner, 2026-12-04: a zoomed sheet had to be scrolled through before the contact): a zoomed sheet pans
+ * in both directions inside it, like a page in a PDF viewer. The document inside (children)
  * is the generated one and is not touched here; the zoom scales it as a whole, as print preview does.
  */
 export function CvSheet({ children }: { children: ReactNode }) {
@@ -34,10 +36,12 @@ export function CvSheet({ children }: { children: ReactNode }) {
   const zoomTo = (next: number) => {
     const stage = stageRef.current
     if (!stage || next === step || next < 0 || next >= STEPS.length) return
-    const middle = (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth
+    const middleX = (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth
+    const middleY = (stage.scrollTop + stage.clientHeight / 2) / stage.scrollHeight
     setStep(next)
     requestAnimationFrame(() => {
-      stage.scrollLeft = middle * stage.scrollWidth - stage.clientWidth / 2
+      stage.scrollLeft = middleX * stage.scrollWidth - stage.clientWidth / 2
+      stage.scrollTop = middleY * stage.scrollHeight - stage.clientHeight / 2
     })
   }
 
@@ -70,7 +74,7 @@ export function CvSheet({ children }: { children: ReactNode }) {
           {t('fit')}
         </button>
       </div>
-      {/* a zoomed sheet scrolls sideways here natively, not through the smooth scroller */}
+      {/* a zoomed sheet pans here natively, not through the smooth scroller */}
       {/* zoomed, it takes keyboard focus so the arrow keys pan it */}
       <div
         ref={stageRef}
@@ -79,6 +83,8 @@ export function CvSheet({ children }: { children: ReactNode }) {
         tabIndex={step > 0 ? 0 : undefined}
         role={step > 0 ? 'region' : undefined}
         aria-label={step > 0 ? t('title') : undefined}
+        style={fit === null ? undefined : { height: fit * A4_HEIGHT }}
+        suppressHydrationWarning
       >
         {/* the inline script in cv-page.tsx sizes this before hydration, so React leaves its style be */}
         <div
