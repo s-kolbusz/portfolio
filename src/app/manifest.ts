@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 
 import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 
-/** The home-screen icon is SK with the hero's drop; the icons come from scripts/icons/generate-icons.mjs. */
+/** The home-screen icons are SK as in the site bar, made by scripts/icons/generate-icons.mjs. */
 // eslint-disable-next-line no-restricted-syntax -- Next.js requires a default export for the manifest
 export default function manifest(): MetadataRoute.Manifest {
   return {
