@@ -147,6 +147,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
   const readRef = useRef<HTMLParagraphElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const liftRef = useRef<HTMLDivElement>(null)
+  const landRef = useRef<HTMLDivElement>(null)
   const clipRef = useRef<HTMLDivElement>(null)
   const photoRef = useRef<HTMLImageElement>(null)
   const markRef = useRef<HTMLSpanElement>(null)
@@ -162,10 +163,12 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
     const read = readRef.current
     const box = boxRef.current
     const lift = liftRef.current
+    const landing = landRef.current
     const clip = clipRef.current
     const photo = photoRef.current
     const mark = markRef.current
-    if (!track || !stage || !ink || !read || !box || !lift || !clip || !photo || !mark) return
+    if (!track || !stage || !ink || !read || !box || !lift || !landing || !clip || !photo || !mark)
+      return
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const scrollTimeline = typeof ScrollTimeline !== 'undefined'
     const base = 1000
@@ -227,13 +230,14 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       k: Keyframe[],
       from: number,
       to: number,
-      fill: FillMode = 'both'
+      fill: FillMode = 'both',
+      locked = true
     ): Ranged => {
       // every part runs on the main thread, in step with the frame's clip (a clip-path cannot run on
       // the compositor): a constant z-index is a property the compositor cannot take, so WebKit
       // keeps the whole animation off it. Otherwise the iPad moved the photo a frame ahead of its
       // frame on a fast scroll (owner, 2026-12-05)
-      k = k.map((f) => ({ ...f, zIndex: 1 }))
+      if (locked) k = k.map((f) => ({ ...f, zIndex: 1 }))
       if (scrollTimeline) {
         return el.animate(k, {
           fill,
@@ -354,6 +358,8 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         transform: '',
         opacity: '',
       })
+      // the landing's layer turns about the same corner, so place() serves both
+      landing.style.transformOrigin = `${boxLeft}px ${boxTop}px`
 
       // the band is fixed to the hero's frame, which does not change size while the band shows
       const heroRect = layout(stateAt(STEPS[14].at, bw, bh), bw, bh, base).rect
@@ -442,6 +448,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       // landing's first frame at the top of the page (owner, 2026-12-05: the photo left behind,
       // full size, over the first screen)
       const moves: { at: number; transform: string }[] = []
+      const lands: { at: number; transform: string }[] = []
       const shows: { at: number; opacity: number }[] = intro ? [] : [{ at: top, opacity: 1 }]
       if (intro && first && fig && p0) {
         // from here the first screen stands and the stage is pinned over it: both in screen terms
@@ -524,7 +531,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
             y: lerp(fy, end.top - lerp(rise, land, u), e),
             w: lerp(from.w, end.w, e),
           }
-          moves.push({ at: rise + u * (land - rise), transform: place(v, from, boxLeft, boxTop) })
+          lands.push({ at: rise + u * (land - rise), transform: place(v, from, boxLeft, boxTop) })
         }
         // landed: the editor's own photo is under it, so it goes in one step
         shows.push({ at: land - 0.3, opacity: 1 }, { at: land, opacity: 0 })
@@ -541,6 +548,14 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       if (moves.length > 1) {
         const m = span(moves)
         anims.push(play(lift, m.frames, m.a0, m.a1))
+      }
+      // the landing is its own layer and runs unlocked: on the compositor, in step with the page's
+      // scroll, which carries the editor's photo it lands on. Locked to the main thread it trailed
+      // the page by a frame and the iPad showed two photos on a fast scroll (owner, 2026-12-05).
+      // Nothing it carries changes while it moves: the frame's clip is still by then
+      if (lands.length > 1) {
+        const l = span(lands)
+        anims.push(play(landing, l.frames, l.a0, l.a1, 'both', false))
       }
       if (shows.length > 1) {
         const o = span(shows)
@@ -628,16 +643,18 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       </div>
       {/* the photo's own layer, above the stage and above the demo that slides over it */}
       <div className="apx-walk__float" aria-hidden="true">
-        <div ref={liftRef} className="apx-walk__lift">
-          <div ref={clipRef} className="apx-walk__clip">
-            {/* eslint-disable-next-line @next/next/no-img-element -- one fixed-size image moved by transforms */}
-            <img ref={photoRef} className="apx-walk__photo" src={PHOTO.src} alt="" />
+        <div ref={landRef} className="apx-walk__land">
+          <div ref={liftRef} className="apx-walk__lift">
+            <div ref={clipRef} className="apx-walk__clip">
+              {/* eslint-disable-next-line @next/next/no-img-element -- one fixed-size image moved by transforms */}
+              <img ref={photoRef} className="apx-walk__photo" src={PHOTO.src} alt="" />
+            </div>
+            <div ref={bandRef} className="apx-walk__band">
+              <div className="apx-walk__band-range" />
+              <div className="apx-walk__band-solid">{HEADLINE.label}</div>
+            </div>
+            <span ref={markRef} className="apx-walk__mark" />
           </div>
-          <div ref={bandRef} className="apx-walk__band">
-            <div className="apx-walk__band-range" />
-            <div className="apx-walk__band-solid">{HEADLINE.label}</div>
-          </div>
-          <span ref={markRef} className="apx-walk__mark" />
         </div>
       </div>
     </section>
