@@ -51,14 +51,21 @@ export function AspectMotion() {
     }
 
     // each heading's words, kept to be laid out in lines again when the width changes
+    // (plain text only: a heading with markup inside is left as it is). The nodes React rendered are
+    // kept and put back on the way out, so React finds its own nodes again
     const texts = new Map<HTMLElement, string>()
-    for (const el of document.querySelectorAll<HTMLElement>('[data-lines]'))
+    const nodes = new Map<HTMLElement, Node[]>()
+    for (const el of document.querySelectorAll<HTMLElement>('[data-lines]')) {
+      if (el.children.length) continue
       texts.set(el, el.textContent ?? '')
+      nodes.set(el, [...el.childNodes])
+    }
     let width = 0
     const split = () => {
       for (const [el, text] of texts) {
         el.textContent = ''
-        const words = text.split(/\s+/).filter(Boolean)
+        // split on plain spaces only: a non-breaking space keeps a one-letter word with the next
+        const words = text.split(/[ \t\r\n]+/).filter(Boolean)
         const spans = words.map((w, i) => {
           const s = document.createElement('span')
           s.textContent = i < words.length - 1 ? `${w} ` : w
@@ -86,8 +93,10 @@ export function AspectMotion() {
       }
     }
 
+    let dead = false
     let built: number[] = []
     const build = () => {
+      if (dead) return
       const vh = screenH()
       const vw = document.documentElement.clientWidth
       if (vw !== width) {
@@ -159,7 +168,13 @@ export function AspectMotion() {
       })
       sync()
       retired.push(...old)
-      const retire = () => old.forEach((a) => a.cancel())
+      const retire = () => {
+        old.forEach((a) => a.cancel())
+        for (const a of old) {
+          const i = retired.indexOf(a)
+          if (i >= 0) retired.splice(i, 1)
+        }
+      }
       void Promise.all(anims.map((a) => a.ready)).then(retire, retire)
     }
 
@@ -177,6 +192,7 @@ export function AspectMotion() {
     }
     let pending = 0
     const later = () => {
+      if (dead) return
       cancelAnimationFrame(pending)
       pending = requestAnimationFrame(build)
     }
@@ -190,13 +206,14 @@ export function AspectMotion() {
     })
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
+      dead = true
       watch.disconnect()
       window.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(raf)
       cancelAnimationFrame(pending)
       anims.forEach((a) => a.cancel())
       retired.forEach((a) => a.cancel())
-      for (const [el, text] of texts) el.textContent = text
+      for (const [el, kept] of nodes) el.replaceChildren(...kept)
       for (const el of document.querySelectorAll<HTMLElement>('[data-sheet]')) el.style.top = ''
     }
   }, [])

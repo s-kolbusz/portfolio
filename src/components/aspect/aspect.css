@@ -593,8 +593,8 @@
   display: block;
   overflow: hidden;
   /* room for accents and descenders inside the window, given back outside it */
-  padding: 0.12em 0;
-  margin: -0.12em 0;
+  padding: 0.12em 0.08em;
+  margin: -0.12em -0.08em;
 }
 .apx-line__in {
   display: block;
