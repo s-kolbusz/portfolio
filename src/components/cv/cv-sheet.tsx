@@ -1,10 +1,17 @@
 'use client'
 
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import { useTranslations } from 'next-intl'
 
-import { A4_HEIGHT, A4_WIDTH, fitCap, STEPS } from './cv-fit'
+import { A4_HEIGHT, A4_WIDTH, fitCap, sheetRoom, STEPS } from './cv-fit'
 
 /**
  * The CV as a sheet of A4 at every width (owner, 2026-12-04): the sheet is fitted to the width it has, and
@@ -23,7 +30,7 @@ export function CvSheet({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stage = stageRef.current
     if (!stage) return
-    const measure = () => setFit(Math.min(stage.clientWidth / A4_WIDTH, fitCap(window.innerWidth)))
+    const measure = () => setFit(Math.min(sheetRoom(stage) / A4_WIDTH, fitCap(window.innerWidth)))
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(stage)
@@ -44,6 +51,26 @@ export function CvSheet({ children }: { children: ReactNode }) {
       stage.scrollLeft = middleX * stage.scrollWidth - stage.clientWidth / 2
       stage.scrollTop = middleY * stage.scrollHeight - stage.clientHeight / 2
     })
+  }
+
+  // with no scrollbars a mouse pans a zoomed sheet by dragging it; touch, trackpad and keys pan natively
+  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null)
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    const stage = stageRef.current
+    if (!stage || step === 0 || e.pointerType !== 'mouse' || e.button !== 0) return
+    drag.current = { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop }
+    stage.setPointerCapture(e.pointerId)
+    stage.dataset.dragging = ''
+  }
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const stage = stageRef.current
+    if (!stage || !drag.current) return
+    stage.scrollLeft = drag.current.left - (e.clientX - drag.current.x)
+    stage.scrollTop = drag.current.top - (e.clientY - drag.current.y)
+  }
+  const endDrag = () => {
+    drag.current = null
+    if (stageRef.current) delete stageRef.current.dataset.dragging
   }
 
   return (
@@ -84,7 +111,11 @@ export function CvSheet({ children }: { children: ReactNode }) {
         tabIndex={step > 0 ? 0 : undefined}
         role={step > 0 ? 'region' : undefined}
         aria-label={step > 0 ? t('title') : undefined}
-        style={fit === null ? undefined : { height: fit * A4_HEIGHT }}
+        style={fit === null ? undefined : ({ '--cv-h': `${fit * A4_HEIGHT}px` } as CSSProperties)}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
         suppressHydrationWarning
       >
         {/* the inline script in cv-page.tsx sizes this before hydration, so React leaves its style be */}

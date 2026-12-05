@@ -48,7 +48,8 @@
 }
 
 .cv-sheet {
-  padding: 0 var(--sys-margin) var(--sys-s7);
+  /* the page margin lives on the stage, so the sheet's shadow has room inside it on every side */
+  padding: 0 0 var(--sys-s7);
 }
 
 /* zoom: mono steps on the right above the sheet, the bar's plate language */
@@ -56,7 +57,7 @@
   display: flex;
   justify-content: flex-end;
   align-items: stretch;
-  margin-bottom: var(--sys-s2);
+  margin: 0 var(--sys-margin) var(--sys-s2);
   font: var(--sys-label) / 1 var(--sys-mono);
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -106,15 +107,29 @@
   color: var(--sp-fg-3);
 }
 
-/* the stage holds the sheet at its fitted height (cv-sheet.tsx); a zoomed sheet pans inside it */
+/* the stage holds the sheet at its fitted height (cv-sheet.tsx); a zoomed sheet pans inside it. Its
+   padding is the room for the sheet's shadow on every side (owner, 2026-12-05: the shadow was cut), and
+   the fit is measured inside it. No scrollbars (owner: they looked odd); a zoomed sheet pans by touch,
+   trackpad, keys or dragging with the mouse (cv-sheet.tsx). */
 .cv-stage {
+  --cv-room: var(--sys-margin);
   overflow: hidden;
-  /* room for the sheet's shadow inside the clipped stage */
-  padding: var(--sys-s2) 0 var(--sys-s5);
+  padding: var(--sys-s4) var(--cv-room) var(--sys-s6);
+  /* --cv-h is the fitted sheet's height (cv-sheet.tsx); the box is border-box, so the padding is added */
+  height: calc(var(--cv-h, auto) + var(--sys-s4) + var(--sys-s6));
+  scrollbar-width: none;
+}
+.cv-stage::-webkit-scrollbar {
+  display: none;
 }
 .cv-sheet[data-zoomed] .cv-stage {
   overflow: auto;
-  overscroll-behavior-x: contain;
+  overscroll-behavior: contain;
+  cursor: grab;
+}
+.cv-sheet[data-zoomed] .cv-stage[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
 }
 .cv-paper {
   /* the sheet's scale: the box takes the scaled size and the sheet inside is scaled as one picture.
@@ -124,6 +139,9 @@
   width: calc(210mm * var(--cv-s));
   height: calc(297mm * var(--cv-s));
   margin: 0 auto;
+  /* the shadow sits on this unscaled box, so it stays the same at every zoom and fits the stage's room */
+  border-radius: 2px;
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.25);
 }
 .cv-paper > .cv-a4 {
   transform: scale(var(--cv-s));
@@ -161,7 +179,6 @@
   overflow: hidden;
   border-radius: 2px;
   background: #fcfaf6;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 }
 /* the generated document narrows its margins on small screens; the sheet is A4 everywhere, so it keeps
    the margins it has on paper */
@@ -176,7 +193,13 @@
     padding-bottom: var(--sys-s4);
   }
   .cv-sheet {
-    padding: 0 var(--sys-s2) var(--sys-s6);
+    padding-bottom: var(--sys-s6);
+  }
+  .cv-zoom {
+    margin-inline: var(--sys-s2);
+  }
+  .cv-stage {
+    --cv-room: var(--sys-s3);
   }
 }
 
@@ -200,9 +223,10 @@
   }
   .cv-paper {
     --cv-s: 1 !important;
+    box-shadow: none;
+    border-radius: 0;
   }
   .cv-a4 {
-    box-shadow: none;
     border-radius: 0;
   }
 }
