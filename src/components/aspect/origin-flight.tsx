@@ -6,20 +6,18 @@ import { screenH } from '@/components/agents/screen'
 
 import { HEADLINE } from './photo'
 
-type Ranged = Animation & { range?: [number, number] }
-
 /** the hero preview's shape in the demo, 21:9 */
 const HERO = 9 / 21
 const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'
-const FLIGHT_SAMPLES = 40
-const ease = (t: number) => t * t * (3 - 2 * t)
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+/** how long the flight takes, once the scroll starts it */
+const FLIGHT_MS = 1100
 
 /**
  * The demo's small "Homepage hero" preview leaves the editor and grows into the Zakofy banner: the
  * same frame, with the photo and the headline band the demo shows, and on the way the real Zakofy
  * banner covers it from the bottom up, a hard edge. It ends on the banner's place and stays there;
- * the banner's own image stays hidden under it. One element, scrubbed by the scroll both ways.
+ * the banner's own image stays hidden under it. One element, timed; the scroll starts it and sends
+ * it back.
  */
 export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
   const flyRef = useRef<HTMLDivElement>(null)
@@ -35,36 +33,12 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
     const host = fly?.parentElement
     if (!fly || !photo || !band || !real || !host) return
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const scrollTimeline = typeof ScrollTimeline !== 'undefined'
 
-    let anims: Ranged[] = []
-    const retired: Ranged[] = []
     let built: number[] = []
     // the window: the 21:9 part of the flyer the demo's preview shows, in the flyer's own pixels
     let W = 0
     let H = 0
     let wy = 0
-
-    const play = (el: Element, k: Keyframe[], from: number, to: number, own = true): Ranged => {
-      // a constant z-index keeps WebKit from moving it on the compositor, out of step with its clip
-      if (own) k = k.map((f) => ({ ...f, zIndex: 1 }))
-      to = Math.max(from + 0.1, to)
-      // the demo's own elements are driven by hand: Chrome left a scroll timeline on the preview
-      // finished and frozen at one value, whatever the scroll (seen 2026-12-05)
-      if (scrollTimeline && own) {
-        return el.animate(k, {
-          fill: 'both',
-          easing: 'linear',
-          timeline: new ScrollTimeline({ source: document.documentElement, axis: 'block' }),
-          rangeStart: `${from.toFixed(1)}px`,
-          rangeEnd: `${to.toFixed(1)}px`,
-        } as KeyframeAnimationOptions)
-      }
-      const a: Ranged = el.animate(k, { duration: 1000, fill: 'both', easing: 'linear' })
-      a.pause()
-      a.range = [from, to]
-      return a
-    }
 
     /** the photo as the demo's preview crops it (cover, at its focal point), laid over the window */
     let look = ''
@@ -153,97 +127,88 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
       look = ''
       dress()
 
-      // it leaves while the preview is in the upper part of the screen, and lands with the banner
-      // in the middle of it
-      const from = tr.top + y - vh * 0.4
-      const to = Math.max(from + vh * 0.6, shotTop - (vh - H) / 2)
-      const on = Math.min(1, 1 / (to - from))
-
-      // the path is planned on the screen, from the preview's place to the banner's: sampled, each
-      // sample turned back into the flyer's own terms at the scroll it stands for
-      const sx0 = tr.left
-      const sy0 = tr.top + y - from
-      const sx1 = ir.left
-      const sy1 = shotTop - to
-      const moves: Keyframe[] = []
-      for (let i = 0; i <= FLIGHT_SAMPLES; i++) {
-        const u = i / FLIGHT_SAMPLES
-        const e = ease(u)
-        const s = from + u * (to - from)
-        const w = lerp(tr.width, W, e)
-        const k = w / W
-        const inset = lerp(wy, 0, e)
-        // where the window's top-left corner stands on the screen, and so the flyer's translate
-        const vx = lerp(sx0, sx1, e)
-        const vy = lerp(sy0, sy1, e)
-        const tx = vx - ir.left
-        const ty = vy - (shotTop - s) - k * inset
-        moves.push({
-          offset: on + u * (1 - on),
-          transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${k.toFixed(5)})`,
-          clipPath: `inset(${inset.toFixed(2)}px 0px ${inset.toFixed(2)}px 0px)`,
-        })
+      // it leaves while the preview is still in sight, in the upper third of the screen: the eye
+      // sees it go, and follows it down to the banner as the page comes up
+      trigger = tr.top + y - vh * 0.3
+      // a flight made for the old measures is let go: the next one is made from these
+      if (landed) {
+        flight.forEach((a) => a.cancel())
+        flight = []
+        land(true)
       }
-      // before it leaves it stands on the preview, scrolling with it
-      moves.unshift({ ...moves[0], offset: 0 })
+      sync()
+    }
 
-      const old = anims
-      anims = [
-        play(fly, moves, from, to),
+    /**
+     * The flight is timed, and the scroll only starts it (or sends it back): on iPad and iPhone
+     * Safari a flight drawn frame by frame from the scroll trailed the page by a frame and shook
+     * (owner, 2026-12-05). Both ends are on the page, so the page carries it while it flies.
+     */
+    let trigger = Number.POSITIVE_INFINITY
+    let landed = false
+    let flight: Animation[] = []
+    const shown = (on: boolean) => {
+      fly.style.opacity = on ? '1' : ''
+      if (tileEl) tileEl.style.opacity = on ? '0' : ''
+    }
+    /** to the banner (or back to the preview), timed; `now` puts it there without the flight */
+    const land = (there: boolean, now = false) => {
+      landed = there
+      const t = tileEl
+      const img = shotEl
+      if (!t || !img || !W) return
+      if (flight.length && !now) {
+        // in the air or landed: the same flight, the other way
+        for (const a of flight) {
+          a.playbackRate = there ? 1 : -1
+          a.play()
+        }
+        if (there) shown(true)
+        return
+      }
+      const tr = t.getBoundingClientRect()
+      const ir = img.getBoundingClientRect()
+      const k = tr.width / W
+      const start = {
+        transform: `translate(${(tr.left - ir.left).toFixed(2)}px, ${(tr.top - ir.top - k * wy).toFixed(2)}px) scale(${k.toFixed(5)})`,
+        clipPath: `inset(${wy.toFixed(2)}px 0px ${wy.toFixed(2)}px 0px)`,
+      }
+      const timing: KeyframeAnimationOptions = { duration: FLIGHT_MS, fill: 'both' }
+      flight = [
+        fly.animate(
+          [
+            { ...start, easing: EASE },
+            { transform: 'translate(0px, 0px) scale(1)', clipPath: 'inset(0px)' },
+          ],
+          timing
+        ),
         // the real banner rises over the photo from the bottom edge, in the second half of the way
-        play(
-          real,
+        real.animate(
           [
             { offset: 0, clipPath: 'inset(100% 0% 0% 0%)' },
             { offset: 0.35, clipPath: 'inset(100% 0% 0% 0%)', easing: EASE },
             { offset: 0.9, clipPath: 'inset(0% 0% 0% 0%)' },
             { offset: 1, clipPath: 'inset(0% 0% 0% 0%)' },
           ],
-          from,
-          to
-        ),
-        // the flyer takes the preview's place: both by hand, in the same frame, so there is never a
-        // frame with both or with neither
-        play(
-          fly,
-          [
-            { offset: 0, opacity: 0, easing: 'step-end' },
-            { offset: on, opacity: 1 },
-            { offset: 1, opacity: 1 },
-          ],
-          from,
-          to,
-          false
-        ),
-        play(
-          t,
-          [
-            { offset: 0, opacity: 1, easing: 'step-end' },
-            { offset: on, opacity: 0 },
-            { offset: 1, opacity: 0 },
-          ],
-          from,
-          to,
-          false
+          timing
         ),
       ]
-      sync()
-      // the old ones come off once the new run, or at once if the new never do (a rebuild or an
-      // unmount cancelled them first)
-      retired.push(...old)
-      const retire = () => old.forEach((a) => a.cancel())
-      void Promise.all(anims.map((a) => a.ready)).then(retire, retire)
+      const back = flight[0]
+      back.onfinish = () => {
+        // home again: the preview shows in the editor, the flyer goes, in one frame
+        if (back.playbackRate < 0) shown(false)
+      }
+      shown(true)
+      if (now) flight.forEach((a) => a.finish())
     }
 
     let raf = 0
     const sync = () => {
       raf = 0
       dress()
-      for (const a of anims) {
-        if (!a.range) continue
-        const [from, to] = a.range
-        a.currentTime = ((window.scrollY - from) / (to - from)) * 1000
-      }
+      const y = window.scrollY
+      if (!landed && y > trigger) land(true, !flight.length && y > trigger + screenH())
+      else if (landed && y < trigger - 60) land(false)
     }
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(sync)
@@ -277,8 +242,8 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
       window.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(raf)
       cancelAnimationFrame(pending)
-      anims.forEach((a) => a.cancel())
-      retired.forEach((a) => a.cancel())
+      flight.forEach((a) => a.cancel())
+      shown(false)
       token++
       host.removeAttribute('data-fly')
     }

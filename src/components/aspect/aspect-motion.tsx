@@ -6,20 +6,26 @@ import { screenH } from '@/components/agents/screen'
 
 type Ranged = Animation & { range?: [number, number] }
 
-/** text rises line by line out of a hard edge, as it comes up the screen */
-const LINE_START = 0.92
-const LINE_RUN = 0.22
+/** a line rises once it is this far up the screen, and the lines that come in together follow
+ * one another by this much */
+const LINE_IN = '0px 0px -8% 0px'
+const LINE_STEP = 70
 
 /**
- * The page below the demo, in motion, all scrubbed by the scroll both ways:
+ * The page below the demo, in motion. Built for iPad and iPhone Safari first: there the page
+ * scrolls natively and anything moved frame by frame from the scroll position arrives a frame late,
+ * so it shakes against the text around it (owner, 2026-12-05). So:
  * - `[data-sheet]` stands still once its bottom reaches the screen's bottom, and the next section
- *   comes up over it (a sticky top, so the browser does it, in step with the scroll);
- * - all the text in `[data-reveal]` sections rises line by line from under a hard edge;
- * - `[data-depth]` elements move a little slower than the page, so they lie deeper.
+ *   comes up over it: a sticky top, which the browser itself keeps in step with the scroll;
+ * - all the text in `[data-reveal]` sections rises line by line from under a hard edge, each line
+ *   a timed transition the scroll only starts (and reverses, when it goes back below the screen);
+ * - `[data-depth]` elements move a little slower than the page, so they lie deeper: scroll-linked,
+ *   so only where a mouse or trackpad drives the scroll through Lenis, never on touch.
  */
 export function AspectMotion() {
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const fine = matchMedia('(hover: hover) and (pointer: fine)').matches
     const scrollTimeline = typeof ScrollTimeline !== 'undefined'
     let anims: Ranged[] = []
     const retired: Ranged[] = []
@@ -97,6 +103,35 @@ export function AspectMotion() {
       }
     }
 
+    // a line goes in once it is up the screen and out again only when it goes back below it; a
+    // line already above the screen when it is first seen is in, without a move
+    const seen = new IntersectionObserver(
+      (entries) => {
+        const coming = entries
+          .filter((e) => e.isIntersecting && !e.target.hasAttribute('data-in'))
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        coming.forEach((e, i) => {
+          const inner = e.target.firstElementChild as HTMLElement
+          inner.style.transitionDelay = `${Math.min(i, 8) * LINE_STEP}ms`
+          e.target.toggleAttribute('data-in', true)
+        })
+        for (const e of entries) {
+          if (e.isIntersecting) continue
+          const inner = e.target.firstElementChild as HTMLElement
+          const below = e.boundingClientRect.top >= (e.rootBounds?.bottom ?? innerHeight)
+          inner.style.transitionDelay = '0ms'
+          if (below) {
+            e.target.toggleAttribute('data-in', false)
+            e.target.toggleAttribute('data-now', false)
+          } else if (!e.target.hasAttribute('data-in')) {
+            e.target.toggleAttribute('data-in', true)
+            e.target.toggleAttribute('data-now', true)
+          }
+        }
+      },
+      { rootMargin: LINE_IN }
+    )
+
     let dead = false
     let built: number[] = []
     const build = () => {
@@ -106,51 +141,36 @@ export function AspectMotion() {
       if (vw !== width) {
         width = vw
         split()
-        // new line elements: their animations are made again whatever the measures say
-        built = []
+        // the new lines are watched instead of the old ones
+        seen.disconnect()
+        for (const el of pieces)
+          for (const win of el.querySelectorAll('.apx-line')) seen.observe(win)
       }
 
       // everything is measured with the sheets let go: a stuck element reports where it stands,
       // not where the page has it. Set again before the browser paints
       const sheets = [...document.querySelectorAll<HTMLElement>('[data-sheet]')]
       for (const el of sheets) el.style.top = ''
-      const lines = pieces.flatMap((el) => [...el.querySelectorAll<HTMLElement>('.apx-line')])
-      const deep = [...document.querySelectorAll<HTMLElement>('[data-depth]')]
+      const deep = fine ? [...document.querySelectorAll<HTMLElement>('[data-depth]')] : []
       // and so is any sticky column on the way up (the Zakofy text stands beside its pictures)
       const held: [HTMLElement, string][] = []
-      for (const el of [...lines, ...deep])
+      for (const el of deep)
         for (let e = el.parentElement; e && e !== document.body; e = e.parentElement)
           if (getComputedStyle(e).position === 'sticky' && !held.some(([h]) => h === e)) {
             held.push([e, e.style.position])
             e.style.position = 'relative'
           }
-      const lineTops = lines.map(pageTop)
       const deepTops = deep.map(pageTop)
       for (const [e, position] of held) e.style.position = position
       // a sheet stands from where its bottom meets the screen's bottom
       for (const el of sheets) el.style.top = `${Math.min(0, Math.round(vh - el.offsetHeight))}px`
 
-      const key = [vh, vw, ...lineTops, ...deepTops, document.body.scrollHeight]
+      const key = [vh, vw, ...deepTops, document.body.scrollHeight]
       if (key.length === built.length && key.every((v, i) => Math.abs(v - built[i]) <= 1.5)) return
       built = key
 
       const old = anims
       anims = []
-      // each line rises as it comes up the screen, from its own place: so a column reads top down
-      lines.forEach((win, n) => {
-        const from = lineTops[n] - vh * LINE_START
-        anims.push(
-          play(
-            win.firstElementChild!,
-            [
-              { transform: 'translateY(105%)', easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
-              { transform: 'translateY(0%)' },
-            ],
-            from,
-            from + vh * LINE_RUN
-          )
-        )
-      })
       // deeper things lag the page: they run from below their place to above it while they cross
       // the screen, `depth` of a screen in all
       deep.forEach((el, n) => {
@@ -209,6 +229,7 @@ export function AspectMotion() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       dead = true
+      seen.disconnect()
       watch.disconnect()
       window.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(raf)

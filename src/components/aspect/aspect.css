@@ -598,4 +598,13 @@
 }
 .apx-line__in {
   display: block;
+  transform: translateY(105%);
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.apx-line[data-in] > .apx-line__in {
+  transform: none;
+}
+/* already above the screen when first seen: in place, no move */
+.apx-line[data-now] > .apx-line__in {
+  transition: none;
 }
