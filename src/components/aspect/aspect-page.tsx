@@ -10,7 +10,7 @@ const COPY = {
   en: {
     name: 'aspect-preview',
     label: 'Open source · Payload CMS plugin',
-    title: 'Where did the boats go?',
+    title: 'Where did the walrus go?',
     line: 'A tourist site needed one photo to work in several layouts. The CMS showed none of them.',
     facts: [
       { key: 'Role', value: 'Author, maintainer' },
@@ -18,14 +18,18 @@ const COPY = {
       { key: 'Stack', value: 'TypeScript · React 19', note: 'Payload 3' },
       { key: 'Licence', value: 'MIT · npm' },
     ],
-    caption: 'boats.jpg · 1600 × 1200 · whole photo',
-    alt: 'Rowing boats at a mountain lake',
-    lines: ['Same photo. The boats are gone.', 'The focal point keeps them.'] as [string, string],
+    caption: 'walruses.jpg · 1600 × 1142 · whole photo',
+    alt: 'Walruses lying on a beach',
+    lines: ['One photo, three layouts.', 'The walrus is gone.', 'The focal point keeps it.'] as [
+      string,
+      string,
+      string,
+    ],
   },
   pl: {
     name: 'aspect-preview',
     label: 'Open source · plugin do Payload CMS',
-    title: 'Gdzie się podziały łódki?',
+    title: 'Gdzie się podział mors?',
     line: 'Strona turystyczna potrzebowała jednego zdjęcia w kilku układach. CMS nie pokazywał żadnego.',
     facts: [
       { key: 'Rola', value: 'Autor, opiekun' },
@@ -33,9 +37,13 @@ const COPY = {
       { key: 'Stos', value: 'TypeScript · React 19', note: 'Payload 3' },
       { key: 'Licencja', value: 'MIT · npm' },
     ],
-    caption: 'boats.jpg · 1600 × 1200 · całe zdjęcie',
-    alt: 'Łódki wiosłowe nad górskim jeziorem',
-    lines: ['To samo zdjęcie. Łódek nie ma.', 'Punkt ostrości je trzyma.'] as [string, string],
+    caption: 'walruses.jpg · 1600 × 1142 · całe zdjęcie',
+    alt: 'Morsy leżące na plaży',
+    lines: ['Jedno zdjęcie, trzy układy.', 'Morsa nie ma.', 'Punkt ostrości go trzyma.'] as [
+      string,
+      string,
+      string,
+    ],
   },
 }
 
@@ -52,7 +60,7 @@ export function AspectPage({ locale }: { locale: string }) {
         object={
           <figure className="apx-open-photo">
             {/* eslint-disable-next-line @next/next/no-img-element -- the same file scene 1 moves */}
-            <img src="/images/aspect/boats.jpg" alt={c.alt} />
+            <img src="/images/demo/walruses.jpg" alt={c.alt} />
             <span className="apx-cross" aria-hidden="true" />
             <figcaption>{c.caption}</figcaption>
           </figure>

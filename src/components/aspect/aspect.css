@@ -3,7 +3,7 @@
 .apx-open-photo {
   position: relative;
   width: min(100%, 640px);
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1600 / 1142;
 }
 .apx-open-photo img {
   display: block;

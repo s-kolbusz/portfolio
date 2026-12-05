@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react'
 
 import { screenH } from '@/components/agents/screen'
 
-/** the photo's size in pixels and its subject (the boats), in percent of the photo */
-const PHOTO = { w: 1600, h: 1200, subject: { x: 24, y: 80 } }
+/** the photo's size in pixels and its subject (the walrus), in percent of the photo */
+const PHOTO = { w: 1600, h: 1142, subject: { x: 82, y: 40 } }
 
 /** the three layouts the plugin's README names */
 const SHAPES = {
@@ -19,16 +19,16 @@ type ShapeKey = keyof typeof SHAPES
  * The walk, as shares of the scene's scroll: each step holds or moves from one state to the next.
  * A state is a layout shape and a focal point; `line` is which of the two sentences stands.
  */
-const STEPS: { at: number; shape: ShapeKey; focal: { x: number; y: number }; line: 0 | 1 }[] = [
+const STEPS: { at: number; shape: ShapeKey; focal: { x: number; y: number }; line: 0 | 1 | 2 }[] = [
   { at: 0, shape: 'hero', focal: { x: 50, y: 50 }, line: 0 },
   { at: 0.08, shape: 'hero', focal: { x: 50, y: 50 }, line: 0 },
   { at: 0.22, shape: 'card', focal: { x: 50, y: 50 }, line: 0 },
   { at: 0.3, shape: 'card', focal: { x: 50, y: 50 }, line: 0 },
-  { at: 0.44, shape: 'mobile', focal: { x: 50, y: 50 }, line: 0 },
+  { at: 0.44, shape: 'mobile', focal: { x: 50, y: 50 }, line: 1 },
   { at: 0.52, shape: 'mobile', focal: { x: 50, y: 50 }, line: 1 },
-  { at: 0.7, shape: 'mobile', focal: PHOTO.subject, line: 1 },
-  { at: 0.86, shape: 'hero', focal: PHOTO.subject, line: 1 },
-  { at: 1, shape: 'hero', focal: PHOTO.subject, line: 1 },
+  { at: 0.7, shape: 'mobile', focal: PHOTO.subject, line: 2 },
+  { at: 0.86, shape: 'hero', focal: PHOTO.subject, line: 2 },
+  { at: 1, shape: 'hero', focal: PHOTO.subject, line: 2 },
 ]
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
@@ -90,12 +90,12 @@ const SAMPLES = 120
 /**
  * Scene 1 of the aspect-preview page, rough build for the owner's motion check (2026-12-05).
  * One photo of fixed size; the frame is a hard clip; the scroll through the scene's track moves the
- * frame through the README's three layouts at the centre focal point (the boats leave the frame), then
- * the focal point travels to the boats while the frame stands, and the frame opens back to the hero.
+ * frame through the README's three layouts at the centre focal point (the walrus leaves the frame), then
+ * the focal point travels to the walrus while the frame stands, and the frame opens back to the hero.
  * The motion is sampled from the cover maths at measure time and played by the browser on the page's
  * scroll (a ScrollTimeline), so a pinned stage on the iPhone gets no script a frame behind it.
  */
-export function FrameWalk({ lines, alt }: { lines: [string, string]; alt: string }) {
+export function FrameWalk({ lines, alt }: { lines: [string, string, string]; alt: string }) {
   const trackRef = useRef<HTMLElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const clipRef = useRef<HTMLDivElement>(null)
@@ -227,6 +227,7 @@ export function FrameWalk({ lines, alt }: { lines: [string, string]; alt: string
             {lines[0]}
           </p>
           <p className="apx-walk__line">{lines[1]}</p>
+          <p className="apx-walk__line">{lines[2]}</p>
           <p className="apx-walk__read" aria-hidden="true">
             <span ref={nameRef}>Homepage hero</span>
             <span ref={ratioRef}>2.33 : 1</span>
@@ -241,7 +242,7 @@ export function FrameWalk({ lines, alt }: { lines: [string, string]; alt: string
             <img
               ref={photoRef}
               className="apx-walk__photo"
-              src="/images/aspect/boats.jpg"
+              src="/images/demo/walruses.jpg"
               alt={alt}
             />
           </div>
