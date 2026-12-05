@@ -74,6 +74,17 @@ export function Hero() {
   const webgl = useSyncExternalStore(noop, canRunLiquid, () => true)
   const [failed, setFailed] = useState(false)
   const [generation, setGeneration] = useState(0)
+  // the hidden name under the board (see .lq-paint) stays two frames after hydration, so the browser
+  // has painted it even when the scripts were faster than the first paint; the board covers it until long after
+  const [painted, setPainted] = useState(false)
+  useEffect(() => {
+    let b = 0
+    const a = requestAnimationFrame(() => (b = requestAnimationFrame(() => setPainted(true))))
+    return () => {
+      cancelAnimationFrame(a)
+      cancelAnimationFrame(b)
+    }
+  }, [])
   const mode = !hydrated ? 'pending' : reducedMotion || !webgl || failed ? 'static' : 'live'
 
   for (const href of FONT_FILES) preload(href, { as: 'font', type: 'font/woff2', crossOrigin: '' })
@@ -205,6 +216,15 @@ export function Hero() {
             }}
           />
           <div ref={stageRef} className="lq-stage">
+            {/* the name drawn by the server under the loading board, the same colour as the board:
+                never seen, gone two frames after the page is live. The hero is all canvas, which the browser
+                cannot count as content, so without it the page's largest paint was the small TILT
+                button, seconds later */}
+            {!painted && (
+              <p className="lq-paint" aria-hidden="true">
+                {first} {last}
+              </p>
+            )}
             <canvas ref={canvasRef} aria-hidden="true" />
             <canvas ref={loaderRef} className="ld" aria-hidden="true" />
             <div ref={selRef} className="sel" aria-hidden="true" />

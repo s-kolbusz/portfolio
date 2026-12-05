@@ -60,6 +60,9 @@ const fraunces = Fraunces({
   subsets: ['latin'],
   variable: '--font-serif',
   display: 'optional',
+  // no page of the new site sets text in it (only the /design test pages), so it is not fetched
+  // with every page; a page that uses it still gets it from its @font-face
+  preload: false,
   fallback: ['Georgia', 'Cambria', 'Times New Roman', 'Times', 'serif'],
 })
 

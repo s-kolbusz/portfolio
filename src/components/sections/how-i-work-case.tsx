@@ -203,8 +203,21 @@ export function HowIWorkCase() {
     const came = q<HTMLElement>('.cs-came')
     const foot = q<HTMLElement>('.cs-foot')
     const videos = q<HTMLElement>('.cs-rec')
-    // the recordings load only once the section is near
+    // the recordings load only once the section is near. Their first frames (posters, 645 KB of JPG)
+    // are not in the HTML, where they were fetched with the page and took the hero's bandwidth; not
+    // after load either (the hero's own files come later than load and the posters slowed them, LCP
+    // 1.4 s → 4.7 s). They are fetched at the visitor's first move: a scroll, a touch, a key or a
+    // click, so a jump from the menu straight to piczura.com (the click that opens the menu comes
+    // first) finds them there rather than an empty frame
     const clips = Array.from(stage.querySelectorAll<HTMLVideoElement>('video'))
+    const MOVES = ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+    const posters = () => {
+      MOVES.forEach((e) => window.removeEventListener(e, posters))
+      clips.forEach((v) => {
+        if (!v.poster) v.poster = `/video/act4/${CLIPS[Number(v.dataset.i)]}.jpg`
+      })
+    }
+    MOVES.forEach((e) => window.addEventListener(e, posters, { passive: true }))
     let near = false
 
     let W = 0
@@ -358,6 +371,7 @@ export function HowIWorkCase() {
       if (!near && rect.top < window.innerHeight * 2.5 && rect.bottom > -window.innerHeight) {
         near = true
         clips.forEach((v) => {
+          if (!v.poster) v.poster = `/video/act4/${CLIPS[Number(v.dataset.i)]}.jpg`
           v.preload = 'auto'
           v.load()
         })
@@ -397,6 +411,7 @@ export function HowIWorkCase() {
       cancelAnimationFrame(frameReq)
       window.removeEventListener('scroll', request)
       window.removeEventListener('resize', onResize)
+      MOVES.forEach((e) => window.removeEventListener(e, posters))
     }
   }, [reduced])
 
@@ -479,7 +494,6 @@ export function HowIWorkCase() {
               <video
                 key={s}
                 src={`/video/act4/${CLIPS[i]}.mp4`}
-                poster={`/video/act4/${CLIPS[i]}.jpg`}
                 muted
                 playsInline
                 preload="none"

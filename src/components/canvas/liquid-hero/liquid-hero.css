@@ -49,6 +49,29 @@
   height: 100%;
   display: block;
 }
+/* under the board, in the board's colour (see hero.tsx): only there for the browser's paint timing */
+.lq-stage .lq-paint {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 4vw;
+  font:
+    900 16vw / 1 'Mattone',
+    system-ui,
+    sans-serif;
+  color: #2b2620;
+  background: #2b2620;
+  pointer-events: none;
+  user-select: none;
+}
+/* the loader's first frame sets the board's style: from then on the board is the loader's own (or gone,
+   when a reload below the top skips the show), so the hidden name goes in that same frame */
+.lq-stage:has(.ld[style]) .lq-paint {
+  display: none;
+}
 /* the loading board from the very first moment */
 .lq-stage .ld {
   z-index: 1;

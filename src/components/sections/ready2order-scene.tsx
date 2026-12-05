@@ -229,6 +229,13 @@ export function Ready2orderScene() {
     // being read may cost memory)
     let liquid: DropsStage | null = null
     const canDrops = supportsDrops()
+    // the cut-out drops are lazy (see .r2o-plain below): whenever they are the scene, fetch them now,
+    // not on sight, since they are transformed every frame and their own box may sit off screen
+    const eager = () =>
+      stage.querySelectorAll<HTMLImageElement>('.r2o-plain img').forEach((img) => {
+        img.loading = 'eager'
+      })
+    if (!canDrops) eager()
     const near = () => {
       const r = track.getBoundingClientRect()
       const vh = window.innerHeight
@@ -257,7 +264,11 @@ export function Ready2orderScene() {
         // before the entrance the liquid waits under the map
         start: intro > 0 ? geo.start : { x: geo.start.x, y: geo.drain },
         frame: () => frameAt(geo, p, intro),
-        onFail: () => delete stage.dataset.liquid,
+        onFail: () => {
+          // the cut-out drops take over: start fetching them before their layer shows
+          eager()
+          delete stage.dataset.liquid
+        },
       })
     }
     start()
@@ -640,16 +651,24 @@ export function Ready2orderScene() {
     <section ref={trackRef} id="ready2order" className="r2o" aria-labelledby="r2o-title">
       <div ref={stageRef} className="r2o-stage" data-step="1">
         <div ref={liquidRef} className="r2o-liquid-holder" />
-        {/* without WebGL2: the map's boxes and cut-out drops */}
+        {/* without WebGL2: the map's boxes and cut-out drops. Lazy, because with WebGL2 this layer is
+            display: none and a lazy image there is never fetched (it was 307 KB on every visit) */}
         <div className="r2o-plain" aria-hidden="true">
           {Array.from({ length: 8 }, (_, i) => (
             <span key={i} data-rect />
           ))}
           {/* eslint-disable-next-line @next/next/no-img-element -- transformed every frame; next/image adds nothing here */}
-          <img data-whole src="/images/r2o/body.png" alt="" draggable={false} />
+          <img data-whole src="/images/r2o/body.png" alt="" loading="lazy" draggable={false} />
           {GROUPS.map((g) => (
             // eslint-disable-next-line @next/next/no-img-element -- as above
-            <img key={g.key} data-drop src="/images/r2o/body.png" alt="" draggable={false} />
+            <img
+              key={g.key}
+              data-drop
+              src="/images/r2o/body.png"
+              alt=""
+              loading="lazy"
+              draggable={false}
+            />
           ))}
         </div>
 

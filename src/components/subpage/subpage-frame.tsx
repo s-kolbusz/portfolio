@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { preload } from 'react-dom'
 
 import { Contact } from '@/components/sections/contact'
 
@@ -7,6 +8,8 @@ import { Reveal } from './reveal'
 import { Words } from './words'
 
 import './subpage.css'
+
+const MATTONE = ['/fonts/mattone/Mattone-Black.woff2', '/fonts/mattone/Mattone-Bold.woff2']
 
 /**
  * The shared frame of every subpage of the redesign (owner, 2026-11-26): only the first screen's grammar
@@ -28,6 +31,9 @@ export function SubpageFrame({
   className?: string
   children: ReactNode
 }) {
+  // the first screen is set in Mattone: fetched with the page, the text is laid out in it from the
+  // first paint instead of jumping when the font swaps in (that swap was the pages' whole CLS)
+  for (const href of MATTONE) preload(href, { as: 'font', type: 'font/woff2', crossOrigin: '' })
   return (
     <main
       id="main-content"
