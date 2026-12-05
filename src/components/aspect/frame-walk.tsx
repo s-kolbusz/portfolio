@@ -88,8 +88,6 @@ function stateAt(t: number, bw: number, bh: number) {
     fy: lerp(a.focal.y, b.focal.y, k),
     shape: near.shape,
     line: near.line,
-    // the band comes with its sentence and goes the moment the frame starts to open
-    band: !!(k < 0.5 ? a.band : b.band) && !(a.band && !b.band && k > 0),
   }
 }
 
@@ -214,8 +212,6 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       if (nameRef.current) nameRef.current.textContent = SHAPES[st.shape].name
       if (ratioRef.current) ratioRef.current.textContent = `${(st.fw / st.fh).toFixed(2)} : 1`
       if (posRef.current) posRef.current.textContent = `${Math.round(st.fx)}% ${Math.round(st.fy)}%`
-      const band = bandRef.current
-      if (band && band.hasAttribute('data-on') !== st.band) band.toggleAttribute('data-on', st.band)
       // no sentence while the ink spreads; the first one stands once the frame is 21:9
       const line = inIntro ? -1 : st.line
       if (line !== shown) {
@@ -394,7 +390,6 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
           fy: CENTRE.y,
           shape: u < 1 ? 'whole' : 'hero',
           line: 0,
-          band: false,
         }
       }
       introAt = intro ? introState : null
@@ -414,6 +409,32 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       anims.push(play(clip, keys.clip, top, start + walk))
       anims.push(play(photo, keys.photo, top, start + walk))
       anims.push(play(mark, keys.mark, top, start + walk))
+
+      // the headline rises out of the hero's bottom edge as its sentence comes in, the solid part
+      // first, and sinks back the same way as the frame opens: a hard edge, scrubbed like the rest
+      if (bandRef.current) {
+        const px = (t: number) => start + t * walk
+        const gone = 'inset(100% 0 0 0)'
+        const solid = `inset(${((1 - HEADLINE.min / HEADLINE.max) * 100).toFixed(2)}% 0 0 0)`
+        const all = 'inset(0% 0 0 0)'
+        const marks = [
+          { t: 0.655, clipPath: gone },
+          { t: 0.675, clipPath: solid },
+          { t: 0.7, clipPath: all },
+          { t: 0.88, clipPath: all },
+          { t: 0.9, clipPath: gone },
+        ]
+        const from = px(marks[0].t)
+        const span = px(marks[marks.length - 1].t) - from
+        anims.push(
+          play(
+            bandRef.current,
+            marks.map((m) => ({ offset: (px(m.t) - from) / span, clipPath: m.clipPath })),
+            from,
+            from + span
+          )
+        )
+      }
 
       // the photo's layer has two moves (the way in, the landing) and shows only between them. Each
       // is one animation over the whole range, with a stated value at every point: two animations

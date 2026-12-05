@@ -505,12 +505,11 @@
   /* over the photo's clip and under the crosshair, which the scene's animations give z-index 1;
      it comes after the clip and before the mark in the page */
   z-index: 1;
-  display: none;
-  flex-direction: column;
-  --apx-band-ink: var(--sys-ink);
-}
-.apx-walk__band[data-on] {
   display: flex;
+  flex-direction: column;
+  /* folded into the hero's bottom edge until the walk's scroll animation raises it */
+  clip-path: inset(100% 0 0 0);
+  --apx-band-ink: var(--sys-ink);
 }
 .apx-walk__band-range,
 .apx-walk__band-solid {
