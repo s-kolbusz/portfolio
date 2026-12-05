@@ -384,6 +384,13 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       anims.push(play(photo, keys.photo, top, start + walk))
       anims.push(play(mark, keys.mark, top, start + walk))
 
+      // the photo's layer has two moves (the way in, the landing) and shows only between them. Each
+      // is one animation over the whole range, with a stated value at every point: two animations
+      // on one property, each meant to hold only on its own side, let the iPad's Safari apply the
+      // landing's first frame at the top of the page (owner, 2026-12-05: the photo left behind,
+      // full size, over the first screen)
+      const moves: { at: number; transform: string }[] = []
+      const shows: { at: number; opacity: number }[] = intro ? [] : [{ at: top, opacity: 1 }]
       if (intro && first && fig && p0) {
         // from here the first screen stands and the stage is pinned over it: both in screen terms
         const W = stage.clientWidth
@@ -401,7 +408,6 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         const r1 = { x: c.x, y: c.y + c.h - r0.h }
         const fy = r1.y - GAP
         const f = { x: v0.x, y: fy, w: v0.w, h: v0.y + v0.h - fy }
-        const lk: Keyframe[] = []
         const ik: Keyframe[] = []
         for (let i = 0; i <= RISE_SAMPLES; i++) {
           const u = i / RISE_SAMPLES
@@ -410,7 +416,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
           // the photo goes from its place on the first screen to the stage's frame
           const v1 = { x: boxLeft + r.x, y: boxTop + r.y, w: r.w }
           const v = { x: lerp(v0.x, v1.x, e), y: lerp(v0.y, v1.y, e), w: lerp(v0.w, v1.w, e) }
-          lk.push({ offset: u, transform: place(v, r, boxLeft, boxTop) })
+          moves.push({ at: top + u * intro, transform: place(v, r, boxLeft, boxTop) })
           // the ink spreads from there to the whole screen, a hard edge
           const x = lerp(f.x, 0, e)
           const y = lerp(f.y, 0, e)
@@ -421,7 +427,6 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
             clipPath: `inset(${y.toFixed(2)}px ${(W - x - w).toFixed(2)}px ${(H - y - h).toFixed(2)}px ${x.toFixed(2)}px)`,
           })
         }
-        anims.push(play(lift, lk, top, start, 'backwards'))
         anims.push(play(ink, ik, top, start))
         // the readout moves from the caption's place to its own, over the photo all the way
         anims.push(
@@ -441,7 +446,8 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         // on the first two pixels of the way in the first screen's photo and caption hand over
         const show = [{ opacity: 0 }, { opacity: 1 }]
         const hide = [{ opacity: 1 }, { opacity: 0 }]
-        for (const el of [lift, ink, read]) anims.push(play(el, show, top, top + 2))
+        shows.push({ at: top, opacity: 0 }, { at: top + 2, opacity: 1 })
+        for (const el of [ink, read]) anims.push(play(el, show, top, top + 2))
         for (const el of fig.querySelectorAll('img, .apx-cross, figcaption'))
           anims.push(play(el, hide, top, top + 2))
       }
@@ -457,7 +463,6 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         const from = layout(stateAt(1, bw, bh), bw, bh, base).rect
         const fx = boxLeft + from.x
         const fy = boxTop + from.y
-        const lk: Keyframe[] = []
         for (let i = 0; i <= RISE_SAMPLES; i++) {
           const u = i / RISE_SAMPLES
           const e = ease(u)
@@ -467,23 +472,27 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
             y: lerp(fy, end.top - lerp(rise, land, u), e),
             w: lerp(from.w, end.w, e),
           }
-          lk.push({ offset: u, transform: place(v, from, boxLeft, boxTop) })
+          moves.push({ at: rise + u * (land - rise), transform: place(v, from, boxLeft, boxTop) })
         }
-        anims.push(play(lift, lk, rise, land, 'forwards'))
         // landed: the editor's own photo is under it, so it goes in one step
-        anims.push(
-          play(
-            lift,
-            [
-              { offset: 0, opacity: 1 },
-              { offset: 0.999, opacity: 1 },
-              { offset: 1, opacity: 0 },
-            ],
-            rise,
-            land,
-            'forwards'
-          )
-        )
+        shows.push({ at: land - 0.3, opacity: 1 }, { at: land, opacity: 0 })
+      }
+      const span = <T extends { at: number }>(list: T[]) => {
+        const a0 = list[0].at
+        const a1 = list[list.length - 1].at
+        return {
+          frames: list.map(({ at, ...k }) => ({ ...k, offset: (at - a0) / (a1 - a0 || 1) })),
+          a0,
+          a1,
+        }
+      }
+      if (moves.length > 1) {
+        const m = span(moves)
+        anims.push(play(lift, m.frames, m.a0, m.a1))
+      }
+      if (shows.length > 1) {
+        const o = span(shows)
+        anims.push(play(lift, o.frames, o.a0, o.a1))
       }
       void Promise.all(anims.map((a) => a.ready)).then(retire, retire)
       sync()
