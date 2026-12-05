@@ -19,6 +19,11 @@ import './how-i-work-relay.css'
 const ROLES = ['design', 'code', 'server', 'maintenance'] as const
 type Role = (typeof ROLES)[number]
 const BUILT = process.env.BUILD_DATE ?? ''
+// BUILD_DATE is a bare day (next.config.ts), which Date reads as midnight UTC, and it is formatted
+// on the server and again in the browser. In the visitor's timezone the Americas got the day before,
+// the texts differed, React threw away the server HTML (#418) and the hero's worker died mid-load
+// (Rustrak, 2026-12-05). Read in UTC it is the day it was written, everywhere.
+const BUILT_TZ = 'UTC'
 /** where a proof can be checked by hand */
 const LINKS: Partial<Record<Role, string>> = {
   design: 'https://piczura.com',
@@ -334,7 +339,11 @@ export function HowIWorkRelay() {
   const value = (role: Role): string | null => {
     if (role === 'server') return visit.ms === null ? '…' : `${counting ? shown : visit.ms}`
     if (role === 'maintenance' && BUILT)
-      return new Date(BUILT).toLocaleDateString(locale, { day: 'numeric', month: 'numeric' })
+      return new Date(BUILT).toLocaleDateString(locale, {
+        day: 'numeric',
+        month: 'numeric',
+        timeZone: BUILT_TZ,
+      })
     return null
   }
   // two sentences: how it is usually done (said while the line is cracked), and how I do it (said
@@ -419,7 +428,9 @@ export function HowIWorkRelay() {
                 {t(`roleProofs.${role}`, {
                   ms: visit.ms ?? '…',
                   s: visit.s === null ? '…' : visit.s.toLocaleString(locale),
-                  date: BUILT ? new Date(BUILT).toLocaleDateString(locale) : '',
+                  date: BUILT
+                    ? new Date(BUILT).toLocaleDateString(locale, { timeZone: BUILT_TZ })
+                    : '',
                 })}
                 {/* the link reads as part of the sentence: the same type, only underlined */}
                 {LINKS[role] && (
