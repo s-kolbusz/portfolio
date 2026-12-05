@@ -1,0 +1,492 @@
+/* aspect-preview page, rough build of scene 1 for the owner's motion check (2026-12-05) */
+
+.apx-open-photo {
+  position: relative;
+  width: min(100%, 640px);
+  /* the whole photo, as its caption says */
+  aspect-ratio: 2000 / 1125;
+}
+.apx-open-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.apx-open-photo figcaption {
+  /* over the photo, where the stage's readout it turns into stands over the frame */
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  margin: 0 0 10px;
+  font: 400 12px / 1.4 var(--sp-mono);
+  color: var(--sp-fg-2);
+}
+
+/* the focal point as the plugin draws it: a white cross with a dark halo */
+.apx-cross,
+.apx-walk__mark {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  pointer-events: none;
+}
+.apx-cross {
+  left: 50%;
+  top: 50%;
+}
+.apx-walk__mark {
+  left: 0;
+  top: 0;
+}
+.apx-cross::before,
+.apx-cross::after,
+.apx-walk__mark::before,
+.apx-walk__mark::after {
+  content: '';
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+.apx-cross::before,
+.apx-walk__mark::before {
+  left: 13px;
+  top: 0;
+  width: 2px;
+  height: 28px;
+}
+.apx-cross::after,
+.apx-walk__mark::after {
+  left: 0;
+  top: 13px;
+  width: 28px;
+  height: 2px;
+}
+
+/* ---------- scene 1: the frame walk ----------
+   The sentence and the readout stand in one row over the frame; the frame's box takes the rest of the
+   screen, so the wide hero fills the width and the tall frames its height. */
+/* the first screen and the walk: the first screen stands while the walk's stage is pinned over it */
+.apx-head > .sp-open {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+}
+.apx-walk {
+  position: relative;
+  z-index: 1;
+  /* the walk (240svh), its last pinned screen, and one more while the demo slides over the stage */
+  --apx-walk-h: 440svh;
+  /* the way in, while the ink spreads out of the first screen's photo (INTRO in frame-walk.tsx) */
+  --apx-intro: 90svh;
+  height: calc(var(--apx-walk-h) + var(--apx-intro));
+  /* laid over the first screen's last screen, which stands under it */
+  margin-top: -100svh;
+  color: var(--sys-paper);
+  /* the first screen's links stay under the pointer; nothing here is interactive */
+  pointer-events: none;
+}
+.apx-walk[data-still] {
+  --apx-intro: 0px;
+  margin-top: 0;
+  background: var(--sys-ink);
+}
+.apx-walk__dark {
+  position: absolute;
+  inset: var(--apx-intro) 0 0;
+}
+.apx-walk__ink {
+  position: absolute;
+  inset: 0;
+  background: var(--sys-ink);
+}
+/* until the script has measured the way in, the stage shows nothing over the first screen */
+.apx-walk__ink,
+.apx-walk__read {
+  opacity: 0;
+}
+.apx-walk[data-still] .apx-walk__ink,
+.apx-walk[data-still] .apx-walk__read {
+  opacity: 1;
+}
+.apx-walk__text {
+  position: relative;
+  z-index: 1;
+}
+.apx-walk__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: var(--sys-s4);
+  padding: calc(var(--sys-s8) + var(--sys-s1)) var(--sys-margin) var(--sys-s5);
+}
+.apx-walk__text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: var(--sys-s5);
+}
+.apx-walk__line {
+  grid-row: 1;
+  grid-column: 1;
+  margin: 0;
+  max-width: 22ch;
+  font:
+    900 clamp(26px, 2.6vw, 46px) / 1.08 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  visibility: hidden;
+}
+.apx-walk__line[data-on] {
+  visibility: visible;
+}
+.apx-walk__read {
+  grid-row: 1;
+  grid-column: 2;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  justify-self: end;
+  text-align: left;
+  font: 400 13px / 1.4 var(--sp-mono);
+  color: rgba(251, 249, 244, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+.apx-walk__read > span:first-child {
+  color: var(--sys-paper);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.apx-walk__box {
+  position: relative;
+  min-height: 0;
+}
+/* the photo's own layer: pinned like the stage, above the demo, never in the way of a pointer */
+.apx-walk__float {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 100svh;
+  margin-top: -100svh;
+  pointer-events: none;
+}
+.apx-walk__lift {
+  position: absolute;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.apx-walk__clip {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0);
+}
+.apx-walk__photo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  height: auto;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+@media (max-width: 899px) {
+  .apx-walk__stage {
+    row-gap: var(--sys-s4);
+    padding: calc(var(--sys-s8) + var(--sys-s1)) var(--sys-margin) var(--sys-s5);
+  }
+  .apx-walk__text {
+    grid-template-columns: 1fr;
+    row-gap: var(--sys-s3);
+  }
+  .apx-walk__read {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: start;
+    text-align: left;
+  }
+  .apx-walk__line {
+    font-size: 24px;
+  }
+  .apx-walk__box {
+    max-height: 560px;
+  }
+}
+
+/* ---------- shared pieces ---------- */
+.apx-h2 {
+  margin: 0;
+  font:
+    900 clamp(26px, 2.6vw, 46px) / 1.08 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.apx-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sys-s4);
+  margin-top: var(--sys-s4);
+}
+.sp-line .apx-links {
+  display: flex;
+}
+.apx-links a,
+.apx-more {
+  font: 400 12px / 1.4 var(--sp-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.apx-ver {
+  margin: 0;
+  font: 400 12px / 1.4 var(--sp-mono);
+  letter-spacing: 0.14em;
+  color: var(--sp-fg-2);
+}
+.apx-code {
+  margin: 0;
+  padding: var(--sys-s4);
+  overflow-x: auto;
+  background: var(--sys-ink);
+  color: var(--sys-paper);
+  font: 400 13px / 1.65 var(--sp-mono);
+  white-space: pre;
+}
+.apx-shot {
+  margin: 0;
+}
+.apx-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.apx-shot figcaption {
+  margin-top: 10px;
+  font: 400 12px / 1.4 var(--sp-mono);
+  color: var(--sp-fg-2);
+}
+
+/* ---------- origin: Zakofy ---------- */
+.apx-origin {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: auto auto;
+  gap: var(--sys-s6) var(--sys-s6);
+  padding: var(--sys-s8) var(--sys-margin);
+}
+.apx-origin__text {
+  grid-row: 1 / 3;
+  align-self: start;
+  position: sticky;
+  top: calc(var(--sys-s8) + var(--sys-s2));
+  display: grid;
+  gap: var(--sys-s4);
+  max-width: 36rem;
+}
+.apx-origin__text p,
+.apx-dec__text > p:not(.apx-ver),
+.apx-install__text > p {
+  margin: 0;
+  font: 400 clamp(16px, 1.2vw, 19px) / 1.6 var(--font-sans);
+}
+.apx-more {
+  justify-self: start;
+}
+
+/* ---------- scene 2: the live demo, as on the home page ---------- */
+.apx-demo {
+  /* comes up over the pinned stage for its last screen; the photo lands on the editor in that time */
+  position: relative;
+  z-index: 2;
+  margin-top: -100svh;
+  background: var(--sys-paper);
+}
+
+/* ---------- decisions ---------- */
+.apx-dec {
+  padding: var(--sys-s8) var(--sys-margin);
+  background: var(--sys-ink);
+  color: var(--sys-paper);
+  --sp-fg-2: rgba(251, 249, 244, 0.62);
+}
+.apx-dec__row {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--sys-s6);
+  align-items: center;
+  padding: var(--sys-s7) 0;
+  border-top: 1px solid rgba(251, 249, 244, 0.18);
+}
+.apx-dec > .apx-h2 {
+  margin-bottom: var(--sys-s6);
+}
+.apx-dec__text {
+  display: grid;
+  gap: var(--sys-s3);
+}
+.apx-dec__text h3 {
+  margin: 0;
+  font:
+    700 clamp(20px, 1.6vw, 28px) / 1.2 'Mattone',
+    system-ui,
+    sans-serif;
+}
+.apx-dec .apx-code {
+  background: rgba(251, 249, 244, 0.06);
+  border: 1px solid rgba(251, 249, 244, 0.18);
+}
+.apx-shot--grid {
+  max-width: 560px;
+  justify-self: end;
+  background: #fff;
+}
+.apx-graph {
+  display: grid;
+  gap: var(--sys-s4);
+}
+.apx-graph ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  font: 400 14px / 1.5 var(--sp-mono);
+}
+.apx-graph li span {
+  color: #8fe3b8;
+}
+
+/* ---------- install ---------- */
+.apx-install {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--sys-s6);
+  align-items: start;
+  padding: var(--sys-s8) var(--sys-margin);
+}
+.apx-install__text {
+  display: grid;
+  gap: var(--sys-s4);
+}
+.apx-cmd {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--sys-ink);
+  font: 400 14px / 1.4 var(--sp-mono);
+}
+.apx-cmd code {
+  flex: 1;
+  padding: 14px 16px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.apx-cmd button {
+  padding: 0 18px;
+  border: 0;
+  border-left: 1px solid var(--sys-ink);
+  background: var(--sys-ink);
+  color: var(--sys-paper);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.apx-req {
+  font: 400 12px / 1.4 var(--sp-mono) !important;
+  color: var(--sp-fg-2);
+}
+
+/* ---------- releases ---------- */
+.apx-rel {
+  padding: 0 var(--sys-margin) var(--sys-s8);
+}
+.apx-rel ol {
+  margin: var(--sys-s5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.apx-rel li {
+  display: grid;
+  grid-template-columns: 6rem 9rem minmax(0, 1fr);
+  gap: var(--sys-s4);
+  padding: 14px 0;
+  border-top: 1px solid var(--sp-fg-3);
+  font: 400 15px / 1.5 var(--font-sans);
+}
+.apx-rel time {
+  font: 400 13px / 1.5 var(--sp-mono);
+  color: var(--sp-fg-2);
+}
+
+/* ---------- questions ---------- */
+.apx-faq {
+  padding: 0 var(--sys-margin) var(--sys-s8);
+}
+.apx-faq dl {
+  margin: var(--sys-s5) 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sys-s6) var(--sys-s7);
+}
+.apx-faq dt {
+  margin-bottom: var(--sys-s2);
+  font:
+    700 18px / 1.3 'Mattone',
+    system-ui,
+    sans-serif;
+}
+.apx-faq dd {
+  margin: 0;
+  font: 400 16px / 1.6 var(--font-sans);
+  color: var(--sp-fg-2);
+}
+
+@media (max-width: 899px) {
+  .apx-origin,
+  .apx-dec__row,
+  .apx-install {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .apx-origin__text {
+    position: static;
+    grid-row: auto;
+  }
+  .apx-shot--grid {
+    justify-self: stretch;
+  }
+  .apx-rel li {
+    grid-template-columns: 4.5rem 1fr;
+  }
+  .apx-rel li > span:last-child {
+    grid-column: 1 / -1;
+  }
+  .apx-faq dl {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* a long command or code line scrolls inside its own box, never widens the column */
+.apx-origin__text,
+.apx-dec__text,
+.apx-install__text,
+.apx-graph,
+.apx-cmd {
+  min-width: 0;
+}
+
+/* the first screen's "where it came from" fact: a link down to the Zakofy section */
+.sp-facts dd a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
