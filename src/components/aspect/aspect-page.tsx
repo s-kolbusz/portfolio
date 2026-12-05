@@ -14,6 +14,7 @@ import {
   SubpageOpen,
 } from '@/components/subpage/subpage-frame'
 
+import { AspectMotion } from './aspect-motion'
 import { CopyCommand } from './copy-command'
 import { FrameWalk } from './frame-walk'
 import { JumpLink } from './jump-link'
@@ -162,101 +163,108 @@ export async function AspectPage({ locale }: { locale: string }) {
         <AspectDemo photos={DEMO_PHOTOS} ratios={DEMO_RATIOS} still />
       </div>
 
-      <section id="zakofy" className="apx-origin" data-sp-stop>
-        <div className="apx-origin__text">
-          <h2 className="apx-h2">{t('origin_title')}</h2>
-          {(t.raw('origin_text') as string[]).map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-          <a
-            className="apx-more"
-            href="https://zakofy.com"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            zakofy.com ↗
-          </a>
-        </div>
-        <figure className="apx-shot apx-shot--hero">
-          <Image
-            src="/images/aspect/zakofy-hero.webp"
-            alt=""
-            width={1360}
-            height={665}
-            sizes="(max-width: 899px) 90vw, 50vw"
-          />
-          <figcaption>{t('origin_cap_hero')}</figcaption>
-        </figure>
-        <OriginFlight
-          tile=".apx-demo .focal-preview__card-frame[aria-label$='Homepage hero']"
-          shot=".apx-shot--hero"
-        />
-        <figure className="apx-shot apx-shot--cards">
-          <Image
-            src="/images/aspect/zakofy-tours.webp"
-            alt=""
-            width={1360}
-            height={745}
-            sizes="(max-width: 899px) 90vw, 50vw"
-          />
-          <figcaption>{t('origin_cap_cards')}</figcaption>
-        </figure>
-      </section>
-
-      <section className="apx-dec" data-dark data-sp-stop>
-        <h2 className="apx-h2">{t('decisions_title')}</h2>
-        <article className="apx-dec__row">
-          <div className="apx-dec__text">
-            <p className="apx-ver">0.2.0</p>
-            <h3>{t('d1.title')}</h3>
-            <p>{t('d1.text')}</p>
+      {/* Zakofy stands once read to its end, and the decisions come up over it */}
+      <div className="apx-stack">
+        <section id="zakofy" className="apx-origin" data-sp-stop data-sheet>
+          <div className="apx-origin__text">
+            <h2 className="apx-h2" data-lines>
+              {t('origin_title')}
+            </h2>
+            {(t.raw('origin_text') as string[]).map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+            <a
+              className="apx-more"
+              href="https://zakofy.com"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              zakofy.com ↗
+            </a>
           </div>
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
-          <pre className="apx-code" tabIndex={0}>
-            {FOCAL}
-          </pre>
-        </article>
-        <article className="apx-dec__row">
-          <div className="apx-dec__text">
-            <p className="apx-ver">0.3.0</p>
-            <h3>{t('d2.title')}</h3>
-            <p>{t('d2.text')}</p>
-            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
-            <pre className="apx-code" tabIndex={0}>
-              {OVERLAYS}
-            </pre>
-          </div>
-          <figure className="apx-shot apx-shot--grid">
+          <figure className="apx-shot apx-shot--hero">
             <Image
-              src="/images/aspect/overlays.webp"
-              alt={t('d2.alt')}
-              width={1004}
-              height={1058}
-              sizes="(max-width: 899px) 90vw, 40vw"
+              src="/images/aspect/zakofy-hero.webp"
+              alt=""
+              width={1360}
+              height={665}
+              sizes="(max-width: 899px) 90vw, 50vw"
             />
+            <figcaption>{t('origin_cap_hero')}</figcaption>
           </figure>
-        </article>
-        <article className="apx-dec__row">
-          <div className="apx-dec__text">
-            <p className="apx-ver">0.4.0</p>
-            <h3>{t('d3.title')}</h3>
-            <p>{t('d3.text')}</p>
-          </div>
-          <div className="apx-graph">
+          <OriginFlight
+            tile=".apx-demo .focal-preview__card-frame[aria-label$='Homepage hero']"
+            shot=".apx-shot--hero"
+          />
+          <figure className="apx-shot apx-shot--cards" data-depth="0.12">
+            <Image
+              src="/images/aspect/zakofy-tours.webp"
+              alt=""
+              width={1360}
+              height={745}
+              sizes="(max-width: 899px) 90vw, 50vw"
+            />
+            <figcaption>{t('origin_cap_cards')}</figcaption>
+          </figure>
+        </section>
+
+        <section className="apx-dec" data-dark data-sp-stop>
+          <h2 className="apx-h2" data-lines>
+            {t('decisions_title')}
+          </h2>
+          <article className="apx-dec__row">
+            <div className="apx-dec__text">
+              <p className="apx-ver">0.2.0</p>
+              <h3 data-lines>{t('d1.title')}</h3>
+              <p>{t('d1.text')}</p>
+            </div>
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
-            <pre className="apx-code" tabIndex={0}>
-              {PLAYGROUND}
+            <pre className="apx-code" tabIndex={0} data-depth="0.1">
+              {FOCAL}
             </pre>
-            <ul>
-              {GRAPH_TESTS.map((name, i) => (
-                <li key={name} style={at(i)}>
-                  <span aria-hidden="true">✓</span> {name}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </article>
-      </section>
+          </article>
+          <article className="apx-dec__row">
+            <div className="apx-dec__text">
+              <p className="apx-ver">0.3.0</p>
+              <h3>{t('d2.title')}</h3>
+              <p>{t('d2.text')}</p>
+              {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
+              <pre className="apx-code" tabIndex={0}>
+                {OVERLAYS}
+              </pre>
+            </div>
+            <figure className="apx-shot apx-shot--grid">
+              <Image
+                src="/images/aspect/overlays.webp"
+                alt={t('d2.alt')}
+                width={1004}
+                height={1058}
+                sizes="(max-width: 899px) 90vw, 40vw"
+              />
+            </figure>
+          </article>
+          <article className="apx-dec__row">
+            <div className="apx-dec__text">
+              <p className="apx-ver">0.4.0</p>
+              <h3>{t('d3.title')}</h3>
+              <p>{t('d3.text')}</p>
+            </div>
+            <div className="apx-graph">
+              {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
+              <pre className="apx-code" tabIndex={0}>
+                {PLAYGROUND}
+              </pre>
+              <ul>
+                {GRAPH_TESTS.map((name, i) => (
+                  <li key={name} style={at(i)}>
+                    <span aria-hidden="true">✓</span> {name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        </section>
+      </div>
 
       <section className="apx-install" data-sp-stop>
         <div className="apx-install__text">
@@ -303,6 +311,8 @@ export async function AspectPage({ locale }: { locale: string }) {
           ))}
         </dl>
       </section>
+
+      <AspectMotion />
 
       <SubpageEnd
         next={{

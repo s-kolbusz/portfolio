@@ -288,8 +288,10 @@
 
 /* ---------- origin: Zakofy ---------- */
 .apx-origin {
-  /* it follows the demo while the stage is still pinned under it: paper over the stage, like the demo */
-  position: relative;
+  /* it follows the demo while the stage is still pinned under it: paper over the stage, like the demo.
+     Sticky: once read to its end it stands, its top set by the page's motion, and the decisions
+     come up over it */
+  position: sticky;
   z-index: 2;
   background: var(--sys-paper);
   display: grid;
@@ -328,6 +330,8 @@
 
 /* ---------- decisions ---------- */
 .apx-dec {
+  position: relative;
+  z-index: 3;
   padding: var(--sys-s8) var(--sys-margin);
   background: var(--sys-ink);
   color: var(--sys-paper);
@@ -582,4 +586,16 @@
 /* the flyer lands on the banner and stays there, so the banner's own image stays under it */
 .apx-origin[data-fly] .apx-shot--hero img {
   visibility: hidden;
+}
+
+/* ---------- headings rise line by line out of a hard edge ---------- */
+.apx-line {
+  display: block;
+  overflow: hidden;
+  /* room for accents and descenders inside the window, given back outside it */
+  padding: 0.12em 0;
+  margin: -0.12em 0;
+}
+.apx-line__in {
+  display: block;
 }

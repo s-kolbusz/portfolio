@@ -121,7 +121,17 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
       const tr = t.getBoundingClientRect()
       const ir = img.getBoundingClientRect()
       const hr = host.getBoundingClientRect()
-      const key = [vh, tr.left, tr.top + y, tr.width, ir.left, ir.top + y, ir.width, ir.height]
+      // the banner's place on the page by layout: the section stands (sticky) later on, and a rect
+      // or an offset read then would put the landing where the section stands, not where the page
+      // has it; so it is let go for the reading
+      const stuck = host.style.top
+      host.style.top = ''
+      let hostTop = 0
+      for (let e: HTMLElement | null = host; e; e = e.offsetParent as HTMLElement | null)
+        hostTop += e.offsetTop
+      host.style.top = stuck
+      const shotTop = hostTop + (ir.top - hr.top)
+      const key = [vh, tr.left, tr.top + y, tr.width, ir.left, shotTop, ir.width, ir.height]
       if (key.length === built.length && key.every((v, i) => Math.abs(v - built[i]) <= 1.5)) return
       built = key
 
@@ -146,7 +156,7 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
       // it leaves while the preview is in the upper part of the screen, and lands with the banner
       // in the middle of it
       const from = tr.top + y - vh * 0.4
-      const to = Math.max(from + vh * 0.6, ir.top + y - (vh - H) / 2)
+      const to = Math.max(from + vh * 0.6, shotTop - (vh - H) / 2)
       const on = Math.min(1, 1 / (to - from))
 
       // the path is planned on the screen, from the preview's place to the banner's: sampled, each
@@ -154,7 +164,7 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
       const sx0 = tr.left
       const sy0 = tr.top + y - from
       const sx1 = ir.left
-      const sy1 = ir.top + y - to
+      const sy1 = shotTop - to
       const moves: Keyframe[] = []
       for (let i = 0; i <= FLIGHT_SAMPLES; i++) {
         const u = i / FLIGHT_SAMPLES
@@ -167,7 +177,7 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
         const vx = lerp(sx0, sx1, e)
         const vy = lerp(sy0, sy1, e)
         const tx = vx - ir.left
-        const ty = vy - (ir.top + y - s) - k * inset
+        const ty = vy - (shotTop - s) - k * inset
         moves.push({
           offset: on + u * (1 - on),
           transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${k.toFixed(5)})`,
