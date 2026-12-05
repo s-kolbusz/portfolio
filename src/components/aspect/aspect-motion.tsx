@@ -6,16 +6,15 @@ import { screenH } from '@/components/agents/screen'
 
 type Ranged = Animation & { range?: [number, number] }
 
-/** headings rise line by line out of a hard edge, as they come up the screen */
+/** text rises line by line out of a hard edge, as it comes up the screen */
 const LINE_START = 0.92
 const LINE_RUN = 0.22
-const LINE_GAP = 0.05
 
 /**
  * The page below the demo, in motion, all scrubbed by the scroll both ways:
  * - `[data-sheet]` stands still once its bottom reaches the screen's bottom, and the next section
  *   comes up over it (a sticky top, so the browser does it, in step with the scroll);
- * - `[data-lines]` headings rise line by line from under a hard edge;
+ * - all the text in `[data-reveal]` sections rises line by line from under a hard edge;
  * - `[data-depth]` elements move a little slower than the page, so they lie deeper.
  */
 export function AspectMotion() {
@@ -50,16 +49,30 @@ export function AspectMotion() {
       return y
     }
 
-    // each heading's words, kept to be laid out in lines again when the width changes
-    // (plain text only: a heading with markup inside is left as it is). The nodes React rendered are
-    // kept and put back on the way out, so React finds its own nodes again
+    // every piece of text in a `[data-reveal]` section moves, not some of it: plain text is laid
+    // out in lines, each line in its own window; text with markup inside (a list row, a pair of
+    // links) moves as one line. The nodes React rendered are kept and put back on the way out
+    const TEXT = 'h2, h3, p, figcaption, dt, dd, li, a.apx-more'
+    const pieces = [...document.querySelectorAll<HTMLElement>(`[data-reveal] :is(${TEXT})`)].filter(
+      (el) => !el.parentElement?.closest(TEXT) && !el.closest('.apx-cmd, pre')
+    )
     const texts = new Map<HTMLElement, string>()
     const nodes = new Map<HTMLElement, Node[]>()
-    for (const el of document.querySelectorAll<HTMLElement>('[data-lines]')) {
-      if (el.children.length) continue
-      texts.set(el, el.textContent ?? '')
+    for (const el of pieces) {
       nodes.set(el, [...el.childNodes])
+      if (!el.children.length) texts.set(el, el.textContent ?? '')
     }
+    const framed = (content: Node[]) => {
+      const win = document.createElement('span')
+      win.className = 'apx-line'
+      const inner = document.createElement('span')
+      inner.className = 'apx-line__in'
+      inner.append(...content)
+      win.append(inner)
+      return win
+    }
+    // text with markup: one window, made once
+    for (const [el, kept] of nodes) if (!texts.has(el)) el.replaceChildren(framed(kept))
     let width = 0
     const split = () => {
       for (const [el, text] of texts) {
@@ -73,23 +86,14 @@ export function AspectMotion() {
           return s
         })
         // words that share a line share a top; each line gets its own hard-edged window
-        const lines: HTMLSpanElement[][] = []
+        const lines: string[] = []
         let top = Number.NaN
         for (const s of spans) {
-          if (s.offsetTop !== top) lines.push([])
+          if (s.offsetTop !== top) lines.push('')
           top = s.offsetTop
-          lines[lines.length - 1].push(s)
+          lines[lines.length - 1] += s.textContent
         }
-        el.textContent = ''
-        for (const line of lines) {
-          const win = document.createElement('span')
-          win.className = 'apx-line'
-          const inner = document.createElement('span')
-          inner.className = 'apx-line__in'
-          inner.textContent = line.map((s) => s.textContent).join('')
-          win.append(inner)
-          el.append(win)
-        }
+        el.replaceChildren(...lines.map((l) => framed([document.createTextNode(l)])))
       }
     }
 
@@ -110,7 +114,7 @@ export function AspectMotion() {
       // not where the page has it. Set again before the browser paints
       const sheets = [...document.querySelectorAll<HTMLElement>('[data-sheet]')]
       for (const el of sheets) el.style.top = ''
-      const lines = [...document.querySelectorAll<HTMLElement>('[data-lines]')]
+      const lines = pieces.flatMap((el) => [...el.querySelectorAll<HTMLElement>('.apx-line')])
       const deep = [...document.querySelectorAll<HTMLElement>('[data-depth]')]
       // and so is any sticky column on the way up (the Zakofy text stands beside its pictures)
       const held: [HTMLElement, string][] = []
@@ -132,22 +136,20 @@ export function AspectMotion() {
 
       const old = anims
       anims = []
-      lines.forEach((el, n) => {
-        const y = lineTops[n]
-        el.querySelectorAll('.apx-line__in').forEach((inner, i) => {
-          const from = y - vh * LINE_START + i * vh * LINE_GAP
-          anims.push(
-            play(
-              inner,
-              [
-                { transform: 'translateY(105%)', easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
-                { transform: 'translateY(0%)' },
-              ],
-              from,
-              from + vh * LINE_RUN
-            )
+      // each line rises as it comes up the screen, from its own place: so a column reads top down
+      lines.forEach((win, n) => {
+        const from = lineTops[n] - vh * LINE_START
+        anims.push(
+          play(
+            win.firstElementChild!,
+            [
+              { transform: 'translateY(105%)', easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
+              { transform: 'translateY(0%)' },
+            ],
+            from,
+            from + vh * LINE_RUN
           )
-        })
+        )
       })
       // deeper things lag the page: they run from below their place to above it while they cross
       // the screen, `depth` of a screen in all

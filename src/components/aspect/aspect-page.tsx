@@ -165,11 +165,9 @@ export async function AspectPage({ locale }: { locale: string }) {
 
       {/* Zakofy stands once read to its end, and the decisions come up over it */}
       <div className="apx-stack">
-        <section id="zakofy" className="apx-origin" data-sp-stop data-sheet>
+        <section id="zakofy" className="apx-origin" data-sp-stop data-sheet data-reveal>
           <div className="apx-origin__text">
-            <h2 className="apx-h2" data-lines>
-              {t('origin_title')}
-            </h2>
+            <h2 className="apx-h2">{t('origin_title')}</h2>
             {(t.raw('origin_text') as string[]).map((p) => (
               <p key={p}>{p}</p>
             ))}
@@ -208,14 +206,12 @@ export async function AspectPage({ locale }: { locale: string }) {
           </figure>
         </section>
 
-        <section className="apx-dec" data-dark data-sp-stop>
-          <h2 className="apx-h2" data-lines>
-            {t('decisions_title')}
-          </h2>
+        <section className="apx-dec" data-dark data-sp-stop data-reveal>
+          <h2 className="apx-h2">{t('decisions_title')}</h2>
           <article className="apx-dec__row">
             <div className="apx-dec__text">
               <p className="apx-ver">0.2.0</p>
-              <h3 data-lines>{t('d1.title')}</h3>
+              <h3>{t('d1.title')}</h3>
               <p>{t('d1.text')}</p>
             </div>
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
@@ -266,7 +262,7 @@ export async function AspectPage({ locale }: { locale: string }) {
         </section>
       </div>
 
-      <section className="apx-install" data-sp-stop>
+      <section className="apx-install" data-sp-stop data-reveal>
         <div className="apx-install__text">
           <h2 className="apx-h2">{t('install_title')}</h2>
           <p>{t('install_text')}</p>
@@ -287,7 +283,7 @@ export async function AspectPage({ locale }: { locale: string }) {
         </pre>
       </section>
 
-      <section className="apx-rel" data-sp-stop>
+      <section className="apx-rel" data-sp-stop data-reveal>
         <h2 className="apx-h2">{t('releases_title')}</h2>
         <ol>
           {RELEASES.map((r) => (
@@ -300,7 +296,7 @@ export async function AspectPage({ locale }: { locale: string }) {
         </ol>
       </section>
 
-      <section className="apx-faq" data-sp-stop>
+      <section className="apx-faq" data-sp-stop data-reveal>
         <h2 className="apx-h2">{t('faq_title')}</h2>
         <dl>
           {faq.map((item) => (
