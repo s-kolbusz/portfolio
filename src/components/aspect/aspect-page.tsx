@@ -17,6 +17,7 @@ import {
 import { CopyCommand } from './copy-command'
 import { FrameWalk } from './frame-walk'
 import { JumpLink } from './jump-link'
+import { OriginFlight } from './origin-flight'
 import { HEADLINE, PHOTO } from './photo'
 
 import './aspect.css'
@@ -186,6 +187,10 @@ export async function AspectPage({ locale }: { locale: string }) {
           />
           <figcaption>{t('origin_cap_hero')}</figcaption>
         </figure>
+        <OriginFlight
+          tile=".apx-demo .focal-preview__card-frame[aria-label$='Homepage hero']"
+          shot=".apx-shot--hero"
+        />
         <figure className="apx-shot apx-shot--cards">
           <Image
             src="/images/aspect/zakofy-tours.webp"

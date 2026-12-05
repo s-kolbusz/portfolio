@@ -467,6 +467,11 @@
     position: static;
     grid-row: auto;
   }
+  /* the demo's preview lands on the banner: in one column the banner comes first, so the flight
+     does not pass over the text */
+  .apx-shot--hero {
+    order: -1;
+  }
   .apx-shot--grid {
     justify-self: stretch;
   }
@@ -535,4 +540,37 @@
   font: 400 11px / 1 var(--sp-mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/* ---------- the demo's hero preview flies into the Zakofy banner ---------- */
+.apx-fly {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background: var(--sys-ink);
+  opacity: 0;
+  pointer-events: none;
+}
+.apx-fly__photo,
+.apx-fly__real {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+}
+.apx-fly__real {
+  background-size: cover;
+  clip-path: inset(100% 0 0 0);
+}
+.apx-fly__band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  --apx-band-ink: var(--sys-ink);
+}
+/* the flyer lands on the banner and stays there, so the banner's own image stays under it */
+.apx-origin[data-fly] .apx-shot--hero img {
+  visibility: hidden;
 }
