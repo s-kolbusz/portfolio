@@ -1,0 +1,150 @@
+/* aspect-preview page, rough build of scene 1 for the owner's motion check (2026-12-05) */
+
+.apx-open-photo {
+  position: relative;
+  width: min(100%, 640px);
+  aspect-ratio: 4 / 3;
+}
+.apx-open-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.apx-open-photo figcaption {
+  margin-top: 10px;
+  font: 400 12px / 1.4 var(--sp-mono);
+  color: var(--sp-fg-2);
+}
+
+/* the focal point as the plugin draws it: a white cross with a dark halo */
+.apx-cross,
+.apx-walk__mark {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  pointer-events: none;
+}
+.apx-cross {
+  left: 50%;
+  top: 50%;
+}
+.apx-walk__mark {
+  left: 0;
+  top: 0;
+}
+.apx-cross::before,
+.apx-cross::after,
+.apx-walk__mark::before,
+.apx-walk__mark::after {
+  content: '';
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+.apx-cross::before,
+.apx-walk__mark::before {
+  left: 13px;
+  top: 0;
+  width: 2px;
+  height: 28px;
+}
+.apx-cross::after,
+.apx-walk__mark::after {
+  left: 0;
+  top: 13px;
+  width: 28px;
+  height: 2px;
+}
+
+/* ---------- scene 1: the frame walk ---------- */
+.apx-walk {
+  position: relative;
+  height: 320svh;
+  background: var(--sys-ink);
+  color: var(--sys-paper);
+}
+.apx-walk__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  column-gap: var(--sys-s5);
+  padding: calc(var(--sys-s8) + var(--sys-s2)) var(--sys-margin) var(--sys-s6);
+}
+.apx-walk__text {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.apx-walk__line {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: start;
+  margin: 0;
+  max-width: 14ch;
+  font:
+    900 clamp(28px, 3vw, 54px) / 1.06 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.01em;
+  visibility: hidden;
+}
+.apx-walk__line[data-on] {
+  visibility: visible;
+}
+.apx-walk__read {
+  grid-row: 2;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  font: 400 13px / 1.4 var(--sp-mono);
+  color: rgba(251, 249, 244, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+.apx-walk__read > span:first-child {
+  color: var(--sys-paper);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.apx-walk__box {
+  position: relative;
+  min-height: 0;
+}
+.apx-walk__clip {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0);
+}
+.apx-walk__photo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  height: auto;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+@media (max-width: 899px) {
+  .apx-walk__stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    row-gap: var(--sys-s4);
+    padding: calc(var(--sys-s8) + var(--sys-s1)) var(--sys-margin) var(--sys-s5);
+  }
+  .apx-walk__text {
+    grid-template-rows: auto auto;
+    row-gap: var(--sys-s3);
+  }
+  .apx-walk__line {
+    max-width: none;
+    font-size: 26px;
+  }
+  .apx-walk__box {
+    max-height: 540px;
+  }
+}
