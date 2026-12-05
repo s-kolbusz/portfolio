@@ -118,40 +118,43 @@ export async function AspectPage({ locale }: { locale: string }) {
   return (
     <SubpageFrame name="aspect-preview" className="apx">
       <DarkBar />
-      <SubpageOpen
-        label={t('open_label')}
-        title={t('open_title')}
-        line={
-          <>
-            {t('open_line')}
-            <span className="apx-links">
-              <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
-                {t('links.github')} ↗
-              </a>
-              <a href={NPM_URL} target="_blank" rel="noopener noreferrer">
-                {t('links.npm')} ↗
-              </a>
-            </span>
-          </>
-        }
-        facts={facts}
-        object={
-          <figure className="apx-open-photo">
-            <Image
-              src="/images/aspect/fisherman.webp"
-              alt={t('photo_alt')}
-              width={2000}
-              height={1125}
-              sizes="(max-width: 899px) 90vw, 45vw"
-              priority
-            />
-            <span className="apx-cross" aria-hidden="true" />
-            <figcaption>fisherman.webp · 2000 × 1125 · {t('photo_whole')}</figcaption>
-          </figure>
-        }
-      />
+      {/* the first screen stands under the walk's stage, which spreads its ink out of the photo */}
+      <div className="apx-head">
+        <SubpageOpen
+          label={t('open_label')}
+          title={t('open_title')}
+          line={
+            <>
+              {t('open_line')}
+              <span className="apx-links">
+                <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+                  {t('links.github')} ↗
+                </a>
+                <a href={NPM_URL} target="_blank" rel="noopener noreferrer">
+                  {t('links.npm')} ↗
+                </a>
+              </span>
+            </>
+          }
+          facts={facts}
+          object={
+            <figure className="apx-open-photo">
+              <Image
+                src="/images/aspect/fisherman.webp"
+                alt={t('photo_alt')}
+                width={2000}
+                height={1125}
+                sizes="(max-width: 899px) 90vw, 45vw"
+                priority
+              />
+              <span className="apx-cross" aria-hidden="true" />
+              <figcaption>fisherman.webp · 2000 × 1125 · {t('photo_whole')}</figcaption>
+            </figure>
+          }
+        />
 
-      <FrameWalk lines={steps} open=".apx-open-photo" demo=".apx-demo" />
+        <FrameWalk lines={steps} open=".apx-open-photo" demo=".apx-demo" />
+      </div>
 
       <div className="apx-demo ag-plate" data-sp-stop>
         <AspectDemo photos={DEMO_PHOTOS} ratios={DEMO_RATIOS} still />

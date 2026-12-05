@@ -100,6 +100,10 @@ function layout(st: State, bw: number, bh: number, base: number) {
 }
 
 const SAMPLES = 220
+/** the way in, as a share of the screen's height; the same as `--apx-intro` in the stylesheet */
+const INTRO = 0.9
+/** the gap between the readout and the photo under it at the start of the way in */
+const GAP = 10
 const RISE_SAMPLES = 60
 
 type Ranged = Animation & { range?: [number, number] }
@@ -107,8 +111,10 @@ type Ranged = Animation & { range?: [number, number] }
 /**
  * Scene 1 of the aspect-preview page, from the first screen to the live editor (owner, 2026-12-05).
  *
- * The first screen's photo is held where it stands while the first screen goes up, and grows into
- * the stage as the stage comes up under it.
+ * The way in: the first screen stands, and the ink spreads out of its photo (a hard-edged box that
+ * starts as the photo with its caption and grows to the whole screen) while the photo grows into the
+ * stage's 21:9 frame and the caption moves to the stage's readout. The first sentence stands when
+ * the frame is 21:9.
  *
  * One photo of fixed size; the frame is a hard clip. The scroll moves the frame through the README's
  * three layouts at the centre focal point (the fisherman leaves the frame), the focal point travels
@@ -122,6 +128,9 @@ type Ranged = Animation & { range?: [number, number] }
  */
 export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string; demo: string }) {
   const trackRef = useRef<HTMLElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const inkRef = useRef<HTMLDivElement>(null)
+  const readRef = useRef<HTMLParagraphElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const liftRef = useRef<HTMLDivElement>(null)
   const clipRef = useRef<HTMLDivElement>(null)
@@ -133,12 +142,15 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
 
   useEffect(() => {
     const track = trackRef.current
+    const stage = stageRef.current
+    const ink = inkRef.current
+    const read = readRef.current
     const box = boxRef.current
     const lift = liftRef.current
     const clip = clipRef.current
     const photo = photoRef.current
     const mark = markRef.current
-    if (!track || !box || !lift || !clip || !photo || !mark) return
+    if (!track || !stage || !ink || !read || !box || !lift || !clip || !photo || !mark) return
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const scrollTimeline = typeof ScrollTimeline !== 'undefined'
     const base = 1000
@@ -146,8 +158,11 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
     let anims: Ranged[] = []
     let bw = 0
     let bh = 0
+    let top = 0
+    let intro = 0
     let start = 0
     let walk = 1
+    let introAt: ((u: number) => State) | null = null
 
     const pageTop = (el: HTMLElement) => {
       let y = 0
@@ -155,21 +170,40 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         y += e.offsetTop
       return y
     }
-    const progress = () => clamp01((window.scrollY - start) / walk)
+    /** an element's place inside `stop`, one of its positioned ancestors, by layout (no transforms) */
+    const within = (el: HTMLElement, stop: HTMLElement) => {
+      let x = 0
+      let y = 0
+      for (
+        let e: HTMLElement | null = el;
+        e && e !== stop;
+        e = e.offsetParent as HTMLElement | null
+      ) {
+        x += e.offsetLeft
+        y += e.offsetTop
+      }
+      return { x, y, w: el.offsetWidth, h: el.offsetHeight }
+    }
     /** the editor's photo, once the demo has mounted it */
     const target = () => document.querySelector<HTMLImageElement>(`${demo} .focal-editor img`)
 
-    let shown = -1
+    let shown = -2
     const text = () => {
-      const st = stateAt(still ? 1 : progress(), bw, bh)
+      const y = window.scrollY
+      const inIntro = !still && introAt && y < start
+      const st = inIntro
+        ? introAt!(clamp01((y - top) / (intro || 1)))
+        : stateAt(still ? 1 : clamp01((y - start) / walk), bw, bh)
       if (nameRef.current) nameRef.current.textContent = SHAPES[st.shape].name
       if (ratioRef.current) ratioRef.current.textContent = `${(st.fw / st.fh).toFixed(2)} : 1`
       if (posRef.current) posRef.current.textContent = `${Math.round(st.fx)}% ${Math.round(st.fy)}%`
-      if (st.line !== shown) {
-        shown = st.line
+      // no sentence while the ink spreads; the first one stands once the frame is 21:9
+      const line = inIntro ? -1 : st.line
+      if (line !== shown) {
+        shown = line
         track
           .querySelectorAll('.apx-walk__line')
-          .forEach((el, i) => el.toggleAttribute('data-on', i === st.line))
+          .forEach((el, i) => el.toggleAttribute('data-on', i === line))
       }
     }
 
@@ -212,6 +246,20 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       bw = box.clientWidth
       bh = box.clientHeight
       photo.style.width = `${base}px`
+
+      // the first screen stands (sticky) from where its bottom meets the screen's bottom
+      const fig = document.querySelector<HTMLElement>(open)
+      const first = fig?.querySelector<HTMLElement>('img') ?? null
+      const cap = fig?.querySelector<HTMLElement>('figcaption') ?? null
+      const sheet = fig?.closest<HTMLElement>('.sp-open') ?? null
+      const sheetH = sheet?.offsetHeight ?? 0
+      const pin = Math.min(0, Math.round(vh - sheetH))
+      if (sheet) {
+        const t = still ? '' : `${pin}px`
+        if (sheet.style.top !== t) sheet.style.top = t
+      }
+      track.toggleAttribute('data-still', still)
+
       // the demo slides over the stage for one screen, and the stage stays pinned on until the
       // editor's photo stands in the middle of the screen: that is where the photo lands
       const img = target()
@@ -225,17 +273,24 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
           Math.round(r.top - paper.getBoundingClientRect().top + r.height / 2 - vh / 2)
         )
       }
-      const height = `calc(var(--apx-walk-h) + ${extra}px)`
+      const height = `calc(var(--apx-walk-h) + var(--apx-intro) + ${extra}px)`
       if (track.style.height !== height) track.style.height = height
       const margin = `calc(-100svh - ${extra}px)`
       if (paper && paper.style.marginTop !== margin) paper.style.marginTop = margin
-      start = pageTop(track)
-      // the track holds the walk, its last pinned screen, the demo's rise and the way to the middle
-      walk = Math.max(1, track.offsetHeight - 2 * vh - extra)
+
+      // the track: the way in (the ink spreads over the standing first screen), the walk, its last
+      // pinned screen, the demo's rise and the way to the middle
+      top = pageTop(track)
+      intro = still || !first ? 0 : Math.round(vh * INTRO)
+      start = top + intro
+      walk = Math.max(1, track.offsetHeight - 2 * vh - extra - intro)
       // the photo's layer stands where the stage's box is
       const boxTop = box.offsetTop
       const boxLeft = box.offsetLeft
-      const first = document.querySelector<HTMLElement>(`${open} img`)
+      const sheetLeft = sheet?.getBoundingClientRect().left ?? 0
+      const p0 = first && sheet ? within(first, sheet) : null
+      const c0 = cap && sheet ? within(cap, sheet) : null
+      const r0 = within(read, stage)
       // a rebuild swaps every animation; when nothing it is built from has moved, keep what plays.
       // The page's height changes often while scrolling (images and the demo load below), and a
       // needless swap is what showed as a blink on the iPad (owner, 2026-12-05)
@@ -244,16 +299,23 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         vh,
         bw,
         bh,
-        start,
+        top,
         walk,
         extra,
         boxTop,
         boxLeft,
-        first?.offsetWidth,
-        first ? pageTop(first) : 0,
-        tr ? Math.round(tr.left) : 0,
-        tr ? Math.round(tr.top + window.scrollY) : 0,
-        tr ? Math.round(tr.width) : 0,
+        sheetH,
+        sheetLeft,
+        p0?.x,
+        p0?.y,
+        p0?.w,
+        p0?.h,
+        c0?.y,
+        r0.x,
+        r0.y,
+        tr?.left,
+        tr ? tr.top + window.scrollY : 0,
+        tr?.width,
       ]
         .map((v) => Math.round(v ?? 0))
         .join(' ')
@@ -277,15 +339,14 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         clip.style.clipPath = end.clip
         photo.style.transform = end.photo
         mark.style.transform = end.mark
+        introAt = null
         retire()
         text()
         return
       }
 
-      // the way in: the first screen's photo (the whole photo, focal point in the middle) is held
-      // where it stands while the first screen goes up, and grows into the stage's hero frame as the
-      // stage comes up under it. Measured by layout, not by its rect, so its entry swell is ignored.
-      const intro = first && start > 1 ? start : 0
+      // the way in: the whole photo with the focal point in the middle, as the first screen shows it,
+      // closing to the stage's 21:9 frame
       const whole = frameOf('whole', bw, bh)
       const hero = frameOf('hero', bw, bh)
       const introState = (u: number): State => {
@@ -295,10 +356,11 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
           fh: lerp(whole.h, hero.h, e),
           fx: CENTRE.x,
           fy: CENTRE.y,
-          shape: e < 0.5 ? 'whole' : 'hero',
+          shape: u < 1 ? 'whole' : 'hero',
           line: 0,
         }
       }
+      introAt = intro ? introState : null
 
       // the frame, the photo and the mark: the way in, then the walk, as one sampled motion
       const total = intro + walk
@@ -312,37 +374,70 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         keys.photo.push({ offset: o, transform: l.photo })
         keys.mark.push({ offset: o, transform: l.mark })
       }
-      const from0 = start - intro
-      anims.push(play(clip, keys.clip, from0, start + walk))
-      anims.push(play(photo, keys.photo, from0, start + walk))
-      anims.push(play(mark, keys.mark, from0, start + walk))
+      anims.push(play(clip, keys.clip, top, start + walk))
+      anims.push(play(photo, keys.photo, top, start + walk))
+      anims.push(play(mark, keys.mark, top, start + walk))
 
-      if (first && intro) {
-        let y = 0
-        let x = 0
-        for (let e: HTMLElement | null = first; e; e = e.offsetParent as HTMLElement | null) {
-          y += e.offsetTop
-          x += e.offsetLeft
-        }
-        // where the first photo stands on the screen at the top of the page
-        const v0 = { x, y: y - from0, w: first.offsetWidth }
+      if (intro && first && fig && p0) {
+        // from here the first screen stands and the stage is pinned over it: both in screen terms
+        const W = stage.clientWidth
+        const H = stage.clientHeight
+        const at = (r: { x: number; y: number; w: number; h: number }) => ({
+          x: sheetLeft + r.x,
+          y: pin + r.y,
+          w: r.w,
+          h: r.h,
+        })
+        const v0 = at(p0)
+        // the readout starts where the caption stands over the photo, its last line on the caption's
+        // line; the ink starts as the photo with the readout over it
+        const c = c0 ? at(c0) : { x: v0.x, y: v0.y - GAP - 17, w: 0, h: 17 }
+        const r1 = { x: c.x, y: c.y + c.h - r0.h }
+        const fy = r1.y - GAP
+        const f = { x: v0.x, y: fy, w: v0.w, h: v0.y + v0.h - fy }
         const lk: Keyframe[] = []
+        const ik: Keyframe[] = []
         for (let i = 0; i <= RISE_SAMPLES; i++) {
           const u = i / RISE_SAMPLES
           const e = ease(u)
           const r = layout(introState(u), bw, bh, base).rect
-          // the stage's frame once the stage is pinned
+          // the photo goes from its place on the first screen to the stage's frame
           const v1 = { x: boxLeft + r.x, y: boxTop + r.y, w: r.w }
           const v = { x: lerp(v0.x, v1.x, e), y: lerp(v0.y, v1.y, e), w: lerp(v0.w, v1.w, e) }
-          // until it is pinned, the photo's layer comes up with the track
-          lk.push({ offset: u, transform: place(v, r, boxLeft, boxTop + intro * (1 - u)) })
+          lk.push({ offset: u, transform: place(v, r, boxLeft, boxTop) })
+          // the ink spreads from there to the whole screen, a hard edge
+          const x = lerp(f.x, 0, e)
+          const y = lerp(f.y, 0, e)
+          const w = lerp(f.w, W, e)
+          const h = lerp(f.h, H, e)
+          ik.push({
+            offset: u,
+            clipPath: `inset(${y.toFixed(2)}px ${(W - x - w).toFixed(2)}px ${(H - y - h).toFixed(2)}px ${x.toFixed(2)}px)`,
+          })
         }
-        anims.push(play(lift, lk, from0, start, 'backwards'))
-        // the first screen's photo hands over to this one on the first pixel of scroll
-        const step = [{ opacity: 0 }, { opacity: 1 }]
-        anims.push(play(lift, step, from0, from0 + 2))
-        for (const el of first.parentElement?.querySelectorAll('img, .apx-cross') ?? [])
-          anims.push(play(el, [...step].reverse(), from0, from0 + 2))
+        anims.push(play(lift, lk, top, start, 'backwards'))
+        anims.push(play(ink, ik, top, start))
+        // the readout moves from the caption's place to its own, over the photo all the way
+        anims.push(
+          play(
+            read,
+            [
+              {
+                transform: `translate(${(r1.x - r0.x).toFixed(2)}px, ${(r1.y - r0.y).toFixed(2)}px)`,
+              },
+              { transform: 'translate(0px, 0px)' },
+            ],
+            top,
+            start,
+            'backwards'
+          )
+        )
+        // on the first two pixels of the way in the first screen's photo and caption hand over
+        const show = [{ opacity: 0 }, { opacity: 1 }]
+        const hide = [{ opacity: 1 }, { opacity: 0 }]
+        for (const el of [lift, ink, read]) anims.push(play(el, show, top, top + 2))
+        for (const el of fig.querySelectorAll('img, .apx-cross, figcaption'))
+          anims.push(play(el, hide, top, top + 2))
       }
 
       // the landing: from the whole photo in the stage onto the editor's photo, which comes up with
@@ -443,15 +538,18 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
   }, [open, demo])
 
   return (
-    <section ref={trackRef} className="apx-walk" data-dark data-sp-stop>
-      <div className="apx-walk__stage">
+    <section ref={trackRef} className="apx-walk" data-sp-stop>
+      {/* the bar turns light where the ink covers the whole screen: after the way in */}
+      <span className="apx-walk__dark" data-dark aria-hidden="true" />
+      <div ref={stageRef} className="apx-walk__stage">
+        <div ref={inkRef} className="apx-walk__ink" />
         <div className="apx-walk__text">
-          {lines.map((line, i) => (
-            <p key={line} className="apx-walk__line" data-on={i === 0 ? '' : undefined}>
+          {lines.map((line) => (
+            <p key={line} className="apx-walk__line">
               {line}
             </p>
           ))}
-          <p className="apx-walk__read" aria-hidden="true">
+          <p ref={readRef} className="apx-walk__read" aria-hidden="true">
             <span ref={nameRef}>Homepage hero</span>
             <span ref={ratioRef}>2.33 : 1</span>
             <span>

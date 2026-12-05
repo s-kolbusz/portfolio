@@ -13,7 +13,11 @@
   object-fit: cover;
 }
 .apx-open-photo figcaption {
-  margin-top: 10px;
+  /* over the photo, where the stage's readout it turns into stands over the frame */
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  margin: 0 0 10px;
   font: 400 12px / 1.4 var(--sp-mono);
   color: var(--sp-fg-2);
 }
@@ -62,13 +66,52 @@
 /* ---------- scene 1: the frame walk ----------
    The sentence and the readout stand in one row over the frame; the frame's box takes the rest of the
    screen, so the wide hero fills the width and the tall frames its height. */
+/* the first screen and the walk: the first screen stands while the walk's stage is pinned over it */
+.apx-head > .sp-open {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+}
 .apx-walk {
   position: relative;
+  z-index: 1;
   /* the walk (240svh), its last pinned screen, and one more while the demo slides over the stage */
   --apx-walk-h: 440svh;
-  height: var(--apx-walk-h);
-  background: var(--sys-ink);
+  /* the way in, while the ink spreads out of the first screen's photo (INTRO in frame-walk.tsx) */
+  --apx-intro: 90svh;
+  height: calc(var(--apx-walk-h) + var(--apx-intro));
+  /* laid over the first screen's last screen, which stands under it */
+  margin-top: -100svh;
   color: var(--sys-paper);
+  /* the first screen's links stay under the pointer; nothing here is interactive */
+  pointer-events: none;
+}
+.apx-walk[data-still] {
+  --apx-intro: 0px;
+  margin-top: 0;
+  background: var(--sys-ink);
+}
+.apx-walk__dark {
+  position: absolute;
+  inset: var(--apx-intro) 0 0;
+}
+.apx-walk__ink {
+  position: absolute;
+  inset: 0;
+  background: var(--sys-ink);
+}
+/* until the script has measured the way in, the stage shows nothing over the first screen */
+.apx-walk__ink,
+.apx-walk__read {
+  opacity: 0;
+}
+.apx-walk[data-still] .apx-walk__ink,
+.apx-walk[data-still] .apx-walk__read {
+  opacity: 1;
+}
+.apx-walk__text {
+  position: relative;
+  z-index: 1;
 }
 .apx-walk__stage {
   position: sticky;
@@ -107,7 +150,8 @@
   margin: 0;
   display: grid;
   gap: 6px;
-  text-align: right;
+  justify-self: end;
+  text-align: left;
   font: 400 13px / 1.4 var(--sp-mono);
   color: rgba(251, 249, 244, 0.72);
   font-variant-numeric: tabular-nums;
@@ -163,6 +207,7 @@
   .apx-walk__read {
     grid-row: 2;
     grid-column: 1;
+    justify-self: start;
     text-align: left;
   }
   .apx-walk__line {
