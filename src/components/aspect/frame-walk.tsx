@@ -26,14 +26,18 @@ const STEPS: {
   line: 0 | 1 | 2 | 3
 }[] = [
   { at: 0, shape: 'hero', focal: { x: 50, y: 50 }, line: 0 },
-  { at: 0.08, shape: 'hero', focal: { x: 50, y: 50 }, line: 0 },
-  { at: 0.22, shape: 'card', focal: { x: 50, y: 50 }, line: 0 },
-  { at: 0.3, shape: 'card', focal: { x: 50, y: 50 }, line: 1 },
-  { at: 0.44, shape: 'mobile', focal: { x: 50, y: 50 }, line: 1 },
-  { at: 0.52, shape: 'mobile', focal: { x: 50, y: 50 }, line: 2 },
-  { at: 0.7, shape: 'mobile', focal: PHOTO.subject, line: 2 },
-  { at: 0.86, shape: 'hero', focal: PHOTO.subject, line: 2 },
-  { at: 0.93, shape: 'hero', focal: PHOTO.subject, line: 3 },
+  { at: 0.06, shape: 'hero', focal: { x: 50, y: 50 }, line: 0 },
+  { at: 0.16, shape: 'card', focal: { x: 50, y: 50 }, line: 1 },
+  { at: 0.22, shape: 'card', focal: { x: 50, y: 50 }, line: 1 },
+  { at: 0.32, shape: 'mobile', focal: { x: 50, y: 50 }, line: 1 },
+  { at: 0.38, shape: 'mobile', focal: { x: 50, y: 50 }, line: 1 },
+  { at: 0.4, shape: 'mobile', focal: { x: 50, y: 50 }, line: 2 },
+  { at: 0.52, shape: 'mobile', focal: PHOTO.subject, line: 2 },
+  { at: 0.56, shape: 'mobile', focal: PHOTO.subject, line: 2 },
+  { at: 0.58, shape: 'mobile', focal: PHOTO.subject, line: 3 },
+  { at: 0.68, shape: 'card', focal: PHOTO.subject, line: 3 },
+  { at: 0.74, shape: 'card', focal: PHOTO.subject, line: 3 },
+  { at: 0.86, shape: 'hero', focal: PHOTO.subject, line: 3 },
   { at: 1, shape: 'hero', focal: PHOTO.subject, line: 3 },
 ]
 
@@ -49,7 +53,7 @@ function frameOf(shape: ShapeKey, bw: number, bh: number) {
     const w = Math.min(bw, bh * r)
     return { w, h: w / r }
   }
-  const h = Math.min(bh, bw / r) * (shape === 'card' ? 0.82 : 1)
+  const h = Math.min(bh, bw / r) * (shape === 'card' ? 0.92 : 1)
   return { w: h * r, h }
 }
 
@@ -214,10 +218,14 @@ export function FrameWalk({ lines, alt }: { lines: string[]; alt: string }) {
       build()
     })
     watch.observe(box)
+    const rebuild = () => build()
+    window.addEventListener('load', rebuild)
+    void document.fonts?.ready.then(rebuild)
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       watch.disconnect()
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('load', rebuild)
       cancelAnimationFrame(raf)
       anims.forEach((a) => a.cancel())
     }

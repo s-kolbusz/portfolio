@@ -134,9 +134,9 @@ export async function AspectPage({ locale }: { locale: string }) {
         <figure className="apx-shot apx-shot--hero">
           <Image
             src="/images/aspect/zakofy-hero.webp"
-            alt={t('origin_cap_hero')}
+            alt=""
             width={1360}
-            height={745}
+            height={665}
             sizes="(max-width: 899px) 90vw, 50vw"
           />
           <figcaption>{t('origin_cap_hero')}</figcaption>
@@ -144,7 +144,7 @@ export async function AspectPage({ locale }: { locale: string }) {
         <figure className="apx-shot apx-shot--cards">
           <Image
             src="/images/aspect/zakofy-tours.webp"
-            alt={t('origin_cap_cards')}
+            alt=""
             width={1360}
             height={745}
             sizes="(max-width: 899px) 90vw, 50vw"
@@ -167,14 +167,18 @@ export async function AspectPage({ locale }: { locale: string }) {
             <h3>{t('d1.title')}</h3>
             <p>{t('d1.text')}</p>
           </div>
-          <pre className="apx-code">{FOCAL}</pre>
+          <pre className="apx-code" tabIndex={0}>
+            {FOCAL}
+          </pre>
         </article>
         <article className="apx-dec__row">
           <div className="apx-dec__text">
             <p className="apx-ver">0.3.0</p>
             <h3>{t('d2.title')}</h3>
             <p>{t('d2.text')}</p>
-            <pre className="apx-code">{OVERLAYS}</pre>
+            <pre className="apx-code" tabIndex={0}>
+              {OVERLAYS}
+            </pre>
           </div>
           <figure className="apx-shot apx-shot--grid">
             <Image
@@ -193,7 +197,9 @@ export async function AspectPage({ locale }: { locale: string }) {
             <p>{t('d3.text')}</p>
           </div>
           <div className="apx-graph">
-            <pre className="apx-code">{PLAYGROUND}</pre>
+            <pre className="apx-code" tabIndex={0}>
+              {PLAYGROUND}
+            </pre>
             <ul>
               {GRAPH_TESTS.map((name, i) => (
                 <li key={name} style={at(i)}>
@@ -220,7 +226,9 @@ export async function AspectPage({ locale }: { locale: string }) {
             </a>
           </p>
         </div>
-        <pre className="apx-code apx-code--big">{CONFIG}</pre>
+        <pre className="apx-code apx-code--big" tabIndex={0}>
+          {CONFIG}
+        </pre>
       </section>
 
       <section className="apx-rel" data-sp-stop>
