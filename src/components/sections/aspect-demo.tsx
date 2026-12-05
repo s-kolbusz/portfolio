@@ -11,6 +11,7 @@ import {
   DEFAULT_ASPECT_RATIOS,
 } from 'payload-plugin-aspect-preview/playground'
 
+import { screenH } from '@/components/agents/screen'
 import { Rise, riseAt } from '@/components/ui/rise'
 import { useReveal } from '@/hooks/use-reveal'
 
@@ -176,13 +177,11 @@ export function AspectDemo({
       el.style.zoom = ''
       el.style.width = `${el.parentElement?.clientWidth ?? el.clientWidth}px`
       // the photo's cap in px (not screen units), so the whole window scales evenly with the zoom
-      el.style.setProperty('--apd-cap', `${Math.round(window.innerHeight * 0.62)}px`)
-      // one screen holds the window and the photo buttons under it
+      el.style.setProperty('--apd-cap', `${Math.round(screenH() * 0.62)}px`)
+      // one screen holds the window and the photo buttons under it; the small viewport, so the
+      // browser's bar coming and going on a phone or iPad does not resize the editor mid-scroll
       const tools = el.closest('.apd')?.querySelector<HTMLElement>('.apd-tools')
-      const target = Math.min(
-        window.innerHeight * 0.78,
-        window.innerHeight * 0.9 - (tools?.offsetHeight ?? 44) - 32
-      )
+      const target = Math.min(screenH() * 0.78, screenH() * 0.9 - (tools?.offsetHeight ?? 44) - 32)
       let z = 1
       for (let k = 0; k < 3; k++) {
         el.style.zoom = String(z)

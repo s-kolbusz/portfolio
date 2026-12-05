@@ -206,9 +206,8 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       return `translate(${(v.x - liftX - k * r.x).toFixed(2)}px, ${(v.y - liftY - k * r.y).toFixed(2)}px) scale(${k.toFixed(5)})`
     }
 
+    let built = ''
     const build = () => {
-      anims.forEach((a) => a.cancel())
-      anims = []
       const vh = screenH()
       bw = box.clientWidth
       bh = box.clientHeight
@@ -226,14 +225,44 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
           Math.round(r.top - paper.getBoundingClientRect().top + r.height / 2 - vh / 2)
         )
       }
-      track.style.height = `calc(var(--apx-walk-h) + ${extra}px)`
-      if (paper) paper.style.marginTop = `calc(-100svh - ${extra}px)`
+      const height = `calc(var(--apx-walk-h) + ${extra}px)`
+      if (track.style.height !== height) track.style.height = height
+      const margin = `calc(-100svh - ${extra}px)`
+      if (paper && paper.style.marginTop !== margin) paper.style.marginTop = margin
       start = pageTop(track)
       // the track holds the walk, its last pinned screen, the demo's rise and the way to the middle
       walk = Math.max(1, track.offsetHeight - 2 * vh - extra)
       // the photo's layer stands where the stage's box is
       const boxTop = box.offsetTop
       const boxLeft = box.offsetLeft
+      const first = document.querySelector<HTMLElement>(`${open} img`)
+      // a rebuild swaps every animation; when nothing it is built from has moved, keep what plays.
+      // The page's height changes often while scrolling (images and the demo load below), and a
+      // needless swap is what showed as a blink on the iPad (owner, 2026-12-05)
+      const tr = ready ? img.getBoundingClientRect() : null
+      const key = [
+        vh,
+        bw,
+        bh,
+        start,
+        walk,
+        extra,
+        boxTop,
+        boxLeft,
+        first?.offsetWidth,
+        first ? pageTop(first) : 0,
+        tr ? Math.round(tr.left) : 0,
+        tr ? Math.round(tr.top + window.scrollY) : 0,
+        tr ? Math.round(tr.width) : 0,
+      ]
+        .map((v) => Math.round(v ?? 0))
+        .join(' ')
+      if (key === built) return
+      built = key
+      // the new animations go on before the old ones come off, so no frame shows neither
+      const old = anims
+      anims = []
+      const retire = () => old.forEach((a) => a.cancel())
       Object.assign(lift.style, {
         left: `${boxLeft}px`,
         top: `${boxTop}px`,
@@ -248,6 +277,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         clip.style.clipPath = end.clip
         photo.style.transform = end.photo
         mark.style.transform = end.mark
+        retire()
         text()
         return
       }
@@ -255,7 +285,6 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       // the way in: the first screen's photo (the whole photo, focal point in the middle) is held
       // where it stands while the first screen goes up, and grows into the stage's hero frame as the
       // stage comes up under it. Measured by layout, not by its rect, so its entry swell is ignored.
-      const first = document.querySelector<HTMLElement>(`${open} img`)
       const intro = first && start > 1 ? start : 0
       const whole = frameOf('whole', bw, bh)
       const hero = frameOf('hero', bw, bh)
@@ -355,6 +384,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
           )
         )
       }
+      retire()
       sync()
     }
 
