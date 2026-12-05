@@ -100,7 +100,8 @@ export function SiteNav() {
   const pageTitle = (key: string) => `${tp(`${key}.title`)}${tp(`${key}.tail`)}`
 
   // --- where we are on the page: the scale (bar and menu) follows the scroll
-  useEffect(() => {
+  // (measured before the paint: coming home from a subpage, the plates must not show over the hero for a frame)
+  useLayoutEffect(() => {
     if (!isHome) return
     let raf = 0
     const measure = () => {
@@ -478,7 +479,9 @@ export function SiteNav() {
         data-menu={phase !== 'closed' ? phase : undefined}
         data-sk={sk.landed ? 'landed' : 'away'}
         data-back={backButtonRoute || undefined}
-        data-solid={solid || undefined}
+        // a subpage always stands on the plates: solid is measured only on home, and the bar outlives
+        // the navigation (it is in the layout), so coming from home's hero it would keep home's answer
+        data-solid={(isHome ? solid : true) || undefined}
       >
         <Link
           href="/"
