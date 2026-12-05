@@ -34,6 +34,8 @@ export function DarkBar() {
       if (!raf) raf = requestAnimationFrame(check)
     }
     check()
+    // from here on .dark is measured: the first paint's guess in site-nav.css steps aside
+    document.documentElement.setAttribute('data-dark-bar', '')
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     // the bar mounts after the loader and React may rewrite its class: check again whenever it changes
@@ -47,6 +49,7 @@ export function DarkBar() {
     return () => {
       watch.disconnect()
       cancelAnimationFrame(raf)
+      document.documentElement.removeAttribute('data-dark-bar')
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
       for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-adapt-theme]'))) {

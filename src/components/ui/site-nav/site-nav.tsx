@@ -63,6 +63,9 @@ export function SiteNav() {
 
   const [phase, setPhase] = useState<Phase>('closed')
   const [ready, setReady] = useState(!isHome)
+  // a page other than home opens with the bar in the server HTML: it rises in with the page's first
+  // screen, once, on the first paint (site-nav.css). Home waits for its loader instead.
+  const [enter] = useState(!isHome)
   const [index, setIndex] = useState(0)
   const [hover, setHover] = useState<number | null>(null)
   const [shares, setShares] = useState<number[]>(() => STOPS.map(() => 1 / STOPS.length))
@@ -97,7 +100,8 @@ export function SiteNav() {
   const pageTitle = (key: string) => `${tp(`${key}.title`)}${tp(`${key}.tail`)}`
 
   // --- where we are on the page: the scale (bar and menu) follows the scroll
-  useEffect(() => {
+  // (measured before the paint: coming home from a subpage, the plates must not show over the hero for a frame)
+  useLayoutEffect(() => {
     if (!isHome) return
     let raf = 0
     const measure = () => {
@@ -471,10 +475,13 @@ export function SiteNav() {
         className="site-bar"
         data-adapt-theme
         data-ready={ready || undefined}
+        data-enter={enter || undefined}
         data-menu={phase !== 'closed' ? phase : undefined}
         data-sk={sk.landed ? 'landed' : 'away'}
         data-back={backButtonRoute || undefined}
-        data-solid={solid || undefined}
+        // a subpage always stands on the plates: solid is measured only on home, and the bar outlives
+        // the navigation (it is in the layout), so coming from home's hero it would keep home's answer
+        data-solid={(isHome ? solid : true) || undefined}
       >
         <Link
           href="/"
