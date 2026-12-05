@@ -9,7 +9,7 @@ type Ranged = Animation & { range?: [number, number] }
 /** a line rises once it is this far up the screen, and the lines that come in together follow
  * one another by this much */
 const LINE_IN = '0px 0px -8% 0px'
-const LINE_STEP = 70
+const LINE_STEP = 45
 
 /**
  * The page below the demo, in motion. Built for iPad and iPhone Safari first: there the page
@@ -59,15 +59,26 @@ export function AspectMotion() {
     // out in lines, each line in its own window; text with markup inside (a list row, a pair of
     // links) moves as one line. The nodes React rendered are kept and put back on the way out
     const TEXT = 'h2, h3, p, figcaption, dt, dd, li, a.apx-more'
-    const pieces = [...document.querySelectorAll<HTMLElement>(`[data-reveal] :is(${TEXT})`)].filter(
+    const sections = [...document.querySelectorAll<HTMLElement>('[data-reveal]')]
+    const found = [...document.querySelectorAll<HTMLElement>(`[data-reveal] :is(${TEXT})`)].filter(
       (el) => !el.parentElement?.closest(TEXT) && !el.closest('.apx-cmd, pre')
     )
+    // a row laid out in columns (a release: version, date, line) moves column by column, so the
+    // row keeps its grid
+    const pieces = found.flatMap((el) => {
+      const d = getComputedStyle(el).display
+      if (!el.children.length || !(d === 'grid' || d === 'flex')) return [el]
+      return [...el.children].filter((k): k is HTMLElement => !k.matches('.apx-rule'))
+    })
     const texts = new Map<HTMLElement, string>()
     const nodes = new Map<HTMLElement, Node[]>()
     for (const el of pieces) {
       nodes.set(el, [...el.childNodes])
       if (!el.children.length) texts.set(el, el.textContent ?? '')
     }
+    // code moves line by line too, by its own line breaks
+    const code = [...document.querySelectorAll<HTMLElement>('[data-reveal] pre')]
+    for (const el of code) nodes.set(el, [...el.childNodes])
     const framed = (content: Node[]) => {
       const win = document.createElement('span')
       win.className = 'apx-line'
@@ -77,8 +88,14 @@ export function AspectMotion() {
       win.append(inner)
       return win
     }
-    // text with markup: one window, made once
-    for (const [el, kept] of nodes) if (!texts.has(el)) el.replaceChildren(framed(kept))
+    // text with markup: one window, made once; code: a window a line
+    for (const el of pieces) if (!texts.has(el)) el.replaceChildren(framed(nodes.get(el)!))
+    for (const el of code)
+      el.replaceChildren(
+        ...(el.textContent ?? '')
+          .split('\n')
+          .map((l) => framed([document.createTextNode(l || ' ')]))
+      )
     let width = 0
     const split = () => {
       for (const [el, text] of texts) {
@@ -110,14 +127,17 @@ export function AspectMotion() {
         const coming = entries
           .filter((e) => e.isIntersecting && !e.target.hasAttribute('data-in'))
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        // a line moves its inside; a rule or a picture moves itself
+        const mover = (t: Element) =>
+          (t.classList.contains('apx-line') ? t.firstElementChild : t) as HTMLElement
         coming.forEach((e, i) => {
-          const inner = e.target.firstElementChild as HTMLElement
-          inner.style.transitionDelay = `${Math.min(i, 8) * LINE_STEP}ms`
+          const inner = mover(e.target)
+          inner.style.transitionDelay = `${Math.min(i, 16) * LINE_STEP}ms`
           e.target.toggleAttribute('data-in', true)
         })
         for (const e of entries) {
           if (e.isIntersecting) continue
-          const inner = e.target.firstElementChild as HTMLElement
+          const inner = mover(e.target)
           const below = e.boundingClientRect.top >= (e.rootBounds?.bottom ?? innerHeight)
           inner.style.transitionDelay = '0ms'
           if (below) {
@@ -132,6 +152,9 @@ export function AspectMotion() {
       { rootMargin: LINE_IN }
     )
 
+    // the hidden starting states (rules not drawn, pictures not up) apply only from here on
+    for (const s of sections) s.toggleAttribute('data-moving', true)
+
     let dead = false
     let built: number[] = []
     const build = () => {
@@ -143,8 +166,8 @@ export function AspectMotion() {
         split()
         // the new lines are watched instead of the old ones
         seen.disconnect()
-        for (const el of pieces)
-          for (const win of el.querySelectorAll('.apx-line')) seen.observe(win)
+        for (const s of sections)
+          for (const el of s.querySelectorAll('.apx-line, .apx-rule, [data-rise]')) seen.observe(el)
       }
 
       // everything is measured with the sheets let go: a stuck element reports where it stands,
@@ -237,6 +260,7 @@ export function AspectMotion() {
       anims.forEach((a) => a.cancel())
       retired.forEach((a) => a.cancel())
       for (const [el, kept] of nodes) el.replaceChildren(...kept)
+      for (const s of sections) s.removeAttribute('data-moving')
       for (const el of document.querySelectorAll<HTMLElement>('[data-sheet]')) el.style.top = ''
     }
   }, [])

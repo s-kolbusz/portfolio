@@ -163,7 +163,7 @@ export async function AspectPage({ locale }: { locale: string }) {
         <AspectDemo photos={DEMO_PHOTOS} ratios={DEMO_RATIOS} still />
       </div>
 
-      {/* Zakofy stands once read to its end, and the decisions come up over it */}
+      {/* each section stands once read to its end, and the next comes up over it */}
       <div className="apx-stack">
         <section id="zakofy" className="apx-origin" data-sp-stop data-sheet data-reveal>
           <div className="apx-origin__text">
@@ -196,6 +196,7 @@ export async function AspectPage({ locale }: { locale: string }) {
           />
           <figure className="apx-shot apx-shot--cards" data-depth="0.12">
             <Image
+              data-rise
               src="/images/aspect/zakofy-tours.webp"
               alt=""
               width={1360}
@@ -206,9 +207,10 @@ export async function AspectPage({ locale }: { locale: string }) {
           </figure>
         </section>
 
-        <section className="apx-dec" data-dark data-sp-stop data-reveal>
+        <section className="apx-dec" data-dark data-sp-stop data-sheet data-reveal>
           <h2 className="apx-h2">{t('decisions_title')}</h2>
           <article className="apx-dec__row">
+            <span className="apx-rule" aria-hidden="true" />
             <div className="apx-dec__text">
               <p className="apx-ver">0.2.0</p>
               <h3>{t('d1.title')}</h3>
@@ -220,6 +222,7 @@ export async function AspectPage({ locale }: { locale: string }) {
             </pre>
           </article>
           <article className="apx-dec__row">
+            <span className="apx-rule" aria-hidden="true" />
             <div className="apx-dec__text">
               <p className="apx-ver">0.3.0</p>
               <h3>{t('d2.title')}</h3>
@@ -231,6 +234,7 @@ export async function AspectPage({ locale }: { locale: string }) {
             </div>
             <figure className="apx-shot apx-shot--grid">
               <Image
+                data-rise
                 src="/images/aspect/overlays.webp"
                 alt={t('d2.alt')}
                 width={1004}
@@ -240,6 +244,7 @@ export async function AspectPage({ locale }: { locale: string }) {
             </figure>
           </article>
           <article className="apx-dec__row">
+            <span className="apx-rule" aria-hidden="true" />
             <div className="apx-dec__text">
               <p className="apx-ver">0.4.0</p>
               <h3>{t('d3.title')}</h3>
@@ -260,53 +265,56 @@ export async function AspectPage({ locale }: { locale: string }) {
             </div>
           </article>
         </section>
-      </div>
 
-      <section className="apx-install" data-sp-stop data-reveal>
-        <div className="apx-install__text">
-          <h2 className="apx-h2">{t('install_title')}</h2>
-          <p>{t('install_text')}</p>
-          <CopyCommand command={INSTALL} copy={t('links.copy')} copied={t('links.copied')} />
-          <p className="apx-req">{REQUIREMENTS.join(' · ')}</p>
-          <p className="apx-links">
-            <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
-              {t('links.github')} ↗
-            </a>
-            <a href={NPM_URL} target="_blank" rel="noopener noreferrer">
-              {t('links.npm')} ↗
-            </a>
-          </p>
-        </div>
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
-        <pre className="apx-code apx-code--big" tabIndex={0}>
-          {CONFIG}
-        </pre>
-      </section>
-
-      <section className="apx-rel" data-sp-stop data-reveal>
-        <h2 className="apx-h2">{t('releases_title')}</h2>
-        <ol>
-          {RELEASES.map((r) => (
-            <li key={r.v}>
-              <span className="apx-ver">{r.v}</span>
-              <time dateTime={r.date}>{date.format(new Date(`${r.date}T12:00:00Z`))}</time>
-              <span>{releases.find((x) => x.v === r.v)?.line}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="apx-faq" data-sp-stop data-reveal>
-        <h2 className="apx-h2">{t('faq_title')}</h2>
-        <dl>
-          {faq.map((item) => (
-            <div key={item.q}>
-              <dt>{item.q}</dt>
-              <dd>{item.a}</dd>
+        <section className="apx-install" data-sp-stop data-sheet data-reveal>
+          <div className="apx-install__text">
+            <h2 className="apx-h2">{t('install_title')}</h2>
+            <p>{t('install_text')}</p>
+            <div data-rise>
+              <CopyCommand command={INSTALL} copy={t('links.copy')} copied={t('links.copied')} />
             </div>
-          ))}
-        </dl>
-      </section>
+            <p className="apx-req">{REQUIREMENTS.join(' · ')}</p>
+            <p className="apx-links">
+              <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+                {t('links.github')} ↗
+              </a>
+              <a href={NPM_URL} target="_blank" rel="noopener noreferrer">
+                {t('links.npm')} ↗
+              </a>
+            </p>
+          </div>
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
+          <pre className="apx-code apx-code--big" tabIndex={0}>
+            {CONFIG}
+          </pre>
+        </section>
+
+        <section className="apx-rel" data-sp-stop data-sheet data-reveal>
+          <h2 className="apx-h2">{t('releases_title')}</h2>
+          <ol>
+            {RELEASES.map((r) => (
+              <li key={r.v}>
+                <span className="apx-rule" aria-hidden="true" />
+                <span className="apx-ver">{r.v}</span>
+                <time dateTime={r.date}>{date.format(new Date(`${r.date}T12:00:00Z`))}</time>
+                <span>{releases.find((x) => x.v === r.v)?.line}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="apx-faq" data-sp-stop data-reveal>
+          <h2 className="apx-h2">{t('faq_title')}</h2>
+          <dl>
+            {faq.map((item) => (
+              <div key={item.q}>
+                <dt>{item.q}</dt>
+                <dd>{item.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
 
       <AspectMotion />
 

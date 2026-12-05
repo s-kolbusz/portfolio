@@ -330,7 +330,9 @@
 
 /* ---------- decisions ---------- */
 .apx-dec {
-  position: relative;
+  /* each section below the demo stands once read to its end (its top set by the page's motion),
+     and the next comes up over it: sticky, which the browser keeps in step with the scroll */
+  position: sticky;
   z-index: 3;
   padding: var(--sys-s8) var(--sys-margin);
   background: var(--sys-ink);
@@ -342,8 +344,9 @@
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: var(--sys-s6);
   align-items: center;
+  position: relative;
   padding: var(--sys-s7) 0;
-  border-top: 1px solid rgba(251, 249, 244, 0.18);
+  --apx-rule: rgba(251, 249, 244, 0.18);
 }
 .apx-dec > .apx-h2 {
   margin-bottom: var(--sys-s6);
@@ -386,6 +389,9 @@
 
 /* ---------- install ---------- */
 .apx-install {
+  position: sticky;
+  z-index: 4;
+  background: var(--sys-paper);
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: var(--sys-s6);
@@ -427,7 +433,10 @@
 
 /* ---------- releases ---------- */
 .apx-rel {
-  padding: 0 var(--sys-margin) var(--sys-s8);
+  position: sticky;
+  z-index: 5;
+  background: var(--sys-paper);
+  padding: var(--sys-s7) var(--sys-margin) var(--sys-s8);
 }
 .apx-rel ol {
   margin: var(--sys-s5) 0 0;
@@ -438,8 +447,9 @@
   display: grid;
   grid-template-columns: 6rem 9rem minmax(0, 1fr);
   gap: var(--sys-s4);
+  position: relative;
   padding: 14px 0;
-  border-top: 1px solid var(--sp-fg-3);
+  --apx-rule: var(--sp-fg-3);
   font: 400 15px / 1.5 var(--font-sans);
 }
 .apx-rel time {
@@ -449,7 +459,10 @@
 
 /* ---------- questions ---------- */
 .apx-faq {
-  padding: 0 var(--sys-margin) var(--sys-s8);
+  position: relative;
+  z-index: 6;
+  background: var(--sys-paper);
+  padding: var(--sys-s7) var(--sys-margin) var(--sys-s8);
 }
 .apx-faq dl {
   margin: var(--sys-s5) 0 0;
@@ -503,6 +516,7 @@
 .apx-origin__text,
 .apx-dec__text,
 .apx-install__text,
+.apx-install__text > [data-rise],
 .apx-graph,
 .apx-cmd {
   min-width: 0;
@@ -606,5 +620,41 @@
 }
 /* already above the screen when first seen: in place, no move */
 .apx-line[data-now] > .apx-line__in {
+  transition: none;
+}
+
+/* code lines keep their full length, so the block still scrolls sideways */
+pre .apx-line {
+  width: max-content;
+  min-width: 100%;
+}
+
+/* ---------- rules draw, pictures rise: timed, started by the scroll ---------- */
+.apx-rule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--apx-rule);
+  transform-origin: 0 50%;
+}
+[data-moving] .apx-rule {
+  transform: scaleX(0);
+  transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-moving] [data-rise] {
+  clip-path: inset(100% 0 0 0);
+  transform: translateY(40px);
+  transition:
+    clip-path 1s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 1s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-moving] .apx-rule[data-in],
+[data-moving] [data-rise][data-in] {
+  clip-path: inset(0 0 0 0);
+  transform: none;
+}
+[data-moving] [data-now] {
   transition: none;
 }
