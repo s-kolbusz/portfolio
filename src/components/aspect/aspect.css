@@ -73,8 +73,10 @@
   z-index: 0;
 }
 .apx-walk {
+  /* no z-index: a stacking context here would keep the photo's layer under the demo, which must
+     slide between the stage and the photo. The stage comes after the first screen in the page, so
+     it already paints over it */
   position: relative;
-  z-index: 1;
   /* the walk (240svh), its last pinned screen, and one more while the demo slides over the stage */
   --apx-walk-h: 440svh;
   /* the way in, while the ink spreads out of the first screen's photo (INTRO in frame-walk.tsx) */
