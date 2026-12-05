@@ -214,6 +214,11 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       to: number,
       fill: FillMode = 'both'
     ): Ranged => {
+      // every part runs on the main thread, in step with the frame's clip (a clip-path cannot run on
+      // the compositor): a constant z-index is a property the compositor cannot take, so WebKit
+      // keeps the whole animation off it. Otherwise the iPad moved the photo a frame ahead of its
+      // frame on a fast scroll (owner, 2026-12-05)
+      k = k.map((f) => ({ ...f, zIndex: 1 }))
       if (scrollTimeline) {
         return el.animate(k, {
           fill,
@@ -240,7 +245,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       return `translate(${(v.x - liftX - k * r.x).toFixed(2)}px, ${(v.y - liftY - k * r.y).toFixed(2)}px) scale(${k.toFixed(5)})`
     }
 
-    let built = ''
+    let built: number[] = []
     const build = () => {
       const vh = screenH()
       bw = box.clientWidth
@@ -316,12 +321,13 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         tr?.left,
         tr ? tr.top + window.scrollY : 0,
         tr?.width,
-      ]
-        .map((v) => Math.round(v ?? 0))
-        .join(' ')
-      if (key === built) return
+      ].map((v) => v ?? 0)
+      // a pixel of drift while scrolling (rounding of a rect read mid-scroll) is not a change
+      if (key.length === built.length && key.every((v, i) => Math.abs(v - built[i]) <= 1.5)) return
       built = key
-      // the new animations go on before the old ones come off, so no frame shows neither
+      // the new animations go on before the old ones come off, so no frame shows neither. A new
+      // animation starts on the next frame, not now, so the old ones come off once the new are
+      // ready; cancelled at once, the iPad showed one frame with neither: both photos, or none
       const old = anims
       anims = []
       const retire = () => old.forEach((a) => a.cancel())
@@ -479,7 +485,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
           )
         )
       }
-      retire()
+      void Promise.all(anims.map((a) => a.ready)).then(retire, retire)
       sync()
     }
 
