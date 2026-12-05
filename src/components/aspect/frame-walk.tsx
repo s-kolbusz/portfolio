@@ -231,14 +231,17 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       from: number,
       to: number,
       fill: FillMode = 'both',
-      locked = true
+      locked = true,
+      manual = false
     ): Ranged => {
       // every part runs on the main thread, in step with the frame's clip (a clip-path cannot run on
       // the compositor): a constant z-index is a property the compositor cannot take, so WebKit
       // keeps the whole animation off it. Otherwise the iPad moved the photo a frame ahead of its
       // frame on a fast scroll (owner, 2026-12-05)
       if (locked) k = k.map((f) => ({ ...f, zIndex: 1 }))
-      if (scrollTimeline) {
+      // the hand-overs (one thing shows as another goes) are all driven by hand, in one frame: run
+      // on a scroll timeline next to a hand-driven one, one could go a frame before the other
+      if (scrollTimeline && !manual) {
         return el.animate(k, {
           fill,
           easing: 'linear',
@@ -506,9 +509,9 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         const show = [{ opacity: 0 }, { opacity: 1 }]
         const hide = [{ opacity: 1 }, { opacity: 0 }]
         shows.push({ at: top, opacity: 0 }, { at: top + 2, opacity: 1 })
-        for (const el of [ink, read]) anims.push(play(el, show, top, top + 2))
+        for (const el of [ink, read]) anims.push(play(el, show, top, top + 2, 'both', true, true))
         for (const el of fig.querySelectorAll('img, .apx-cross, figcaption'))
-          anims.push(play(el, hide, top, top + 2))
+          anims.push(play(el, hide, top, top + 2, 'both', true, true))
       }
 
       // the landing: from the whole photo in the stage onto the editor's photo, which comes up with
@@ -535,6 +538,25 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         }
         // landed: the editor's own photo is under it, so it goes in one step
         shows.push({ at: land - 0.3, opacity: 1 }, { at: land, opacity: 0 })
+        // the editor's photo is hidden while the photo closes on it, and shows as it lands: on the
+        // iPad the closing photo trailed the page by a frame on a fast flick, and with both showing
+        // that read as two photos (owner, 2026-12-05). Now a late frame is only a late arrival
+        anims.push(
+          play(
+            img,
+            [
+              { offset: 0, opacity: 1, easing: 'step-end' },
+              { offset: 0.001, opacity: 0, easing: 'step-end' },
+              { offset: 0.999, opacity: 0, easing: 'step-end' },
+              { offset: 1, opacity: 1 },
+            ],
+            rise,
+            land,
+            'both',
+            false,
+            true
+          )
+        )
       }
       const span = <T extends { at: number }>(list: T[]) => {
         const a0 = list[0].at
@@ -559,7 +581,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       }
       if (shows.length > 1) {
         const o = span(shows)
-        anims.push(play(lift, o.frames, o.a0, o.a1))
+        anims.push(play(lift, o.frames, o.a0, o.a1, 'both', true, true))
       }
       void Promise.all(anims.map((a) => a.ready)).then(retire, retire)
       sync()
@@ -570,10 +592,11 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
     const sync = () => {
       raf = 0
       text()
-      if (scrollTimeline) return
-      // unclamped, so each animation's fill decides what shows before and after its range
+      // unclamped, so each animation's fill decides what shows before and after its range; on a
+      // scroll timeline only the hand-driven ones carry a range
       for (const a of anims) {
-        const [from, to] = a.range ?? [0, 1]
+        if (!a.range) continue
+        const [from, to] = a.range
         a.currentTime = ((window.scrollY - from) / (to - from)) * 1000
       }
     }
