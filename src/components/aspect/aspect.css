@@ -3,7 +3,8 @@
 .apx-open-photo {
   position: relative;
   width: min(100%, 640px);
-  aspect-ratio: 1600 / 1142;
+  /* the whole photo, as its caption says */
+  aspect-ratio: 2000 / 1125;
 }
 .apx-open-photo img {
   display: block;
@@ -132,6 +133,7 @@
 }
 .apx-walk__lift {
   position: absolute;
+  transform-origin: 0 0;
   will-change: transform;
 }
 .apx-walk__clip {
@@ -435,4 +437,11 @@
 .apx-graph,
 .apx-cmd {
   min-width: 0;
+}
+
+/* the first screen's "where it came from" fact: a link down to the Zakofy section */
+.sp-facts dd a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }

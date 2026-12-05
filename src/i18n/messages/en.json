@@ -1032,6 +1032,10 @@
         "value": "MIT"
       }
     ],
+    "origin_fact": {
+      "key": "Origin",
+      "value": "Zakofy"
+    },
     "origin_title": "Why I built it for Zakofy",
     "origin_text": [
       "In 2026 I built Zakofy, a Tatra Mountains tour site on Next.js and Payload CMS. Each photo appears in a wide hero with a headline, in tour cards with a bottom title, and in portrait on phones.",

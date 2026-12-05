@@ -16,6 +16,7 @@ import {
 
 import { CopyCommand } from './copy-command'
 import { FrameWalk } from './frame-walk'
+import { JumpLink } from './jump-link'
 import { PHOTO } from './photo'
 
 import './aspect.css'
@@ -103,7 +104,12 @@ const at = (i: number) => ({ '--i': i }) as CSSProperties
 export async function AspectPage({ locale }: { locale: string }) {
   const t = await getTranslations({ locale, namespace: 'aspectPage' })
   const ts = await getTranslations({ locale, namespace: 'subpages' })
-  const facts = t.raw('facts') as Fact[]
+  const origin = t.raw('origin_fact') as { key: string; value: string }
+  // the second fact points down the page to where the plugin came from
+  const facts: Fact[] = (t.raw('facts') as Fact[]).toSpliced(1, 1, {
+    key: origin.key,
+    value: <JumpLink to="zakofy">{origin.value} ↓</JumpLink>,
+  })
   const steps = t.raw('walk_steps') as string[]
   const releases = t.raw('releases') as { v: string; line: string }[]
   const faq = t.raw('faq') as { q: string; a: string }[]
@@ -145,7 +151,13 @@ export async function AspectPage({ locale }: { locale: string }) {
         }
       />
 
-      <section className="apx-origin" data-sp-stop>
+      <FrameWalk lines={steps} open=".apx-open-photo" demo=".apx-demo" />
+
+      <div className="apx-demo ag-plate" data-sp-stop>
+        <AspectDemo photos={DEMO_PHOTOS} ratios={DEMO_RATIOS} still />
+      </div>
+
+      <section id="zakofy" className="apx-origin" data-sp-stop>
         <div className="apx-origin__text">
           <h2 className="apx-h2">{t('origin_title')}</h2>
           {(t.raw('origin_text') as string[]).map((p) => (
@@ -181,12 +193,6 @@ export async function AspectPage({ locale }: { locale: string }) {
           <figcaption>{t('origin_cap_cards')}</figcaption>
         </figure>
       </section>
-
-      <FrameWalk lines={steps} demo=".apx-demo" />
-
-      <div className="apx-demo ag-plate" data-sp-stop>
-        <AspectDemo photos={DEMO_PHOTOS} ratios={DEMO_RATIOS} still />
-      </div>
 
       <section className="apx-dec" data-dark data-sp-stop>
         <h2 className="apx-h2">{t('decisions_title')}</h2>

@@ -99,13 +99,16 @@ function layout(st: State, bw: number, bh: number, base: number) {
   }
 }
 
-const SAMPLES = 160
+const SAMPLES = 220
 const RISE_SAMPLES = 60
 
 type Ranged = Animation & { range?: [number, number] }
 
 /**
- * Scene 1 of the aspect-preview page, and the way into the live editor (owner, 2026-12-05).
+ * Scene 1 of the aspect-preview page, from the first screen to the live editor (owner, 2026-12-05).
+ *
+ * The first screen's photo is held where it stands while the first screen goes up, and grows into
+ * the stage as the stage comes up under it.
  *
  * One photo of fixed size; the frame is a hard clip. The scroll moves the frame through the README's
  * three layouts at the centre focal point (the fisherman leaves the frame), the focal point travels
@@ -117,7 +120,7 @@ type Ranged = Animation & { range?: [number, number] }
  * the editor's photo: the same file at the same focal point, so when it lands and goes, nothing on
  * screen changes. Every motion is sampled at measure time and played by the browser on the scroll.
  */
-export function FrameWalk({ lines, demo }: { lines: string[]; demo: string }) {
+export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string; demo: string }) {
   const trackRef = useRef<HTMLElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const liftRef = useRef<HTMLDivElement>(null)
@@ -170,20 +173,37 @@ export function FrameWalk({ lines, demo }: { lines: string[]; demo: string }) {
       }
     }
 
-    const play = (el: Element, k: Keyframe[], from: number, to: number): Ranged => {
+    const play = (
+      el: Element,
+      k: Keyframe[],
+      from: number,
+      to: number,
+      fill: FillMode = 'both'
+    ): Ranged => {
       if (scrollTimeline) {
         return el.animate(k, {
-          fill: 'both',
+          fill,
           easing: 'linear',
           timeline: new ScrollTimeline({ source: document.documentElement, axis: 'block' }),
           rangeStart: `${from.toFixed(1)}px`,
           rangeEnd: `${Math.max(from + 0.1, to).toFixed(1)}px`,
         } as KeyframeAnimationOptions)
       }
-      const a: Ranged = el.animate(k, { duration: 1000, fill: 'both', easing: 'linear' })
+      const a: Ranged = el.animate(k, { duration: 1000, fill, easing: 'linear' })
       a.pause()
-      a.range = [from, to]
+      a.range = [from, Math.max(from + 0.1, to)]
       return a
+    }
+
+    /** the lift's transform that puts the frame `r` (in the box) at `v` on the screen, origin 0 0 */
+    const place = (
+      v: { x: number; y: number; w: number },
+      r: { x: number; y: number; w: number },
+      liftX: number,
+      liftY: number
+    ) => {
+      const k = v.w / r.w
+      return `translate(${(v.x - liftX - k * r.x).toFixed(2)}px, ${(v.y - liftY - k * r.y).toFixed(2)}px) scale(${k.toFixed(5)})`
     }
 
     const build = () => {
@@ -232,17 +252,69 @@ export function FrameWalk({ lines, demo }: { lines: string[]; demo: string }) {
         return
       }
 
+      // the way in: the first screen's photo (the whole photo, focal point in the middle) is held
+      // where it stands while the first screen goes up, and grows into the stage's hero frame as the
+      // stage comes up under it. Measured by layout, not by its rect, so its entry swell is ignored.
+      const first = document.querySelector<HTMLElement>(`${open} img`)
+      const intro = first && start > 1 ? start : 0
+      const whole = frameOf('whole', bw, bh)
+      const hero = frameOf('hero', bw, bh)
+      const introState = (u: number): State => {
+        const e = ease(u)
+        return {
+          fw: lerp(whole.w, hero.w, e),
+          fh: lerp(whole.h, hero.h, e),
+          fx: CENTRE.x,
+          fy: CENTRE.y,
+          shape: e < 0.5 ? 'whole' : 'hero',
+          line: 0,
+        }
+      }
+
+      // the frame, the photo and the mark: the way in, then the walk, as one sampled motion
+      const total = intro + walk
       const keys = { clip: [] as Keyframe[], photo: [] as Keyframe[], mark: [] as Keyframe[] }
       for (let i = 0; i <= SAMPLES; i++) {
         const o = i / SAMPLES
-        const l = layout(stateAt(o, bw, bh), bw, bh, base)
+        const at = o * total
+        const st = at < intro ? introState(at / intro) : stateAt((at - intro) / walk, bw, bh)
+        const l = layout(st, bw, bh, base)
         keys.clip.push({ offset: o, clipPath: l.clip })
         keys.photo.push({ offset: o, transform: l.photo })
         keys.mark.push({ offset: o, transform: l.mark })
       }
-      anims.push(play(clip, keys.clip, start, start + walk))
-      anims.push(play(photo, keys.photo, start, start + walk))
-      anims.push(play(mark, keys.mark, start, start + walk))
+      const from0 = start - intro
+      anims.push(play(clip, keys.clip, from0, start + walk))
+      anims.push(play(photo, keys.photo, from0, start + walk))
+      anims.push(play(mark, keys.mark, from0, start + walk))
+
+      if (first && intro) {
+        let y = 0
+        let x = 0
+        for (let e: HTMLElement | null = first; e; e = e.offsetParent as HTMLElement | null) {
+          y += e.offsetTop
+          x += e.offsetLeft
+        }
+        // where the first photo stands on the screen at the top of the page
+        const v0 = { x, y: y - from0, w: first.offsetWidth }
+        const lk: Keyframe[] = []
+        for (let i = 0; i <= RISE_SAMPLES; i++) {
+          const u = i / RISE_SAMPLES
+          const e = ease(u)
+          const r = layout(introState(u), bw, bh, base).rect
+          // the stage's frame once the stage is pinned
+          const v1 = { x: boxLeft + r.x, y: boxTop + r.y, w: r.w }
+          const v = { x: lerp(v0.x, v1.x, e), y: lerp(v0.y, v1.y, e), w: lerp(v0.w, v1.w, e) }
+          // until it is pinned, the photo's layer comes up with the track
+          lk.push({ offset: u, transform: place(v, r, boxLeft, boxTop + intro * (1 - u)) })
+        }
+        anims.push(play(lift, lk, from0, start, 'backwards'))
+        // the first screen's photo hands over to this one on the first pixel of scroll
+        const step = [{ opacity: 0 }, { opacity: 1 }]
+        anims.push(play(lift, step, from0, from0 + 2))
+        for (const el of first.parentElement?.querySelectorAll('img, .apx-cross') ?? [])
+          anims.push(play(el, [...step].reverse(), from0, from0 + 2))
+      }
 
       // the landing: from the whole photo in the stage onto the editor's photo, which comes up with
       // the demo's paper at the scroll's own speed. Until the editor is there, the photo stays put.
@@ -255,22 +327,19 @@ export function FrameWalk({ lines, demo }: { lines: string[]; demo: string }) {
         const from = layout(stateAt(1, bw, bh), bw, bh, base).rect
         const fx = boxLeft + from.x
         const fy = boxTop + from.y
-        lift.style.transformOrigin = `${from.x}px ${from.y}px`
         const lk: Keyframe[] = []
         for (let i = 0; i <= RISE_SAMPLES; i++) {
           const u = i / RISE_SAMPLES
           const e = ease(u)
           // the editor's photo moves up with the page; the photo closes on it
-          const ty = end.top - lerp(rise, land, u)
-          const x = lerp(fx, end.x, e)
-          const y = lerp(fy, ty, e)
-          const k = lerp(from.w, end.w, e) / from.w
-          lk.push({
-            offset: u,
-            transform: `translate(${(x - fx).toFixed(2)}px, ${(y - fy).toFixed(2)}px) scale(${k.toFixed(5)})`,
-          })
+          const v = {
+            x: lerp(fx, end.x, e),
+            y: lerp(fy, end.top - lerp(rise, land, u), e),
+            w: lerp(from.w, end.w, e),
+          }
+          lk.push({ offset: u, transform: place(v, from, boxLeft, boxTop) })
         }
-        anims.push(play(lift, lk, rise, land))
+        anims.push(play(lift, lk, rise, land, 'forwards'))
         // landed: the editor's own photo is under it, so it goes in one step
         anims.push(
           play(
@@ -281,7 +350,8 @@ export function FrameWalk({ lines, demo }: { lines: string[]; demo: string }) {
               { offset: 1, opacity: 0 },
             ],
             rise,
-            land
+            land,
+            'forwards'
           )
         )
       }
@@ -294,9 +364,10 @@ export function FrameWalk({ lines, demo }: { lines: string[]; demo: string }) {
       raf = 0
       text()
       if (scrollTimeline) return
+      // unclamped, so each animation's fill decides what shows before and after its range
       for (const a of anims) {
         const [from, to] = a.range ?? [0, 1]
-        a.currentTime = clamp01((window.scrollY - from) / (to - from || 1)) * 1000
+        a.currentTime = ((window.scrollY - from) / (to - from)) * 1000
       }
     }
     const onScroll = () => {
@@ -339,7 +410,7 @@ export function FrameWalk({ lines, demo }: { lines: string[]; demo: string }) {
       cancelAnimationFrame(pending)
       anims.forEach((a) => a.cancel())
     }
-  }, [demo])
+  }, [open, demo])
 
   return (
     <section ref={trackRef} className="apx-walk" data-dark data-sp-stop>

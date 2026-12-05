@@ -1023,6 +1023,10 @@
         "value": "MIT"
       }
     ],
+    "origin_fact": {
+      "key": "Powstał przy",
+      "value": "Zakofy"
+    },
     "origin_title": "Skąd się wziął: Zakofy",
     "origin_text": [
       "W 2026 roku zbudowałem Zakofy — stronę z prywatnymi wycieczkami w Tatry na Next.js i Payload CMS. To samo zdjęcie trafia tam w szeroki baner na głównej z nagłówkiem, w karty wycieczek z tytułem na dole i w wąski pion na telefonach.",
