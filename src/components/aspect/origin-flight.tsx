@@ -126,6 +126,8 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
       band.style.setProperty('--apx-solid', `${(HEADLINE.min / HEADLINE.max) * 100}%`)
       look = ''
       dress()
+      // the section's text waits for the landing (see aspect.css), now that there is one to wait for
+      host.toggleAttribute('data-wait', true)
 
       // it leaves while the preview is still in sight, in the upper third of the screen: the eye
       // sees it go, and follows it down to the banner as the page comes up
@@ -164,6 +166,8 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
           a.play()
         }
         if (there) shown(true)
+        // on the way back the text goes at once; on the way in it comes when the banner is reached
+        else host.removeAttribute('data-landed')
         return
       }
       const tr = t.getBoundingClientRect()
@@ -197,9 +201,14 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
       back.onfinish = () => {
         // home again: the preview shows in the editor, the flyer goes, in one frame
         if (back.playbackRate < 0) shown(false)
+        else host.toggleAttribute('data-landed', true)
       }
       shown(true)
-      if (now) flight.forEach((a) => a.finish())
+      if (now) {
+        flight.forEach((a) => a.finish())
+        // marked at once, not on the finish event a frame later: the text would blink out
+        host.toggleAttribute('data-landed', true)
+      }
     }
 
     let raf = 0
@@ -246,6 +255,8 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
       shown(false)
       token++
       host.removeAttribute('data-fly')
+      host.removeAttribute('data-wait')
+      host.removeAttribute('data-landed')
     }
   }, [tile, shot])
 

@@ -196,7 +196,7 @@ export async function AspectPage({ locale }: { locale: string }) {
           />
           <figure className="apx-shot apx-shot--cards" data-depth="0.12">
             <Image
-              data-rise
+              data-crop
               src="/images/aspect/zakofy-tours.webp"
               alt=""
               width={1360}
@@ -232,9 +232,9 @@ export async function AspectPage({ locale }: { locale: string }) {
                 {OVERLAYS}
               </pre>
             </div>
-            <figure className="apx-shot apx-shot--grid">
+            {/* the frame opens, not the picture: it lies on a white plate */}
+            <figure className="apx-shot apx-shot--grid" data-crop>
               <Image
-                data-rise
                 src="/images/aspect/overlays.webp"
                 alt={t('d2.alt')}
                 width={1004}
@@ -270,9 +270,7 @@ export async function AspectPage({ locale }: { locale: string }) {
           <div className="apx-install__text">
             <h2 className="apx-h2">{t('install_title')}</h2>
             <p>{t('install_text')}</p>
-            <div data-rise>
-              <CopyCommand command={INSTALL} copy={t('links.copy')} copied={t('links.copied')} />
-            </div>
+            <CopyCommand command={INSTALL} copy={t('links.copy')} copied={t('links.copied')} />
             <p className="apx-req">{REQUIREMENTS.join(' · ')}</p>
             <p className="apx-links">
               <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
@@ -291,10 +289,12 @@ export async function AspectPage({ locale }: { locale: string }) {
 
         <section className="apx-rel" data-sp-stop data-sheet data-reveal>
           <h2 className="apx-h2">{t('releases_title')}</h2>
-          <ol>
-            {RELEASES.map((r) => (
-              <li key={r.v}>
-                <span className="apx-rule" aria-hidden="true" />
+          {/* a timeline: one line runs down, and each release comes in as the line reaches it */}
+          <ol style={{ '--n': RELEASES.length } as CSSProperties}>
+            {RELEASES.map((r, i) => (
+              <li key={r.v} style={at(i)}>
+                <span className="apx-rel__rule" aria-hidden="true" />
+                <span className="apx-rel__dot" aria-hidden="true" />
                 <span className="apx-ver">{r.v}</span>
                 <time dateTime={r.date}>{date.format(new Date(`${r.date}T12:00:00Z`))}</time>
                 <span>{releases.find((x) => x.v === r.v)?.line}</span>
@@ -309,7 +309,10 @@ export async function AspectPage({ locale }: { locale: string }) {
             {faq.map((item) => (
               <div key={item.q}>
                 <dt>{item.q}</dt>
-                <dd>{item.a}</dd>
+                {/* the answer comes after its question, calmer: written out line by line */}
+                <dd data-lag="350" data-step="140">
+                  {item.a}
+                </dd>
               </div>
             ))}
           </dl>

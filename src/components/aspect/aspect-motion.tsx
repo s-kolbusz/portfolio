@@ -6,10 +6,32 @@ import { screenH } from '@/components/agents/screen'
 
 type Ranged = Animation & { range?: [number, number] }
 
-/** a line rises once it is this far up the screen, and the lines that come in together follow
- * one another by this much */
-const LINE_IN = '0px 0px -8% 0px'
+/** a thing comes in once it is 8% up the screen. The observer's screen reaches far up the page:
+ * whatever is above that line counts as in, so a jump that skips a section (a link to it) still
+ * lets it in */
+const PASSED = '100000px 0px -8% 0px'
+/** lines that come in together follow one another by this much */
 const LINE_STEP = 45
+/** code types in this long, whatever its length, after this pause: the heading or the picture
+ * beside it goes first */
+const TYPE_MIN = 500
+const TYPE_MAX = 1600
+const TYPE_WAIT = 350
+/** a picture opens from a tall phone crop to its full frame, the plugin's own subject */
+const CROP = 9 / 16
+
+type Typer = {
+  text: string
+  /** where the n-th visible character ends: spaces and indents come with the next one */
+  marks: number[]
+  done: Text
+  rest: Text
+  token: number
+  raf: number
+  wait: number
+  /** lets the row's next block go; a stopped block lets it go too */
+  free?: () => void
+}
 
 /**
  * The page below the demo, in motion. Built for iPad and iPhone Safari first: there the page
@@ -17,8 +39,14 @@ const LINE_STEP = 45
  * so it shakes against the text around it (owner, 2026-12-05). So:
  * - `[data-sheet]` stands still once its bottom reaches the screen's bottom, and the next section
  *   comes up over it: a sticky top, which the browser itself keeps in step with the scroll;
- * - all the text in `[data-reveal]` sections rises line by line from under a hard edge, each line
- *   a timed transition the scroll only starts (and reverses, when it goes back below the screen);
+ * - the text in `[data-reveal]` sections rises line by line from under a hard edge, headings
+ *   slower than the text under them; an answer (`data-lag`, `data-step`) is written out after its
+ *   question instead;
+ * - code and the install command type themselves out, one block after another in a row;
+ * - `[data-crop]` pictures open from a tall phone crop to their full frame;
+ * - the release list is a timeline: its line runs down and each release comes in as it is reached;
+ * - all of these are timed: the scroll only starts them (and takes them back when they go back
+ *   below the screen);
  * - `[data-depth]` elements move a little slower than the page, so they lie deeper: scroll-linked,
  *   so only where a mouse or trackpad drives the scroll through Lenis, never on touch.
  */
@@ -61,7 +89,7 @@ export function AspectMotion() {
     const TEXT = 'h2, h3, p, figcaption, dt, dd, li, a.apx-more'
     const sections = [...document.querySelectorAll<HTMLElement>('[data-reveal]')]
     const found = [...document.querySelectorAll<HTMLElement>(`[data-reveal] :is(${TEXT})`)].filter(
-      (el) => !el.parentElement?.closest(TEXT) && !el.closest('.apx-cmd, pre')
+      (el) => !el.parentElement?.closest(TEXT) && !el.closest('.apx-cmd, pre, .apx-rel ol')
     )
     // a row laid out in columns (a release: version, date, line) moves column by column, so the
     // row keeps its grid
@@ -76,9 +104,94 @@ export function AspectMotion() {
       nodes.set(el, [...el.childNodes])
       if (!el.children.length) texts.set(el, el.textContent ?? '')
     }
-    // code moves line by line too, by its own line breaks
-    const code = [...document.querySelectorAll<HTMLElement>('[data-reveal] pre')]
-    for (const el of code) nodes.set(el, [...el.childNodes])
+    // code types itself out: what is not typed yet keeps its place, unseen, so nothing reflows
+    const typers = new Map<HTMLElement, Typer>()
+    for (const el of document.querySelectorAll<HTMLElement>(
+      '[data-reveal] pre, [data-reveal] .apx-cmd code'
+    )) {
+      nodes.set(el, [...el.childNodes])
+      const text = el.textContent ?? ''
+      const marks: number[] = []
+      for (let i = 0; i < text.length; i++) if (!/\s/.test(text[i])) marks.push(i)
+      marks.push(text.length)
+      const done = document.createTextNode('')
+      const rest = document.createTextNode(text)
+      const caret = document.createElement('span')
+      caret.className = 'apx-type__caret'
+      caret.setAttribute('aria-hidden', 'true')
+      const unseen = document.createElement('span')
+      unseen.className = 'apx-type__rest'
+      unseen.append(rest)
+      el.replaceChildren(done, caret, unseen)
+      typers.set(el, { text, marks, done, rest, token: 0, raf: 0, wait: 0 })
+    }
+    const show = (t: Typer, n: number) => {
+      const cut = n <= 0 ? 0 : t.marks[Math.min(n, t.marks.length - 1)]
+      const at = n >= t.marks.length - 1 ? t.text.length : cut
+      t.done.data = t.text.slice(0, at)
+      t.rest.data = t.text.slice(at)
+    }
+    const stop = (el: HTMLElement, t: Typer) => {
+      t.token++
+      cancelAnimationFrame(t.raf)
+      clearTimeout(t.wait)
+      t.free?.()
+      t.free = undefined
+      el.toggleAttribute('data-typing', false)
+    }
+    /** the command's button lights up once the command is typed */
+    const lit = (el: HTMLElement, on: boolean) =>
+      el.closest('.apx-cmd')?.toggleAttribute('data-lit', on)
+    const blank = (el: HTMLElement) => {
+      const t = typers.get(el)!
+      stop(el, t)
+      show(t, 0)
+      lit(el, false)
+    }
+    const whole = (el: HTMLElement) => {
+      const t = typers.get(el)!
+      stop(el, t)
+      show(t, t.marks.length)
+      lit(el, true)
+    }
+    // blocks in one row type one after another, not all at once
+    const queue = new Map<Element, Promise<void>>()
+    const type = (el: HTMLElement) => {
+      const t = typers.get(el)!
+      stop(el, t)
+      show(t, 0)
+      const mine = t.token
+      const row = el.closest('article, section') ?? el
+      const go = () =>
+        new Promise<void>((res) => {
+          if (mine !== t.token) return res()
+          t.free = res
+          const total = t.marks.length - 1
+          const ms = Math.min(TYPE_MAX, Math.max(TYPE_MIN, total * 9))
+          let t0 = 0
+          const tick = (now: number) => {
+            if (mine !== t.token) return res()
+            t0 ||= now
+            const k = Math.min(1, (now - t0) / ms)
+            show(t, Math.round(k * total))
+            if (k < 1) {
+              t.raf = requestAnimationFrame(tick)
+              return
+            }
+            el.toggleAttribute('data-typing', false)
+            lit(el, true)
+            res()
+          }
+          t.wait = window.setTimeout(() => {
+            if (mine !== t.token) return res()
+            el.toggleAttribute('data-typing', true)
+            t.raf = requestAnimationFrame(tick)
+          }, TYPE_WAIT)
+        })
+      const next = (queue.get(row) ?? Promise.resolve()).then(go)
+      queue.set(row, next)
+    }
+    for (const el of typers.keys()) blank(el)
     const framed = (content: Node[]) => {
       const win = document.createElement('span')
       win.className = 'apx-line'
@@ -88,17 +201,13 @@ export function AspectMotion() {
       win.append(inner)
       return win
     }
-    // text with markup: one window, made once; code: a window a line
+    // text with markup: one window, made once
     for (const el of pieces) if (!texts.has(el)) el.replaceChildren(framed(nodes.get(el)!))
-    for (const el of code)
-      el.replaceChildren(
-        ...(el.textContent ?? '')
-          .split('\n')
-          .map((l) => framed([document.createTextNode(l || ' ')]))
-      )
     let width = 0
     const split = () => {
       for (const [el, text] of texts) {
+        // text already shown stays shown in its new lines, without moving again
+        const shown = !!el.querySelector('.apx-line[data-in]')
         el.textContent = ''
         // split on plain spaces only: a non-breaking space keeps a one-letter word with the next
         const words = text.split(/[ \t\r\n]+/).filter(Boolean)
@@ -116,7 +225,13 @@ export function AspectMotion() {
           top = s.offsetTop
           lines[lines.length - 1] += s.textContent
         }
-        el.replaceChildren(...lines.map((l) => framed([document.createTextNode(l)])))
+        const wins = lines.map((l) => framed([document.createTextNode(l)]))
+        if (shown)
+          for (const w of wins) {
+            w.toggleAttribute('data-in', true)
+            w.toggleAttribute('data-now', true)
+          }
+        el.replaceChildren(...wins)
       }
     }
 
@@ -125,31 +240,58 @@ export function AspectMotion() {
     const seen = new IntersectionObserver(
       (entries) => {
         const coming = entries
-          .filter((e) => e.isIntersecting && !e.target.hasAttribute('data-in'))
+          .filter(
+            (e) =>
+              e.isIntersecting &&
+              !e.target.hasAttribute('data-in') &&
+              e.boundingClientRect.bottom > 0
+          )
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-        // a line moves its inside; a rule or a picture moves itself
+        // a line moves its inside; a rule, a picture or a list moves itself
         const mover = (t: Element) =>
           (t.classList.contains('apx-line') ? t.firstElementChild : t) as HTMLElement
         coming.forEach((e, i) => {
-          const inner = mover(e.target)
-          inner.style.transitionDelay = `${Math.min(i, 16) * LINE_STEP}ms`
-          e.target.toggleAttribute('data-in', true)
+          const t = e.target as HTMLElement
+          const inner = mover(t)
+          // an answer waits for its question, and its lines follow at their own pace
+          const paced = t.closest<HTMLElement>('[data-step]')
+          // counted among its own lines that come in now, so a late line does not wait for the
+          // ones already shown
+          const delay = paced
+            ? Number(paced.dataset.lag ?? 0) +
+              coming.slice(0, i).filter((o) => paced.contains(o.target)).length *
+                Number(paced.dataset.step)
+            : Math.min(i, 16) * LINE_STEP
+          inner.style.transitionDelay = `${delay}ms`
+          t.toggleAttribute('data-in', true)
         })
+        // blocks that come in together type in reading order (the command before its config)
+        coming
+          .map((e) => e.target as HTMLElement)
+          .filter((t) => typers.has(t))
+          .sort((a, b) =>
+            a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+          )
+          .forEach(type)
         for (const e of entries) {
-          if (e.isIntersecting) continue
-          const inner = mover(e.target)
-          const below = e.boundingClientRect.top >= (e.rootBounds?.bottom ?? innerHeight)
-          inner.style.transitionDelay = '0ms'
-          if (below) {
-            e.target.toggleAttribute('data-in', false)
-            e.target.toggleAttribute('data-now', false)
-          } else if (!e.target.hasAttribute('data-in')) {
-            e.target.toggleAttribute('data-in', true)
-            e.target.toggleAttribute('data-now', true)
+          const t = e.target as HTMLElement
+          if (e.isIntersecting && (t.hasAttribute('data-in') || e.boundingClientRect.bottom > 0))
+            continue
+          mover(t).style.transitionDelay = '0ms'
+          if (!e.isIntersecting) {
+            // below the line again
+            t.toggleAttribute('data-in', false)
+            t.toggleAttribute('data-now', false)
+            if (typers.has(t)) blank(t)
+          } else {
+            // above the screen without ever being seen in it: in place, no move
+            t.toggleAttribute('data-in', true)
+            t.toggleAttribute('data-now', true)
+            if (typers.has(t)) whole(t)
           }
         }
       },
-      { rootMargin: LINE_IN }
+      { rootMargin: PASSED }
     )
 
     // the hidden starting states (rules not drawn, pictures not up) apply only from here on
@@ -167,7 +309,18 @@ export function AspectMotion() {
         // the new lines are watched instead of the old ones
         seen.disconnect()
         for (const s of sections)
-          for (const el of s.querySelectorAll('.apx-line, .apx-rule, [data-rise]')) seen.observe(el)
+          for (const el of s.querySelectorAll('.apx-line, .apx-rule, [data-crop], .apx-rel ol'))
+            seen.observe(el)
+        for (const el of typers.keys()) seen.observe(el)
+      }
+
+      // a picture's tall crop, as insets on its sides, from its own shape
+      for (const img of document.querySelectorAll<HTMLElement>('[data-reveal] [data-crop]')) {
+        const r = img.offsetWidth / (img.offsetHeight || 1)
+        img.style.setProperty(
+          '--apx-crop',
+          `${Math.max(0, ((1 - CROP / r) / 2) * 100).toFixed(2)}%`
+        )
       }
 
       // everything is measured with the sheets let go: a stuck element reports where it stands,
@@ -259,6 +412,10 @@ export function AspectMotion() {
       cancelAnimationFrame(pending)
       anims.forEach((a) => a.cancel())
       retired.forEach((a) => a.cancel())
+      for (const [el, t] of typers) {
+        stop(el, t)
+        lit(el, false)
+      }
       for (const [el, kept] of nodes) el.replaceChildren(...kept)
       for (const s of sections) s.removeAttribute('data-moving')
       for (const el of document.querySelectorAll<HTMLElement>('[data-sheet]')) el.style.top = ''
