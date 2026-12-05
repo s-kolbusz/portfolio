@@ -38,6 +38,7 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
     const scrollTimeline = typeof ScrollTimeline !== 'undefined'
 
     let anims: Ranged[] = []
+    const retired: Ranged[] = []
     let built: number[] = []
     // the window: the 21:9 part of the flyer the demo's preview shows, in the flyer's own pixels
     let W = 0
@@ -67,20 +68,35 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
 
     /** the photo as the demo's preview crops it (cover, at its focal point), laid over the window */
     let look = ''
+    let token = 0
+    let tileEl: HTMLElement | null = null
+    let shotEl: HTMLImageElement | null = null
     const dress = () => {
-      const t = document.querySelector<HTMLElement>(tile)
-      const img = document.querySelector<HTMLImageElement>(`${shot} img`)
+      const t = tileEl
+      const img = shotEl
       if (!t || !img || !W) return
       const bg = t.style.backgroundImage
       const pos = t.style.backgroundPosition
-      const now = `${bg}|${pos}|${W}`
+      const src = img.currentSrc || img.src
+      const now = `${bg}|${pos}|${W}|${src}`
       if (now === look) return
       look = now
+      const mine = ++token
+      // the banner's own image is hidden only once its copy on the flyer has loaded
+      const banner = new Image()
+      banner.onload = () => {
+        if (mine !== token) return
+        real.style.backgroundImage = `url("${src}")`
+        host.toggleAttribute('data-fly', true)
+      }
+      banner.src = src
       const url = /url\("?(.*?)"?\)/.exec(bg)?.[1]
       if (!url) return
       const [fx, fy] = pos.split(' ').map((v) => (parseFloat(v) || 50) / 100)
       const probe = new Image()
       probe.onload = () => {
+        // a later dress() has started: its photo wins
+        if (mine !== token) return
         const ar = probe.naturalWidth / probe.naturalHeight || 16 / 9
         const wh = W * HERO
         const pw = Math.max(W, wh * ar)
@@ -92,13 +108,14 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
         })
       }
       probe.src = url
-      real.style.backgroundImage = `url("${img.currentSrc || img.src}")`
     }
 
     const build = () => {
       const t = document.querySelector<HTMLElement>(tile)
       const img = document.querySelector<HTMLImageElement>(`${shot} img`)
       if (!t || !img || !img.offsetWidth) return
+      tileEl = t
+      shotEl = img
       const vh = screenH()
       const y = window.scrollY
       const tr = t.getBoundingClientRect()
@@ -200,9 +217,12 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
           false
         ),
       ]
-      host.toggleAttribute('data-fly', true)
       sync()
-      void Promise.all(anims.map((a) => a.ready)).then(() => old.forEach((a) => a.cancel()))
+      // the old ones come off once the new run, or at once if the new never do (a rebuild or an
+      // unmount cancelled them first)
+      retired.push(...old)
+      const retire = () => old.forEach((a) => a.cancel())
+      void Promise.all(anims.map((a) => a.ready)).then(retire, retire)
     }
 
     let raf = 0
@@ -248,6 +268,8 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
       cancelAnimationFrame(raf)
       cancelAnimationFrame(pending)
       anims.forEach((a) => a.cancel())
+      retired.forEach((a) => a.cancel())
+      token++
       host.removeAttribute('data-fly')
     }
   }, [tile, shot])
