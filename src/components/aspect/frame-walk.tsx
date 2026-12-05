@@ -147,7 +147,6 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
   const readRef = useRef<HTMLParagraphElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const liftRef = useRef<HTMLDivElement>(null)
-  const landRef = useRef<HTMLDivElement>(null)
   const clipRef = useRef<HTMLDivElement>(null)
   const photoRef = useRef<HTMLImageElement>(null)
   const markRef = useRef<HTMLSpanElement>(null)
@@ -163,15 +162,18 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
     const read = readRef.current
     const box = boxRef.current
     const lift = liftRef.current
-    const landing = landRef.current
     const clip = clipRef.current
     const photo = photoRef.current
     const mark = markRef.current
-    if (!track || !stage || !ink || !read || !box || !lift || !landing || !clip || !photo || !mark)
-      return
+    if (!track || !stage || !ink || !read || !box || !lift || !clip || !photo || !mark) return
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const scrollTimeline = typeof ScrollTimeline !== 'undefined'
     const base = 1000
+    // the photo's copy for the landing, on the demo's paper (see the landing in build)
+    const lander = document.createElement('img')
+    lander.src = PHOTO.src
+    lander.alt = ''
+    lander.className = 'apx-walk__lander'
 
     let anims: Ranged[] = []
     let bw = 0
@@ -361,8 +363,6 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         transform: '',
         opacity: '',
       })
-      // the landing's layer turns about the same corner, so place() serves both
-      landing.style.transformOrigin = `${boxLeft}px ${boxTop}px`
 
       // the band is fixed to the hero's frame, which does not change size while the band shows
       const heroRect = layout(stateAt(STEPS[14].at, bw, bh), bw, bh, base).rect
@@ -451,7 +451,6 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       // landing's first frame at the top of the page (owner, 2026-12-05: the photo left behind,
       // full size, over the first screen)
       const moves: { at: number; transform: string }[] = []
-      const lands: { at: number; transform: string }[] = []
       const shows: { at: number; opacity: number }[] = intro ? [] : [{ at: top, opacity: 1 }]
       if (intro && first && fig && p0) {
         // from here the first screen stands and the stage is pinned over it: both in screen terms
@@ -525,31 +524,51 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         const from = layout(stateAt(1, bw, bh), bw, bh, base).rect
         const fx = boxLeft + from.x
         const fy = boxTop + from.y
+        // the landing is carried by the demo's paper, the page's own scroll, and the animation adds
+        // only the closing in, which comes to nothing as it lands. On the stage's pinned layer the
+        // whole move was animation, which on the iPad trails the native scroll by a frame: the photo
+        // shook against the editor's frame on a fast flick (owner, 2026-12-05)
+        const pr = paper!.getBoundingClientRect()
+        Object.assign(lander.style, {
+          left: `${r.left - pr.left}px`,
+          top: `${r.top - pr.top}px`,
+          width: `${r.width}px`,
+          height: `${r.height}px`,
+        })
+        if (lander.parentElement !== paper) paper!.append(lander)
+        const ks: Keyframe[] = []
         for (let i = 0; i <= RISE_SAMPLES; i++) {
           const u = i / RISE_SAMPLES
           const e = ease(u)
-          // the editor's photo moves up with the page; the photo closes on it
-          const v = {
-            x: lerp(fx, end.x, e),
-            y: lerp(fy, end.top - lerp(rise, land, u), e),
-            w: lerp(from.w, end.w, e),
-          }
-          lands.push({ at: rise + u * (land - rise), transform: place(v, from, boxLeft, boxTop) })
+          const s = lerp(rise, land, u)
+          // where it stands on the screen: from the stage's frame onto the editor's photo, which
+          // stands at `top - scroll`; the paper already carries it there, the rest is the transform
+          const sx = lerp(fx, end.x, e)
+          const sy = lerp(fy, end.top - s, e)
+          const k = lerp(from.w, end.w, e) / end.w
+          ks.push({
+            offset: u,
+            transform: `translate(${(sx - end.x).toFixed(2)}px, ${(sy - (end.top - s)).toFixed(2)}px) scale(${k.toFixed(5)})`,
+          })
         }
-        // landed: the editor's own photo is under it, so it goes in one step
-        shows.push({ at: land - 0.3, opacity: 1 }, { at: land, opacity: 0 })
-        // the editor's photo is hidden while the photo closes on it, and shows as it lands: on the
-        // iPad the closing photo trailed the page by a frame on a fast flick, and with both showing
-        // that read as two photos (owner, 2026-12-05). Now a late frame is only a late arrival
+        anims.push(play(lander, ks, rise, land, 'both', false))
+        // the stage's photo hands over to it as the landing starts, and it to the editor's own photo
+        // as it lands, each in one frame: the editor's photo is hidden between, so a late frame is
+        // only a late arrival, never two photos
+        // it goes a pixel after its copy shows (the copy's step is under a pixel in): for that pixel
+        // both show, in the same place
+        shows.push({ at: rise + 1.2, opacity: 1 }, { at: rise + 1.5, opacity: 0 })
+        const between = [
+          { offset: 0, opacity: 0, easing: 'step-end' },
+          { offset: 0.001, opacity: 1, easing: 'step-end' },
+          { offset: 0.999, opacity: 1, easing: 'step-end' },
+          { offset: 1, opacity: 0 },
+        ]
+        anims.push(play(lander, between, rise, land, 'both', false, true))
         anims.push(
           play(
             img,
-            [
-              { offset: 0, opacity: 1, easing: 'step-end' },
-              { offset: 0.001, opacity: 0, easing: 'step-end' },
-              { offset: 0.999, opacity: 0, easing: 'step-end' },
-              { offset: 1, opacity: 1 },
-            ],
+            between.map((f) => ({ ...f, opacity: 1 - f.opacity })),
             rise,
             land,
             'both',
@@ -570,14 +589,6 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       if (moves.length > 1) {
         const m = span(moves)
         anims.push(play(lift, m.frames, m.a0, m.a1))
-      }
-      // the landing is its own layer and runs unlocked: on the compositor, in step with the page's
-      // scroll, which carries the editor's photo it lands on. Locked to the main thread it trailed
-      // the page by a frame and the iPad showed two photos on a fast scroll (owner, 2026-12-05).
-      // Nothing it carries changes while it moves: the frame's clip is still by then
-      if (lands.length > 1) {
-        const l = span(lands)
-        anims.push(play(landing, l.frames, l.a0, l.a1, 'both', false))
       }
       if (shows.length > 1) {
         const o = span(shows)
@@ -639,6 +650,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       cancelAnimationFrame(raf)
       cancelAnimationFrame(pending)
       anims.forEach((a) => a.cancel())
+      lander.remove()
     }
   }, [open, demo])
 
@@ -666,18 +678,16 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       </div>
       {/* the photo's own layer, above the stage and above the demo that slides over it */}
       <div className="apx-walk__float" aria-hidden="true">
-        <div ref={landRef} className="apx-walk__land">
-          <div ref={liftRef} className="apx-walk__lift">
-            <div ref={clipRef} className="apx-walk__clip">
-              {/* eslint-disable-next-line @next/next/no-img-element -- one fixed-size image moved by transforms */}
-              <img ref={photoRef} className="apx-walk__photo" src={PHOTO.src} alt="" />
-            </div>
-            <div ref={bandRef} className="apx-walk__band">
-              <div className="apx-walk__band-range" />
-              <div className="apx-walk__band-solid">{HEADLINE.label}</div>
-            </div>
-            <span ref={markRef} className="apx-walk__mark" />
+        <div ref={liftRef} className="apx-walk__lift">
+          <div ref={clipRef} className="apx-walk__clip">
+            {/* eslint-disable-next-line @next/next/no-img-element -- one fixed-size image moved by transforms */}
+            <img ref={photoRef} className="apx-walk__photo" src={PHOTO.src} alt="" />
           </div>
+          <div ref={bandRef} className="apx-walk__band">
+            <div className="apx-walk__band-range" />
+            <div className="apx-walk__band-solid">{HEADLINE.label}</div>
+          </div>
+          <span ref={markRef} className="apx-walk__mark" />
         </div>
       </div>
     </section>

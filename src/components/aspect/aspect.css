@@ -177,9 +177,13 @@
   margin-top: -100svh;
   pointer-events: none;
 }
-.apx-walk__land {
+.apx-walk__lander {
   position: absolute;
-  inset: 0;
+  z-index: 5;
+  display: block;
+  transform-origin: 0 0;
+  opacity: 0;
+  pointer-events: none;
   will-change: transform;
 }
 .apx-walk__lift {
