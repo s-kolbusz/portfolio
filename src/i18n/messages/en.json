@@ -1007,5 +1007,113 @@
       "final_c": "I decide.",
       "onward": "Where next: <b>Airchos</b>, the same principle, verification handed to tools, as a separate project."
     }
+  },
+  "aspectPage": {
+    "meta_title": "payload-plugin-aspect-preview — Payload CMS case study",
+    "meta_description": "Live aspect-ratio previews for Payload CMS editors. Built for Zakofy, open-sourced on npm with crop-aware focal points, text overlays, and a React demo.",
+    "open_label": "Open-source plugin · Payload CMS",
+    "open_title": "Live aspect-ratio previews for Payload",
+    "open_line": "A Payload CMS plugin that shows editors live previews of one image across all your site's aspect ratios while they adjust the crop and focal point.",
+    "facts": [
+      {
+        "key": "Role",
+        "value": "Author and maintainer"
+      },
+      {
+        "key": "First release",
+        "value": "July 11, 2026 (0.1.0)"
+      },
+      {
+        "key": "Current",
+        "value": "0.4.0 (Nov 17, 2026)"
+      },
+      {
+        "key": "License",
+        "value": "MIT"
+      }
+    ],
+    "origin_title": "Why I built it for Zakofy",
+    "origin_text": [
+      "In 2026 I built Zakofy, a Tatra Mountains tour site on Next.js and Payload CMS. Each photo appears in a wide hero with a headline, in tour cards with a bottom title, and in portrait on phones.",
+      "Payload has crop and focal point controls, but editors could not see how a photo would frame in each shape or what text would cover. They only found out on the live site."
+    ],
+    "origin_cap_hero": "Zakofy homepage hero with a headline over the photo.",
+    "origin_cap_cards": "Tour cards with the tour title over the bottom edge.",
+    "walk_steps": [
+      "In the 21:9 hero, the fisherman fits in frame.",
+      "With the focal point centered, 1:1 and 9:16 cut him out.",
+      "Move the focal point onto the fisherman.",
+      "He now stays in frame across all three shapes."
+    ],
+    "decisions_title": "Three technical decisions",
+    "d1": {
+      "title": "Converting focal points to the cropped image",
+      "text": "Payload crops the image first, then reads the focal point as a fraction of the cropped area. Version 0.1.0 saved it against the full photo, so the admin preview looked right while the live image was off. Since 0.2.0, a small tested module converts coordinates to the crop on save and back on load."
+    },
+    "d2": {
+      "title": "Text overlays with minimum and maximum bounds",
+      "text": "In 0.3.0 I added overlays so developers can mark where text sits on a photo: which edge, the share always covered, and the worst case like a three-line title. Previews draw solid bands for the minimum and hatched bands to a dashed maximum line while the photo moves underneath. Invalid overlays fail Payload startup and name the ratio and overlay.",
+      "alt": "The plugin's preview grid with text bands drawn over the photos"
+    },
+    "d3": {
+      "title": "A standalone React entry without Payload",
+      "text": "Since 0.4.0, the editor also exports as a plain React component at payload-plugin-aspect-preview/playground. A test walks the import graph of both source and build output and fails if that entry reaches any Payload package. That is how the demo on this page runs the real plugin instead of a replica."
+    },
+    "install_title": "Install and configure",
+    "install_text": "Install from npm and pass your aspect ratios in the Payload config. Requires Payload 3.85+, React 19, and Node 20.9+. MIT license.",
+    "releases_title": "Release history",
+    "releases": [
+      {
+        "v": "0.1.0",
+        "line": "First release with six default ratios and live preview grid."
+      },
+      {
+        "v": "0.2.0",
+        "line": "Convert focal point coordinates to the cropped area on save."
+      },
+      {
+        "v": "0.2.2",
+        "line": "Pass custom ratios from config to the editor instead of defaults."
+      },
+      {
+        "v": "0.2.3",
+        "line": "Switch to plain CSS variables, dropping Payload Sass for Payload 4."
+      },
+      {
+        "v": "0.3.0",
+        "line": "Add text overlay bands with startup config validation."
+      },
+      {
+        "v": "0.4.0",
+        "line": "Export a Payload-free React playground entry verified by graph test."
+      }
+    ],
+    "faq_title": "Common questions",
+    "faq": [
+      {
+        "q": "When should I use this plugin?",
+        "a": "When one uploaded photo is reused across multiple aspect ratios, such as a wide hero, cards, and mobile portrait views, or when text sits over images and editors need to keep the subject clear."
+      },
+      {
+        "q": "How is it different from Payload's built-in crop and focal point?",
+        "a": "Payload lets you crop and set a focal point on the source photo, but only shows that single view. This plugin adds a live grid of your site's aspect ratios next to the image, updating as you edit and even before the first save."
+      },
+      {
+        "q": "Does it generate a separate image file for each ratio?",
+        "a": "No. It does not create extra image files or act as a full-page preview. It shows how one crop and one focal point fit every configured shape."
+      },
+      {
+        "q": "Will the admin previews match my live site?",
+        "a": "Yes, as long as your frontend renders the same aspect ratios with object-fit: cover and applies the focal point saved by Payload. The previews model that exact behavior."
+      }
+    ],
+    "links": {
+      "github": "GitHub",
+      "npm": "npm",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "photo_alt": "A man fishing from a sandstone ledge by the sea",
+    "photo_whole": "whole photo"
   }
 }

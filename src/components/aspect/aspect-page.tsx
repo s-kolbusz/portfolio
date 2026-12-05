@@ -1,73 +1,262 @@
-import { DarkBar } from '@/components/agents/dark-bar'
-import { SubpageEnd, SubpageFrame, SubpageOpen } from '@/components/subpage/subpage-frame'
+import type { CSSProperties } from 'react'
 
+import { getTranslations } from 'next-intl/server'
+import Image from 'next/image'
+
+import { DarkBar } from '@/components/agents/dark-bar'
+import { AspectDemo } from '@/components/sections/aspect-demo'
+import {
+  type Fact,
+  SubpageEnd,
+  SubpageFrame,
+  SubpageOpen,
+} from '@/components/subpage/subpage-frame'
+
+import { CopyCommand } from './copy-command'
 import { FrameWalk } from './frame-walk'
 
 import './aspect.css'
 
-/** placeholder copy for the rough build; the real copy goes through Codex */
-const COPY = {
-  en: {
-    name: 'aspect-preview',
-    label: 'Open source · Payload CMS plugin',
-    title: 'Where did the walrus go?',
-    line: 'A tourist site needed one photo to work in several layouts. The CMS showed none of them.',
-    facts: [
-      { key: 'Role', value: 'Author, maintainer' },
-      { key: 'Released', value: '0.1.0 · July 2026', note: 'now 0.4.0' },
-      { key: 'Stack', value: 'TypeScript · React 19', note: 'Payload 3' },
-      { key: 'Licence', value: 'MIT · npm' },
-    ],
-    caption: 'walruses.jpg · 1600 × 1142 · whole photo',
-    alt: 'Walruses lying on a beach',
-    lines: ['One photo, three layouts.', 'The walrus is gone.', 'The focal point keeps it.'] as [
-      string,
-      string,
-      string,
-    ],
-  },
-  pl: {
-    name: 'aspect-preview',
-    label: 'Open source · plugin do Payload CMS',
-    title: 'Gdzie się podział mors?',
-    line: 'Strona turystyczna potrzebowała jednego zdjęcia w kilku układach. CMS nie pokazywał żadnego.',
-    facts: [
-      { key: 'Rola', value: 'Autor, opiekun' },
-      { key: 'Wydanie', value: '0.1.0 · lipiec 2026', note: 'dziś 0.4.0' },
-      { key: 'Stos', value: 'TypeScript · React 19', note: 'Payload 3' },
-      { key: 'Licencja', value: 'MIT · npm' },
-    ],
-    caption: 'walruses.jpg · 1600 × 1142 · całe zdjęcie',
-    alt: 'Morsy leżące na plaży',
-    lines: ['Jedno zdjęcie, trzy układy.', 'Morsa nie ma.', 'Punkt ostrości go trzyma.'] as [
-      string,
-      string,
-      string,
-    ],
-  },
-}
+export const REPO_URL = 'https://github.com/s-kolbusz/payload-plugin-aspect-preview'
+export const NPM_URL = 'https://www.npmjs.com/package/payload-plugin-aspect-preview'
+const INSTALL = 'npm i payload-plugin-aspect-preview'
 
-export function AspectPage({ locale }: { locale: string }) {
-  const c = COPY[locale === 'pl' ? 'pl' : 'en']
+/** the plugin's own quick start and overlay config, as the README gives them */
+const CONFIG = `import { aspectPreviewPlugin } from 'payload-plugin-aspect-preview'
+
+export default buildConfig({
+  plugins: [
+    aspectPreviewPlugin({
+      collections: ['media'],
+      aspectRatios: [
+        { name: 'Homepage hero', ratio: '21:9', width: 21, height: 9 },
+        { name: 'Product card', ratio: '1:1', width: 1, height: 1 },
+        { name: 'Mobile feature', ratio: '9:16', width: 9, height: 16 },
+      ],
+    }),
+  ],
+})`
+
+const OVERLAYS = `overlays: [
+  { label: 'Chips', edge: 'top',
+    min: 0.12 },
+  { label: 'Title + price', edge: 'bottom',
+    min: 0.22, max: 0.4 },
+]`
+
+/** decision 1 in numbers: a crop from 20% to 100% of the width, the focal point at 30% of the photo */
+const FOCAL = `crop     x 20%  width 80%
+0.1.0    focalX = 30     // share of the whole photo
+0.2.0    focalX = 12.5   // (30 − 20) / 80, share of the cropped image`
+
+const PLAYGROUND = `import { AspectPreviewEditor } from 'payload-plugin-aspect-preview/playground'`
+
+/** the three tests of the import-graph check, as they are named in playground-graph.spec.ts */
+const GRAPH_TESTS = [
+  'reaches no Payload package from the source',
+  'still sees Payload from the Payload field component',
+  'reaches no Payload package from the built dist',
+]
+
+const REQUIREMENTS = ['Payload ^3.85', 'React ^19', 'Node ≥ 20.9', 'MIT']
+
+const RELEASES = [
+  { v: '0.1.0', date: '2026-07-11' },
+  { v: '0.2.0', date: '2026-07-12' },
+  { v: '0.2.2', date: '2026-09-13' },
+  { v: '0.2.3', date: '2026-09-28' },
+  { v: '0.3.0', date: '2026-11-02' },
+  { v: '0.4.0', date: '2026-11-17' },
+]
+
+const at = (i: number) => ({ '--i': i }) as CSSProperties
+
+export async function AspectPage({ locale }: { locale: string }) {
+  const t = await getTranslations({ locale, namespace: 'aspectPage' })
+  const ts = await getTranslations({ locale, namespace: 'subpages' })
+  const facts = t.raw('facts') as Fact[]
+  const steps = t.raw('walk_steps') as string[]
+  const releases = t.raw('releases') as { v: string; line: string }[]
+  const faq = t.raw('faq') as { q: string; a: string }[]
+  const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+
   return (
-    <SubpageFrame name={c.name} className="apx">
+    <SubpageFrame name="aspect-preview" className="apx">
       <DarkBar />
       <SubpageOpen
-        label={c.label}
-        title={c.title}
-        line={c.line}
-        facts={c.facts}
+        label={t('open_label')}
+        title={t('open_title')}
+        line={
+          <>
+            {t('open_line')}
+            <span className="apx-links">
+              <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+                {t('links.github')} ↗
+              </a>
+              <a href={NPM_URL} target="_blank" rel="noopener noreferrer">
+                {t('links.npm')} ↗
+              </a>
+            </span>
+          </>
+        }
+        facts={facts}
         object={
           <figure className="apx-open-photo">
-            {/* eslint-disable-next-line @next/next/no-img-element -- the same file scene 1 moves */}
-            <img src="/images/demo/walruses.jpg" alt={c.alt} />
+            <Image
+              src="/images/aspect/fisherman.webp"
+              alt={t('photo_alt')}
+              width={2000}
+              height={1125}
+              sizes="(max-width: 899px) 90vw, 45vw"
+              priority
+            />
             <span className="apx-cross" aria-hidden="true" />
-            <figcaption>{c.caption}</figcaption>
+            <figcaption>fisherman.webp · 2000 × 1125 · {t('photo_whole')}</figcaption>
           </figure>
         }
       />
-      <FrameWalk lines={c.lines} alt={c.alt} />
-      <SubpageEnd next={null} />
+
+      <section className="apx-origin" data-sp-stop>
+        <div className="apx-origin__text">
+          <h2 className="apx-h2">{t('origin_title')}</h2>
+          {(t.raw('origin_text') as string[]).map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+          <a
+            className="apx-more"
+            href="https://zakofy.com"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            zakofy.com ↗
+          </a>
+        </div>
+        <figure className="apx-shot apx-shot--hero">
+          <Image
+            src="/images/aspect/zakofy-hero.webp"
+            alt={t('origin_cap_hero')}
+            width={1360}
+            height={745}
+            sizes="(max-width: 899px) 90vw, 50vw"
+          />
+          <figcaption>{t('origin_cap_hero')}</figcaption>
+        </figure>
+        <figure className="apx-shot apx-shot--cards">
+          <Image
+            src="/images/aspect/zakofy-tours.webp"
+            alt={t('origin_cap_cards')}
+            width={1360}
+            height={745}
+            sizes="(max-width: 899px) 90vw, 50vw"
+          />
+          <figcaption>{t('origin_cap_cards')}</figcaption>
+        </figure>
+      </section>
+
+      <FrameWalk lines={steps} alt={t('photo_alt')} />
+
+      <div className="apx-demo" data-sp-stop>
+        <AspectDemo />
+      </div>
+
+      <section className="apx-dec" data-dark data-sp-stop>
+        <h2 className="apx-h2">{t('decisions_title')}</h2>
+        <article className="apx-dec__row">
+          <div className="apx-dec__text">
+            <p className="apx-ver">0.2.0</p>
+            <h3>{t('d1.title')}</h3>
+            <p>{t('d1.text')}</p>
+          </div>
+          <pre className="apx-code">{FOCAL}</pre>
+        </article>
+        <article className="apx-dec__row">
+          <div className="apx-dec__text">
+            <p className="apx-ver">0.3.0</p>
+            <h3>{t('d2.title')}</h3>
+            <p>{t('d2.text')}</p>
+            <pre className="apx-code">{OVERLAYS}</pre>
+          </div>
+          <figure className="apx-shot apx-shot--grid">
+            <Image
+              src="/images/aspect/overlays.webp"
+              alt={t('d2.alt')}
+              width={1004}
+              height={1058}
+              sizes="(max-width: 899px) 90vw, 40vw"
+            />
+          </figure>
+        </article>
+        <article className="apx-dec__row">
+          <div className="apx-dec__text">
+            <p className="apx-ver">0.4.0</p>
+            <h3>{t('d3.title')}</h3>
+            <p>{t('d3.text')}</p>
+          </div>
+          <div className="apx-graph">
+            <pre className="apx-code">{PLAYGROUND}</pre>
+            <ul>
+              {GRAPH_TESTS.map((name, i) => (
+                <li key={name} style={at(i)}>
+                  <span aria-hidden="true">✓</span> {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </article>
+      </section>
+
+      <section className="apx-install" data-sp-stop>
+        <div className="apx-install__text">
+          <h2 className="apx-h2">{t('install_title')}</h2>
+          <p>{t('install_text')}</p>
+          <CopyCommand command={INSTALL} copy={t('links.copy')} copied={t('links.copied')} />
+          <p className="apx-req">{REQUIREMENTS.join(' · ')}</p>
+          <p className="apx-links">
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+              {t('links.github')} ↗
+            </a>
+            <a href={NPM_URL} target="_blank" rel="noopener noreferrer">
+              {t('links.npm')} ↗
+            </a>
+          </p>
+        </div>
+        <pre className="apx-code apx-code--big">{CONFIG}</pre>
+      </section>
+
+      <section className="apx-rel" data-sp-stop>
+        <h2 className="apx-h2">{t('releases_title')}</h2>
+        <ol>
+          {RELEASES.map((r) => (
+            <li key={r.v}>
+              <span className="apx-ver">{r.v}</span>
+              <time dateTime={r.date}>{date.format(new Date(`${r.date}T12:00:00Z`))}</time>
+              <span>{releases.find((x) => x.v === r.v)?.line}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="apx-faq" data-sp-stop>
+        <h2 className="apx-h2">{t('faq_title')}</h2>
+        <dl>
+          {faq.map((item) => (
+            <div key={item.q}>
+              <dt>{item.q}</dt>
+              <dd>{item.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <SubpageEnd
+        next={{
+          href: '/about',
+          built: true,
+          title: ts('about.title'),
+          tail: ts('about.tail'),
+          line: ts('about.line'),
+        }}
+      />
     </SubpageFrame>
   )
 }

@@ -1,11 +1,24 @@
 import type { Metadata } from 'next'
-import { setRequestLocale } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 
 import { AspectPage } from '@/components/aspect/aspect-page'
 import { getLocaleFromParams } from '@/i18n/locale'
+import { buildStaticPageMetadata } from '@/lib/page-metadata'
 
-// rough build for the owner's motion check: kept out of search until the page is finished
-export const metadata: Metadata = { title: 'aspect-preview', robots: { index: false } }
+export async function generateMetadata(props: {
+  params: Promise<{ locale: string }>
+}): Promise<Metadata> {
+  const locale = await getLocaleFromParams(props.params)
+  const t = await getTranslations({ locale, namespace: 'aspectPage' })
+  const meta = buildStaticPageMetadata({
+    locale,
+    title: t('meta_title'),
+    description: t('meta_description'),
+    path: '/aspect-preview',
+  })
+  // kept out of search until the owner approves the page
+  return { ...meta, robots: { index: false, follow: true } }
+}
 
 export default async function AspectPreviewRoute(props: { params: Promise<{ locale: string }> }) {
   const locale = await getLocaleFromParams(props.params)
