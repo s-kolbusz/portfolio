@@ -63,6 +63,9 @@ export function SiteNav() {
 
   const [phase, setPhase] = useState<Phase>('closed')
   const [ready, setReady] = useState(!isHome)
+  // a page other than home opens with the bar in the server HTML: it rises in with the page's first
+  // screen, once, on the first paint (site-nav.css). Home waits for its loader instead.
+  const [enter] = useState(!isHome)
   const [index, setIndex] = useState(0)
   const [hover, setHover] = useState<number | null>(null)
   const [shares, setShares] = useState<number[]>(() => STOPS.map(() => 1 / STOPS.length))
@@ -471,6 +474,7 @@ export function SiteNav() {
         className="site-bar"
         data-adapt-theme
         data-ready={ready || undefined}
+        data-enter={enter || undefined}
         data-menu={phase !== 'closed' ? phase : undefined}
         data-sk={sk.landed ? 'landed' : 'away'}
         data-back={backButtonRoute || undefined}

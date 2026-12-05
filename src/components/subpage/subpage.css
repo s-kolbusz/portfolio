@@ -140,9 +140,12 @@
     transform: translateY(calc(100% + 0.4em));
   }
 }
+/* from 0.01, not 0: the eye sees nothing, but Chrome counts text first painted at opacity 0 as content only
+   if something repaints it later, so the line that is the page's largest text was credited by accident or
+   never (LCP on the agents page went to the typed prompt seconds later) */
 @keyframes sp-up {
   from {
-    opacity: 0;
+    opacity: 0.01;
     transform: translateY(var(--sys-s3));
   }
 }

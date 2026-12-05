@@ -125,6 +125,17 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   background: var(--sys-ink);
   color: var(--sys-light);
 }
+/* a page that opens on an ink part (dark-bar.tsx) has the bar ink from the first paint: until DarkBar has
+   measured it, the server HTML guesses the same, so the plates never turn from paper to ink after load */
+html:not([data-dark-bar]):has([data-dark] > .sp-open) .site-bar:not([data-menu]) {
+  color: var(--sys-light);
+}
+html:not([data-dark-bar]):has([data-dark] > .sp-open)
+  .site-bar[data-solid]:not([data-menu])
+  :is(.site-bar__sk, .site-bar__short, .site-bar__toggle) {
+  background: var(--sys-ink);
+  color: var(--sys-light);
+}
 .site-bar a,
 .site-bar button {
   pointer-events: auto;
@@ -147,6 +158,24 @@ html.site-menu-open [data-adapt-theme='pointer'] {
 .site-bar:not([data-ready]) > * {
   opacity: 0;
   transform: translateY(calc(-1 * var(--sys-s1)));
+}
+/* on any other page the bar is in the server HTML and comes in with the first screen's own entry
+   (subpage.css: the label and the title's words start at 0.15s): CSS only, so it plays on the first paint,
+   before any script, and never pops in later. Backwards fill only: once in, the transitions above own it. */
+@media (prefers-reduced-motion: no-preference) {
+  /* (not the S/K flight, which home mounts later, after a first visit to another page) */
+  .site-bar[data-enter] > :not(.site-sk-fly) {
+    animation: site-bar-in 0.8s var(--sys-out) 0.15s backwards;
+  }
+  .site-bar[data-enter] > .site-bar__right {
+    animation-delay: 0.22s;
+  }
+}
+@keyframes site-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--sys-s2)));
+  }
 }
 
 .site-bar__sk {
@@ -1052,7 +1081,8 @@ html.site-menu-open [data-adapt-theme='pointer'] {
   color: var(--sys-ink-2);
 }
 /* over a subpage's ink parts (How I work with agents) the page name turns light with the bar */
-.site-bar.dark .site-bar__page {
+.site-bar.dark .site-bar__page,
+html:not([data-dark-bar]):has([data-dark] > .sp-open) .site-bar .site-bar__page {
   color: rgba(243, 239, 230, 0.72);
 }
 .ruler__group {
