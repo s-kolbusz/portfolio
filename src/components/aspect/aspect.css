@@ -63,7 +63,9 @@
    screen, so the wide hero fills the width and the tall frames its height. */
 .apx-walk {
   position: relative;
-  height: 340svh;
+  /* the walk (240svh), its last pinned screen, and one more while the demo slides over the stage */
+  --apx-walk-h: 440svh;
+  height: var(--apx-walk-h);
   background: var(--sys-ink);
   color: var(--sys-paper);
 }
@@ -118,6 +120,19 @@
 .apx-walk__box {
   position: relative;
   min-height: 0;
+}
+/* the photo's own layer: pinned like the stage, above the demo, never in the way of a pointer */
+.apx-walk__float {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 100svh;
+  margin-top: -100svh;
+  pointer-events: none;
+}
+.apx-walk__lift {
+  position: absolute;
+  will-change: transform;
 }
 .apx-walk__clip {
   position: absolute;
@@ -242,7 +257,11 @@
 
 /* ---------- scene 2: the live demo, as on the home page ---------- */
 .apx-demo {
-  border-top: 1px solid var(--sp-fg-3);
+  /* comes up over the pinned stage for its last screen; the photo lands on the editor in that time */
+  position: relative;
+  z-index: 2;
+  margin-top: -100svh;
+  background: var(--sys-paper);
 }
 
 /* ---------- decisions ---------- */

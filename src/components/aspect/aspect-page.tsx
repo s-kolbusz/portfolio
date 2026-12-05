@@ -3,6 +3,8 @@ import type { CSSProperties } from 'react'
 import { getTranslations } from 'next-intl/server'
 import Image from 'next/image'
 
+import type { AspectRatioConfig } from 'payload-plugin-aspect-preview/playground'
+
 import { DarkBar } from '@/components/agents/dark-bar'
 import { AspectDemo } from '@/components/sections/aspect-demo'
 import {
@@ -14,6 +16,7 @@ import {
 
 import { CopyCommand } from './copy-command'
 import { FrameWalk } from './frame-walk'
+import { PHOTO } from './photo'
 
 import './aspect.css'
 
@@ -68,6 +71,32 @@ const RELEASES = [
   { v: '0.3.0', date: '2026-11-02' },
   { v: '0.4.0', date: '2026-11-17' },
 ]
+
+/** the README's three ratios, with the text each layout puts over the photo, for the live editor */
+const DEMO_RATIOS: AspectRatioConfig[] = [
+  {
+    name: 'Homepage hero',
+    ratio: '21:9',
+    width: 21,
+    height: 9,
+    overlays: [{ label: 'Headline', edge: 'left', min: 0.35, max: 0.5 }],
+  },
+  {
+    name: 'Product card',
+    ratio: '1:1',
+    width: 1,
+    height: 1,
+    overlays: [{ label: 'Title + price', edge: 'bottom', min: 0.22, max: 0.4 }],
+  },
+  {
+    name: 'Mobile feature',
+    ratio: '9:16',
+    width: 9,
+    height: 16,
+    overlays: [{ label: 'Caption', edge: 'bottom', min: 0.15, max: 0.3 }],
+  },
+]
+const DEMO_PHOTOS = [{ src: PHOTO.src, name: PHOTO.name, ...PHOTO.subject }]
 
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 
@@ -153,10 +182,10 @@ export async function AspectPage({ locale }: { locale: string }) {
         </figure>
       </section>
 
-      <FrameWalk lines={steps} alt={t('photo_alt')} />
+      <FrameWalk lines={steps} demo=".apx-demo" />
 
-      <div className="apx-demo" data-sp-stop>
-        <AspectDemo />
+      <div className="apx-demo ag-plate" data-sp-stop>
+        <AspectDemo photos={DEMO_PHOTOS} ratios={DEMO_RATIOS} still />
       </div>
 
       <section className="apx-dec" data-dark data-sp-stop>
@@ -167,6 +196,7 @@ export async function AspectPage({ locale }: { locale: string }) {
             <h3>{t('d1.title')}</h3>
             <p>{t('d1.text')}</p>
           </div>
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
           <pre className="apx-code" tabIndex={0}>
             {FOCAL}
           </pre>
@@ -176,6 +206,7 @@ export async function AspectPage({ locale }: { locale: string }) {
             <p className="apx-ver">0.3.0</p>
             <h3>{t('d2.title')}</h3>
             <p>{t('d2.text')}</p>
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
             <pre className="apx-code" tabIndex={0}>
               {OVERLAYS}
             </pre>
@@ -197,6 +228,7 @@ export async function AspectPage({ locale }: { locale: string }) {
             <p>{t('d3.text')}</p>
           </div>
           <div className="apx-graph">
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
             <pre className="apx-code" tabIndex={0}>
               {PLAYGROUND}
             </pre>
@@ -226,6 +258,7 @@ export async function AspectPage({ locale }: { locale: string }) {
             </a>
           </p>
         </div>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
         <pre className="apx-code apx-code--big" tabIndex={0}>
           {CONFIG}
         </pre>

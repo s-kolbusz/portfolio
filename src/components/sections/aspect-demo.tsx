@@ -29,6 +29,13 @@ const PHOTOS = [
   { src: '/images/demo/lioness.jpg', name: 'lioness.jpg', x: 49, y: 42 },
 ] as const
 
+export interface DemoPhoto {
+  src: string
+  name: string
+  x: number
+  y: number
+}
+
 const REPO_URL = 'https://github.com/s-kolbusz/payload-plugin-aspect-preview'
 const NPM_COMMAND = 'npm i payload-plugin-aspect-preview'
 
@@ -53,8 +60,8 @@ const RATIOS: AspectRatioConfig[] = DEFAULT_ASPECT_RATIOS.map((ratio) => {
   return ratio
 })
 
-const startValue = (index: number): AspectPreviewValue => ({
-  focal: { x: PHOTOS[index].x, y: PHOTOS[index].y },
+const startValue = (list: readonly DemoPhoto[], index: number): AspectPreviewValue => ({
+  focal: { x: list[index].x, y: list[index].y },
 })
 
 /**
@@ -63,7 +70,19 @@ const startValue = (index: number): AspectPreviewValue => ({
  * themed in the site's paper and ink; nothing about its behaviour is reimplemented here.
  * It mounts when the scene comes near, so its photo does not load with the hero.
  */
-export function AspectDemo() {
+export function AspectDemo({
+  photos,
+  ratios = RATIOS,
+  still = false,
+}: {
+  /** a page's own photos, the first shown first (the home page picks one of its six at random) */
+  photos?: readonly DemoPhoto[]
+  /** the ratios the editor previews; the plugin's defaults with overlays unless a page names its own */
+  ratios?: AspectRatioConfig[]
+  /** no growth on the scroll: a page that lands a photo on the editor needs it to hold still */
+  still?: boolean
+} = {}) {
+  const list: readonly DemoPhoto[] = photos ?? PHOTOS
   const t = useTranslations('aspectDemo')
   const sectionRef = useRef<HTMLElement>(null)
   const headRef = useRef<HTMLElement>(null)
@@ -76,7 +95,7 @@ export function AspectDemo() {
   const [photo, setPhoto] = useState(0)
   const [own, setOwn] = useState<{ url: string; name: string } | null>(null)
   const ownUrl = own?.url ?? null
-  const [value, setValue] = useState<AspectPreviewValue>(() => startValue(0))
+  const [value, setValue] = useState<AspectPreviewValue>(() => startValue(list, 0))
 
   useEffect(() => {
     const el = sectionRef.current
@@ -84,16 +103,16 @@ export function AspectDemo() {
     const io = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
-        const first = Math.floor(Math.random() * PHOTOS.length)
+        const first = photos ? 0 : Math.floor(Math.random() * list.length)
         setPhoto(first)
-        setValue(startValue(first))
+        setValue(startValue(list, first))
         setNear(true)
       },
       { rootMargin: '100% 0px' }
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [near])
+  }, [near, photos, list])
 
   // a picked photo never leaves the browser: shown through a blob: URL, revoked when replaced
   useEffect(() => {
@@ -102,14 +121,14 @@ export function AspectDemo() {
   }, [ownUrl])
 
   const nextPhoto = () => {
-    const next = ownUrl ? photo : (photo + 1) % PHOTOS.length
+    const next = ownUrl ? photo : (photo + 1) % list.length
     setOwn(null)
     setPhoto(next)
-    setValue(startValue(next))
+    setValue(startValue(list, next))
   }
 
-  const src = ownUrl ?? PHOTOS[photo].src
-  const fileName = own?.name ?? PHOTOS[photo].name
+  const src = ownUrl ?? list[photo].src
+  const fileName = own?.name ?? list[photo].name
 
   // the photo's size: its shape caps the editor's width (a portrait photo stays on screen)
   // and the upload row of the admin wireframe shows it, as Payload does
@@ -186,7 +205,7 @@ export function AspectDemo() {
   // rise in; once in place it carries no transform at all, so the plugin's own pointer maths is untouched
   useEffect(() => {
     const el = editorRef.current
-    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!el || still || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let frame = 0
     const grow = () => {
       frame = 0
@@ -208,7 +227,7 @@ export function AspectDemo() {
       window.removeEventListener('resize', request)
       el.style.transform = ''
     }
-  }, [])
+  }, [still])
 
   return (
     <section ref={sectionRef} id="aspect-preview" className="apd" aria-labelledby="apd-title">
@@ -287,7 +306,7 @@ export function AspectDemo() {
                   <AspectPreviewEditor
                     src={src}
                     alt={t('alt')}
-                    aspectRatios={RATIOS}
+                    aspectRatios={ratios}
                     value={value}
                     onChange={setValue}
                     className="apd-theme"
