@@ -127,6 +127,19 @@ test('the CV is an A4 sheet that zooms', async ({ page }) => {
   await expect(zoomIn).toBeVisible()
   const sheet = page.locator('.cv-a4')
   const fitted = (await sheet.boundingBox())!.width
+  // the stage leaves the sheet's shadow room on every side, and shows no scrollbars
+  const room = await stage.evaluate((el: HTMLElement) => {
+    const outer = el.getBoundingClientRect()
+    const paper = el.querySelector('.cv-paper')!.getBoundingClientRect()
+    return {
+      sides: Math.min(paper.left - outer.left, outer.right - paper.right),
+      below: outer.bottom - paper.bottom,
+      bar: el.offsetWidth - el.clientWidth,
+    }
+  })
+  expect(room.sides).toBeGreaterThanOrEqual(16)
+  expect(room.below).toBeGreaterThanOrEqual(40)
+  expect(room.bar).toBe(0)
   expect(fitted).toBeLessThanOrEqual(390)
   const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight)
   await zoomIn.click()
