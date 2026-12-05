@@ -77,8 +77,8 @@
      slide between the stage and the photo. The stage comes after the first screen in the page, so
      it already paints over it */
   position: relative;
-  /* the walk (240svh), its last pinned screen, and one more while the demo slides over the stage */
-  --apx-walk-h: 440svh;
+  /* the walk (320svh), its last pinned screen, and one more while the demo slides over the stage */
+  --apx-walk-h: 520svh;
   /* the way in, while the ink spreads out of the first screen's photo (INTRO in frame-walk.tsx) */
   --apx-intro: 90svh;
   height: calc(var(--apx-walk-h) + var(--apx-intro));
@@ -279,6 +279,10 @@
 
 /* ---------- origin: Zakofy ---------- */
 .apx-origin {
+  /* it follows the demo while the stage is still pinned under it: paper over the stage, like the demo */
+  position: relative;
+  z-index: 2;
+  background: var(--sys-paper);
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   grid-template-rows: auto auto;
@@ -491,4 +495,45 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+/* the hero's headline band over the walk's photo, drawn as the plugin draws an overlay: solid for
+   the share it always covers, hatched up to a dashed line for its worst case. Fixed to the frame;
+   shown only while its sentence stands */
+.apx-walk__band {
+  position: absolute;
+  /* over the photo's clip and under the crosshair, which the scene's animations give z-index 1;
+     it comes after the clip and before the mark in the page */
+  z-index: 1;
+  display: none;
+  flex-direction: column;
+  --apx-band-ink: var(--sys-ink);
+}
+.apx-walk__band[data-on] {
+  display: flex;
+}
+.apx-walk__band-range,
+.apx-walk__band-solid {
+  border: 0 solid rgba(255, 255, 255, 0.9);
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6));
+}
+.apx-walk__band-range {
+  flex: 1 1 auto;
+  border-top-width: 1px;
+  border-style: dashed;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--apx-band-ink) 40%, transparent) 0 3px,
+    color-mix(in srgb, var(--apx-band-ink) 12%, transparent) 3px 7px
+  );
+}
+.apx-walk__band-solid {
+  flex: 0 0 var(--apx-solid);
+  border-top-width: 1px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--apx-band-ink) 55%, transparent);
+  color: #fff;
+  font: 400 11px / 1 var(--sp-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }

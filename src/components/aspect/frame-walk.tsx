@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 
 import { screenH } from '@/components/agents/screen'
 
-import { PHOTO } from './photo'
+import { HEADLINE, PHOTO } from './photo'
 
 /** the three layouts the plugin's README names, and the whole photo as the editor shows it */
 const SHAPES = {
@@ -18,27 +18,41 @@ type ShapeKey = keyof typeof SHAPES
 type Focal = { x: number; y: number }
 const CENTRE: Focal = { x: 50, y: 50 }
 const ON = PHOTO.subject
+const LOW = PHOTO.clear
 
 /**
  * The walk, as shares of the walk's scroll: each step holds or moves from one state to the next.
  * A state is a layout shape and a focal point; `line` is which sentence stands.
  */
-const STEPS: { at: number; shape: ShapeKey; focal: Focal; line: 0 | 1 | 2 | 3 }[] = [
+const STEPS: {
+  at: number
+  shape: ShapeKey
+  focal: Focal
+  line: 0 | 1 | 2 | 3 | 4 | 5
+  band?: boolean
+}[] = [
   { at: 0, shape: 'hero', focal: CENTRE, line: 0 },
-  { at: 0.05, shape: 'hero', focal: CENTRE, line: 0 },
-  { at: 0.14, shape: 'card', focal: CENTRE, line: 1 },
-  { at: 0.2, shape: 'card', focal: CENTRE, line: 1 },
-  { at: 0.29, shape: 'mobile', focal: CENTRE, line: 1 },
-  { at: 0.34, shape: 'mobile', focal: CENTRE, line: 1 },
-  { at: 0.36, shape: 'mobile', focal: CENTRE, line: 2 },
-  { at: 0.47, shape: 'mobile', focal: ON, line: 2 },
-  { at: 0.5, shape: 'mobile', focal: ON, line: 2 },
-  { at: 0.52, shape: 'mobile', focal: ON, line: 3 },
-  { at: 0.61, shape: 'card', focal: ON, line: 3 },
-  { at: 0.66, shape: 'card', focal: ON, line: 3 },
-  { at: 0.77, shape: 'hero', focal: ON, line: 3 },
-  { at: 0.84, shape: 'hero', focal: ON, line: 3 },
-  { at: 1, shape: 'whole', focal: ON, line: 3 },
+  { at: 0.04, shape: 'hero', focal: CENTRE, line: 0 },
+  { at: 0.11, shape: 'card', focal: CENTRE, line: 1 },
+  { at: 0.16, shape: 'card', focal: CENTRE, line: 1 },
+  { at: 0.23, shape: 'mobile', focal: CENTRE, line: 1 },
+  { at: 0.27, shape: 'mobile', focal: CENTRE, line: 1 },
+  { at: 0.29, shape: 'mobile', focal: CENTRE, line: 2 },
+  { at: 0.37, shape: 'mobile', focal: ON, line: 2 },
+  { at: 0.4, shape: 'mobile', focal: ON, line: 2 },
+  { at: 0.42, shape: 'mobile', focal: ON, line: 3 },
+  { at: 0.49, shape: 'card', focal: ON, line: 3 },
+  { at: 0.53, shape: 'card', focal: ON, line: 3 },
+  { at: 0.61, shape: 'hero', focal: ON, line: 3 },
+  { at: 0.65, shape: 'hero', focal: ON, line: 3 },
+  // the headline the hero puts over the photo: at its longest it runs over his feet
+  { at: 0.67, shape: 'hero', focal: ON, line: 4, band: true },
+  { at: 0.73, shape: 'hero', focal: ON, line: 4, band: true },
+  // the focal point goes down; the photo moves under the band and he comes clear of it
+  { at: 0.75, shape: 'hero', focal: ON, line: 5, band: true },
+  { at: 0.84, shape: 'hero', focal: LOW, line: 5, band: true },
+  { at: 0.88, shape: 'hero', focal: LOW, line: 5, band: true },
+  { at: 1, shape: 'whole', focal: LOW, line: 5 },
 ]
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
@@ -74,6 +88,8 @@ function stateAt(t: number, bw: number, bh: number) {
     fy: lerp(a.focal.y, b.focal.y, k),
     shape: near.shape,
     line: near.line,
+    // the band comes with its sentence and goes the moment the frame starts to open
+    band: !!(k < 0.5 ? a.band : b.band) && !(a.band && !b.band && k > 0),
   }
 }
 
@@ -136,6 +152,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
   const clipRef = useRef<HTMLDivElement>(null)
   const photoRef = useRef<HTMLImageElement>(null)
   const markRef = useRef<HTMLSpanElement>(null)
+  const bandRef = useRef<HTMLDivElement>(null)
   const nameRef = useRef<HTMLSpanElement>(null)
   const ratioRef = useRef<HTMLSpanElement>(null)
   const posRef = useRef<HTMLSpanElement>(null)
@@ -197,6 +214,8 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
       if (nameRef.current) nameRef.current.textContent = SHAPES[st.shape].name
       if (ratioRef.current) ratioRef.current.textContent = `${(st.fw / st.fh).toFixed(2)} : 1`
       if (posRef.current) posRef.current.textContent = `${Math.round(st.fx)}% ${Math.round(st.fy)}%`
+      const band = bandRef.current
+      if (band && band.hasAttribute('data-on') !== st.band) band.toggleAttribute('data-on', st.band)
       // no sentence while the ink spreads; the first one stands once the frame is 21:9
       const line = inIntro ? -1 : st.line
       if (line !== shown) {
@@ -340,6 +359,17 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
         opacity: '',
       })
 
+      // the band is fixed to the hero's frame, which does not change size while the band shows
+      const heroRect = layout(stateAt(STEPS[14].at, bw, bh), bw, bh, base).rect
+      if (bandRef.current)
+        Object.assign(bandRef.current.style, {
+          left: `${heroRect.x}px`,
+          top: `${heroRect.y + heroRect.h * (1 - HEADLINE.max)}px`,
+          width: `${heroRect.w}px`,
+          height: `${heroRect.h * HEADLINE.max}px`,
+        })
+      bandRef.current?.style.setProperty('--apx-solid', `${(HEADLINE.min / HEADLINE.max) * 100}%`)
+
       if (still) {
         const end = layout(stateAt(1, bw, bh), bw, bh, base)
         clip.style.clipPath = end.clip
@@ -364,6 +394,7 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
           fy: CENTRE.y,
           shape: u < 1 ? 'whole' : 'hero',
           line: 0,
+          band: false,
         }
       }
       introAt = intro ? introState : null
@@ -580,6 +611,10 @@ export function FrameWalk({ lines, open, demo }: { lines: string[]; open: string
           <div ref={clipRef} className="apx-walk__clip">
             {/* eslint-disable-next-line @next/next/no-img-element -- one fixed-size image moved by transforms */}
             <img ref={photoRef} className="apx-walk__photo" src={PHOTO.src} alt="" />
+          </div>
+          <div ref={bandRef} className="apx-walk__band">
+            <div className="apx-walk__band-range" />
+            <div className="apx-walk__band-solid">{HEADLINE.label}</div>
           </div>
           <span ref={markRef} className="apx-walk__mark" />
         </div>

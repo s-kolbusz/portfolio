@@ -17,7 +17,7 @@ import {
 import { CopyCommand } from './copy-command'
 import { FrameWalk } from './frame-walk'
 import { JumpLink } from './jump-link'
-import { PHOTO } from './photo'
+import { HEADLINE, PHOTO } from './photo'
 
 import './aspect.css'
 
@@ -80,7 +80,7 @@ const DEMO_RATIOS: AspectRatioConfig[] = [
     ratio: '21:9',
     width: 21,
     height: 9,
-    overlays: [{ label: 'Headline', edge: 'left', min: 0.35, max: 0.5 }],
+    overlays: [{ label: HEADLINE.label, edge: 'bottom', min: HEADLINE.min, max: HEADLINE.max }],
   },
   {
     name: 'Product card',
@@ -97,7 +97,8 @@ const DEMO_RATIOS: AspectRatioConfig[] = [
     overlays: [{ label: 'Caption', edge: 'bottom', min: 0.15, max: 0.3 }],
   },
 ]
-const DEMO_PHOTOS = [{ src: PHOTO.src, name: PHOTO.name, ...PHOTO.subject }]
+// the editor starts where the walk ends: the focal point that keeps him clear of the headline
+const DEMO_PHOTOS = [{ src: PHOTO.src, name: PHOTO.name, ...PHOTO.clear }]
 
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 
