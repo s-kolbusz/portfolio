@@ -128,6 +128,53 @@ export function AspectMotion() {
       el.replaceChildren(done, caret, unseen)
       typers.set(el, { text, marks, done, rest, from: Infinity, to: Infinity })
     }
+    // the contact block (shared, so only arranged here, and set back on the way out): its address in
+    // three parts, each in its own mask; a crop frame of four edges and a focal cross around it; a rule
+    // over each way in
+    const mk = (cls: string) => {
+      const e = document.createElement('span')
+      e.className = cls
+      return e
+    }
+    const ct = document.querySelector<HTMLElement>('.apx .ct')
+    const ctMain = ct?.querySelector<HTMLElement>('.ct-main')
+    const addr = ct?.querySelector<HTMLElement>('.ct-addr')
+    const ctParts: HTMLElement[] = []
+    const edges: HTMLElement[] = []
+    const ctCross = mk('apx-ct-cross')
+    const ctRules: HTMLElement[] = []
+    if (ct && ctMain && addr) {
+      nodes.set(addr, [...addr.childNodes])
+      nodes.set(ctMain, [...ctMain.childNodes])
+      const groups: Node[][] = [[], [], []]
+      let g = 0
+      for (const n of [...addr.childNodes]) {
+        if (n instanceof HTMLElement && n.classList.contains('ct-at')) g = 1
+        if (n instanceof HTMLElement && n.classList.contains('ct-dom')) g = 2
+        groups[g].push(n)
+      }
+      addr.replaceChildren(
+        ...groups.map((kids) => {
+          const m = mk('apx-ct-m')
+          const part = mk('apx-ct-p')
+          part.append(...kids)
+          m.append(part)
+          ctParts.push(part)
+          return m
+        })
+      )
+      for (const side of ['t', 'r', 'b', 'l']) edges.push(mk(`apx-ct-edge apx-ct-edge--${side}`))
+      for (const e of [...edges, ctCross]) e.setAttribute('aria-hidden', 'true')
+      ctMain.append(...edges, ctCross)
+      for (const li of ct.querySelectorAll<HTMLElement>('.ct-ways li')) {
+        nodes.set(li, [...li.childNodes])
+        const rule = mk('apx-ct-rule')
+        rule.setAttribute('aria-hidden', 'true')
+        li.prepend(rule)
+        ctRules.push(rule)
+      }
+    }
+
     const typed = new Map<HTMLElement, number>()
     const show = (el: HTMLElement, t: Typer, n: number) => {
       if (typed.get(el) === n) return
@@ -522,6 +569,193 @@ export function AspectMotion() {
                 reach + c * vh * 0.025 + vh * 0.09,
               ])
             )
+        }
+      }
+
+      // contact: a crop frame drawn round the whole block closes onto the address, as a crop closes
+      // onto its subject, and a focal cross lands on its @; the line, the address's three parts, the
+      // actions, then the ways in (a rule first, then the label, then the handle) and the footer
+      if (ct && ctMain && addr && ctParts.length === 3) {
+        const ay = pageTop(addr)
+        const from = ay - vh * 0.95
+        const to = ay - vh * 0.38
+        const at = (a: number, b: number) =>
+          [from + (to - from) * a, from + (to - from) * b] as const
+        const box = ctMain.getBoundingClientRect()
+        const W = ctMain.offsetWidth
+        const H = ctMain.offsetHeight
+        // the address's letters, not its inline box (which the font's tall metrics stretch): the masks
+        // are never moved, so their boxes less their padding are the parts as they stand at rest
+        const masks = ctParts.map((part) => part.parentElement as HTMLElement)
+        const em = parseFloat(getComputedStyle(addr).fontSize)
+        // all three parts: on a phone the domain has a line of its own
+        const rects = masks.map((m) => m.getBoundingClientRect())
+        const left = Math.min(...rects.map((q) => q.left)) + em * 0.04
+        const right = Math.max(...rects.map((q) => q.right)) - em * 0.04
+        const top0 = Math.min(...rects.map((q) => q.top)) + em * 0.1
+        // down to the underline and the tails of @ and y, which hang below it
+        const bottom0 = Math.max(...rects.map((q) => q.bottom)) - em * 0.22
+        const r = { left, top: top0, width: right - left, height: bottom0 - top0 }
+        const pad = Math.max(8, em * 0.14)
+        const ex = r.left - box.left - pad
+        const ey = r.top - box.top - pad
+        const ew = r.width + pad * 2
+        const eh = r.height + pad * 2
+        const line = 2
+        // the frame starts a little outside the block, so its edges never cross its words
+        const o = Math.min(24, Math.max(12, em * 0.2))
+        const sx = -o
+        const sy = -o
+        const sw = W + o * 2
+        const sh = H + o * 2
+        const place: Record<string, Partial<CSSStyleDeclaration>> = {
+          t: { left: `${sx}px`, top: `${sy}px`, width: `${sw}px`, height: `${line}px` },
+          b: { left: `${sx}px`, top: `${sy + sh - line}px`, width: `${sw}px`, height: `${line}px` },
+          l: { left: `${sx}px`, top: `${sy}px`, width: `${line}px`, height: `${sh}px` },
+          r: { left: `${sx + sw - line}px`, top: `${sy}px`, width: `${line}px`, height: `${sh}px` },
+        }
+        const end: Record<string, string> = {
+          t: `translate(${ex - sx}px, ${ey - sy}px) scale(${ew / sw}, 1)`,
+          b: `translate(${ex - sx}px, ${ey + eh - sy - sh}px) scale(${ew / sw}, 1)`,
+          l: `translate(${ex - sx}px, ${ey - sy}px) scale(1, ${eh / sh})`,
+          r: `translate(${ex + ew - sx - sw}px, ${ey - sy}px) scale(1, ${eh / sh})`,
+        }
+        const sides = ['t', 'r', 'b', 'l']
+        edges.forEach((e, i) => {
+          const side = sides[i]
+          Object.assign(e.style, place[side])
+          const long = side === 't' || side === 'b' ? 'scale(0, 1)' : 'scale(1, 0)'
+          const [a, b] = at(0, 1)
+          plan.push([
+            e,
+            [
+              { offset: 0, transform: `translate(0px, 0px) ${long}` },
+              { offset: 0.04 + i * 0.03, transform: `translate(0px, 0px) ${long}`, easing: SETTLE },
+              { offset: 0.2 + i * 0.03, transform: 'translate(0px, 0px) scale(1, 1)' },
+              { offset: 0.32, transform: 'translate(0px, 0px) scale(1, 1)', easing: OPEN },
+              { offset: 0.72, transform: end[side] },
+              { offset: 1, transform: end[side] },
+            ],
+            a,
+            b,
+          ])
+        })
+        const atSign = masks[1].getBoundingClientRect()
+        if (atSign) {
+          Object.assign(ctCross.style, {
+            left: `${atSign.left - box.left + atSign.width / 2}px`,
+            // the middle of the @'s own line, not of the whole address
+            top: `${atSign.top + em * 0.1 - box.top + (atSign.height - em * 0.6) * 0.55}px`,
+          })
+          const [a, b] = at(0, 1)
+          plan.push([
+            ctCross,
+            seg(0.7, 0.8, { transform: 'scale(0)' }, { transform: 'scale(1)' }, POP),
+            a,
+            b,
+          ])
+        }
+        ct.querySelectorAll<HTMLElement>('.ct-word > span').forEach((w, i) => {
+          const [a, b] = at(0.02 + i * 0.04, 0.22 + i * 0.04)
+          plan.push([
+            w,
+            [{ transform: 'translateY(110%)', easing: SETTLE }, { transform: 'translateY(0%)' }],
+            a,
+            b,
+          ])
+        })
+        ;[
+          [0.26, 0.46],
+          [0.36, 0.52],
+          [0.42, 0.62],
+        ].forEach(([p0, p1], i) => {
+          const [a, b] = at(p0, p1)
+          plan.push([
+            ctParts[i],
+            [
+              { transform: 'translateY(calc(105% + 0.5em))', easing: SETTLE },
+              { transform: 'translateY(calc(0% + 0em))' },
+            ],
+            a,
+            b,
+          ])
+        })
+        ;[...(ct.querySelector('.ct-row')?.children ?? [])]
+          .filter(
+            (k): k is HTMLElement => k instanceof HTMLElement && !k.classList.contains('sr-only')
+          )
+          .forEach((k, i) => {
+            const [a, b] = at(0.6 + i * 0.07, 0.76 + i * 0.07)
+            plan.push([
+              k,
+              [
+                { clipPath: 'inset(-2px 100% -2px 0)', easing: SETTLE },
+                { clipPath: 'inset(-2px -2px -2px 0)' },
+              ],
+              a,
+              b,
+            ])
+          })
+        // the ways in come in as they reach the screen, one after another
+        const ways = ct.querySelector<HTMLElement>('.ct-ways')
+        if (ways) {
+          const wy = pageTop(ways)
+          const wa = Math.max(wy - vh * 0.98, from + (to - from) * 0.5)
+          const wb = Math.max(wy - vh * 0.6, wa + vh * 0.2)
+          ;[...ways.querySelectorAll<HTMLElement>('li')].forEach((li, i) => {
+            const t0 = wa + (wb - wa) * i * 0.14
+            const len = (wb - wa) * 0.5
+            const rule = ctRules[i]
+            if (rule)
+              plan.push([
+                rule,
+                [{ transform: 'scaleX(0)', easing: SETTLE }, { transform: 'scaleX(1)' }],
+                t0,
+                t0 + len,
+              ])
+            const k = li.querySelector<HTMLElement>('.ct-k')
+            const v = li.querySelector<HTMLElement>('.ct-v')
+            if (k)
+              plan.push([
+                k,
+                [
+                  { clipPath: 'inset(-2px 100% -2px 0)', easing: SETTLE },
+                  { clipPath: 'inset(-2px -2px -2px 0)' },
+                ],
+                t0 + len * 0.3,
+                t0 + len * 0.9,
+              ])
+            if (v)
+              plan.push([
+                v,
+                [
+                  {
+                    transform: 'translateY(0.6em)',
+                    clipPath: 'inset(-0.2em 100% -0.3em 0)',
+                    easing: SETTLE,
+                  },
+                  { transform: 'translateY(0em)', clipPath: 'inset(-0.2em -0.4em -0.3em 0)' },
+                ],
+                t0 + len * 0.5,
+                t0 + len * 1.2,
+              ])
+          })
+        }
+        const foot = ct.querySelector<HTMLElement>('.ct-foot')
+        if (foot) {
+          const fy = pageTop(foot)
+          ;[...foot.children].forEach((k, i) => {
+            const a = fy - vh + i * vh * 0.02
+            plan.push([
+              k,
+              [
+                { clipPath: 'inset(-2px 100% -2px 0)', easing: SETTLE },
+                { clipPath: 'inset(-2px -2px -2px 0)' },
+              ],
+              a,
+              a + vh * 0.08,
+            ])
+          })
         }
       }
 

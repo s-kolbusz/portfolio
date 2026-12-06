@@ -1031,3 +1031,72 @@
     padding: 24px;
   }
 }
+
+/* the contact block on this page: its own timed entrance is off (aspect-motion.tsx moves it with the
+   scroll), and the shapes the scroll moves */
+.apx .ct :is(.ct-word > span, .ct-addr, .ct-row, .ct-ways li, .ct-foot) {
+  opacity: 1;
+  transform: none;
+  clip-path: none;
+  transition: none;
+}
+.apx .ct-main {
+  position: relative;
+}
+/* the address in three parts, each in its own mask; the underline goes with each part */
+.apx .ct-addr:has(.apx-ct-m) {
+  text-decoration: none;
+}
+.apx-ct-m {
+  display: inline-block;
+  /* clip, not hidden: the part keeps its baseline */
+  overflow: clip;
+  padding: 0.1em 0.04em 0.5em;
+  margin: -0.1em -0.04em -0.5em;
+}
+.apx-ct-p {
+  display: inline-block;
+  text-decoration: underline;
+  text-decoration-color: var(--sys-liquid);
+  text-decoration-thickness: var(--sys-line-2);
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: auto;
+}
+/* the crop frame: four edges, drawn round the block, then closed onto the address */
+.apx-ct-edge {
+  position: absolute;
+  background: var(--sys-ink);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.apx-ct-cross {
+  position: absolute;
+  /* unseen until the scroll places it and brings it in */
+  transform: scale(0);
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--sys-ink), var(--sys-ink)) 50% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--sys-ink), var(--sys-ink)) 0 50% / 100% 2px no-repeat;
+}
+.apx .ct-ways li {
+  position: relative;
+  padding-top: var(--sys-s2);
+}
+.apx-ct-rule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--sys-line);
+  background: var(--sys-ink);
+  transform-origin: 0 50%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .apx-ct-edge,
+  .apx-ct-cross {
+    display: none;
+  }
+}
