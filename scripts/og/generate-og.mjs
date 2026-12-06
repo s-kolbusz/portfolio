@@ -36,6 +36,12 @@ const cards = [
       name: NAME,
     },
     { file: `cv-${locale}.png`, title: messages[locale].cv.title, size: 92, name: NAME },
+    {
+      file: `aspect-preview-${locale}.png`,
+      title: messages[locale].aspectPage.open_title,
+      size: 84,
+      name: NAME,
+    },
   ]),
 ]
 

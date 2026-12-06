@@ -5,6 +5,7 @@ import Image from 'next/image'
 
 import { SubpageEnd, SubpageFrame } from '@/components/subpage/subpage-frame'
 import { nextSubpage } from '@/data/subpages'
+import { Link } from '@/i18n/navigation'
 
 import { HomeStory } from './home-story'
 import { PartStory } from './part-story'
@@ -17,7 +18,6 @@ import { Stop } from './stop'
 import './about.css'
 
 /** the plugin on npm (the same address the menu links to) */
-const ASPECT_NPM = 'https://www.npmjs.com/package/payload-plugin-aspect-preview'
 
 const n = (i: number) => ({ '--n': i }) as CSSProperties
 
@@ -212,15 +212,9 @@ function AboutOpen({
           <span className="ab-ph">
             <span className="ab-nw">
               {rise(w.plugin, wave)}{' '}
-              <a
-                href={ASPECT_NPM}
-                className="ab-pn"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={at(wave)}
-              >
+              <Link href="/aspect-preview" className="ab-pn" style={at(wave)}>
                 aspect-preview
-              </a>
+              </Link>
               {rise(',', wave)}
             </span>
           </span>{' '}
@@ -493,14 +487,9 @@ export async function AboutPage({ locale }: { locale: string }) {
             <ul className="ab-jobs">
               <li className="ab-job">
                 <span className="ab-job__rule" aria-hidden="true" />
-                <a
-                  href={ASPECT_NPM}
-                  className="ab-job__n ab-job__n--code"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <Link href="/aspect-preview" className="ab-job__n ab-job__n--code">
                   aspect-preview
-                </a>
+                </Link>
                 <p className="ab-tx">{rise(t('work.aspect'))}</p>
                 <p className="ab-job__s">{rise(t('work.aspect_s'))}</p>
               </li>

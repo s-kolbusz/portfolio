@@ -1024,7 +1024,7 @@
       }
     ],
     "origin_fact": {
-      "key": "Powstał przy",
+      "key": "Z projektu",
       "value": "Zakofy"
     },
     "origin_title": "Skąd się wziął: Zakofy",
@@ -1035,12 +1035,12 @@
     "origin_cap_hero": "Szeroki baner na głównej Zakofy z nagłówkiem na zdjęciu.",
     "origin_cap_cards": "Karty wycieczek z tytułami ułożonymi na dole zdjęcia.",
     "walk_steps": [
-      "W banerze 21:9 wędkarz mieści się po lewej.",
-      "Z punktem na środku 1:1 i 9:16 go ucinają.",
+      "W kadrze 21:9 wędkarz mieści się po lewej.",
+      "Punkt ostrości na środku: 1:1 i 9:16 go ucinają.",
       "Przesuwam punkt ostrości na wędkarza.",
       "Teraz zostaje w kadrze w każdych proporcjach.",
-      "Długi nagłówek zachodzi mu na stopy.",
-      "Punkt ostrości niżej: nagłówek ląduje na skale."
+      "Długi nagłówek u dołu zasłania mu stopy.",
+      "Przesuwam punkt niżej. Nagłówek trafia na skałę."
     ],
     "decisions_title": "Trzy decyzje w kodzie",
     "d1": {
@@ -1053,7 +1053,7 @@
     },
     "d3": {
       "title": "Osobny komponent React bez Payloada",
-      "text": "Od 0.4.0 edytor działa też jako zwykły komponent React pod ścieżką payload-plugin-aspect-preview/playground. Test przechodzi graf importów w źródłach i paczce wynikowej, i kończy się błędem, jeśli ten punkt wejścia sięga po jakikolwiek pakiet Payloada. Dlatego demo na tej stronie uruchamia prawdziwy plugin, a nie makietę."
+      "text": "Od wersji 0.4.0 edytor działa też jako zwykły komponent Reacta bez Payloada, pod ścieżką payload-plugin-aspect-preview/playground. Test sprawdza graf importów w źródłach i w zbudowanej paczce. Zgłasza błąd, jeśli ten punkt wejścia prowadzi do dowolnej paczki Payloada. Dlatego demo na tej stronie uruchamia prawdziwy plugin, a nie makietę."
     },
     "install_title": "Instalacja i konfiguracja",
     "install_text": "Zainstaluj paczkę z npm i dodaj proporcje strony w konfiguracji Payloada. Wymaga Payload 3.85+, React 19 i Node 20.9+. Licencja MIT.",
@@ -1109,7 +1109,7 @@
       "copy": "Kopiuj",
       "copied": "Skopiowano"
     },
-    "photo_alt": "Wędkarz na skalnym brzegu nad morzem",
+    "photo_alt": "Wędkarz na półce z piaskowca po lewej, po prawej morze i załamująca się fala.",
     "photo_whole": "całe zdjęcie"
   }
 }

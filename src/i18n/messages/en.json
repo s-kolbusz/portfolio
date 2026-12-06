@@ -1044,12 +1044,12 @@
     "origin_cap_hero": "Zakofy homepage hero with a headline over the photo.",
     "origin_cap_cards": "Tour cards with the tour title over the bottom edge.",
     "walk_steps": [
-      "In the 21:9 hero, the fisherman fits in frame.",
-      "With the focal point centered, 1:1 and 9:16 cut him out.",
-      "Move the focal point onto the fisherman.",
-      "He now stays in frame across all three shapes.",
-      "A long headline runs over his feet.",
-      "Move the focal point down and the headline sits on the rock."
+      "In the 21:9 hero, the fisherman fits on the left.",
+      "Centered focal point: 1:1 and 9:16 cut him out.",
+      "I move the focal point onto the fisherman.",
+      "Now he stays in frame across all three shapes.",
+      "A long headline covers his feet in the hero.",
+      "I lower the focal point. Text sits on the rock."
     ],
     "decisions_title": "Three technical decisions",
     "d1": {
@@ -1118,7 +1118,7 @@
       "copy": "Copy",
       "copied": "Copied"
     },
-    "photo_alt": "A man fishing from a sandstone ledge by the sea",
+    "photo_alt": "Man fishing from a sandstone ledge on the left, a breaking wave on the right.",
     "photo_whole": "whole photo"
   }
 }
