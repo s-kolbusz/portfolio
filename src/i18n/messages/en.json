@@ -1120,5 +1120,120 @@
     },
     "photo_alt": "Man fishing from a sandstone ledge on the left, a breaking wave on the right.",
     "photo_whole": "whole photo"
+  },
+  "ready2orderPage": {
+    "meta_title": "ready2order · Case study",
+    "meta_description": "Six years on the product team behind a POS system for 10,000+ businesses in Austria and Germany: cutting the first-load bundle by 50%, rebuilding CashBook, and growing from React UI into PHP APIs and SQL.",
+    "bar_name": "ready2order",
+    "label": "Vienna (remote) · 2019–2025",
+    "title": "Why did the POS app take so long to start?",
+    "line": "For more than six years I worked remotely on the Vienna product team behind ready2order, a point-of-sale system used by 10,000+ cafés, shops, and salons across Austria and Germany.",
+    "facts": {
+      "role": "Role",
+      "role_v": "Frontend Engineer",
+      "role_n": "later PHP API & SQL too",
+      "mode": "Team",
+      "mode_v": "Salaried product team",
+      "mode_n": "FE · BE · QA, remote",
+      "period": "Years",
+      "period_v": "08/2019–12/2025",
+      "period_n": "Vienna",
+      "result": "Result",
+      "result_v": "−50% bundle",
+      "result_n": "on first load"
+    },
+    "receipt": {
+      "head": "ready2order · POS",
+      "lines": [
+        { "k": "Venues", "v": "10,000+ AT · DE" },
+        { "k": "Runtime", "v": "Android WebView" },
+        { "k": "Hardware", "v": "Mini POS + printer" },
+        { "k": "First load", "v": "−50% bundle" }
+      ]
+    },
+    "parts": {
+      "constraint": "Hardware",
+      "bundle": "Bundle −50%",
+      "cashbook": "CashBook",
+      "team": "Team"
+    },
+    "constraint": {
+      "heading_a": "One Android WebView app.",
+      "heading_b": " From phone browsers down to the entry-level receipt-printing POS.",
+      "p1": "The whole product shipped as a single web application inside Android WebView, giving it access to native hardware interfaces while keeping one codebase across terminals and phone browsers.",
+      "p2": "The baseline hardware was ready2order's cheapest all-in-one mini POS with a thermal printer and a very old Chrome WebView. As we migrated to newer JavaScript and more React, startup on those terminals slowed down noticeably—customers reported it and the team knew it.",
+      "bundle_label": "Full JS bundle",
+      "neck_label": "Old Chrome on mini POS",
+      "screen_label": "First register screen"
+    },
+    "bundle": {
+      "heading": "From research to half the payload",
+      "metric_label": "first-load bundle",
+      "blocks": {
+        "app": "App code",
+        "deps": "Dependencies",
+        "screens": "Screens",
+        "redux": "Redux",
+        "dead": "Dead code"
+      },
+      "screens_note": "loads only when opened",
+      "apollo_note": "Apollo already cached it",
+      "steps": [
+        {
+          "title": "Rewrote the Webpack config",
+          "text": "I owned the performance-optimization epic myself: starting with research and analysis, breaking work into tickets for team refinement, and shipping through Kanban."
+        },
+        {
+          "title": "Split off screens",
+          "text": "Non-initial views were split into separate chunks so each screen only downloads when a merchant opens it."
+        },
+        {
+          "title": "Removed Redux",
+          "text": "Dropped the store, actions, and reducers because Apollo Client already cached server data across the app."
+        },
+        {
+          "title": "Updated dependencies & cut dead code",
+          "text": "Upgraded libraries and trimmed unused paths. The first-load production bundle came down to half its size."
+        }
+      ]
+    },
+    "cashbook": {
+      "heading_a": "Bookkeeping wired straight to the register.",
+      "heading_b": " Sales and tips without manual entry.",
+      "p1": "I rebuilt the CashBook bookkeeping module in React and TypeScript on top of a new GraphQL API.",
+      "p2": "Sales and tips recorded on the terminal landed automatically in the ledger under Austrian and German VAT rules, including Fiskaly fiscal compliance in Germany.",
+      "p3": "It was built behind a feature flag in production, shipped with a self-serve trial flow, and turned on across venues through a staged rollout.",
+      "slip_head": "Receipt → CashBook",
+      "pos_col": "POS register",
+      "book_col": "CashBook",
+      "rows": [
+        { "from": "Register sale", "to": "Automatic revenue entry" },
+        { "from": "Tips", "to": "Separate ledger line" },
+        { "from": "VAT rates (AT / DE)", "to": "Matched to store country" },
+        { "from": "Fiscal signing (DE)", "to": "Fiskaly integration" }
+      ]
+    },
+    "team": {
+      "heading_a": "Six years on one team.",
+      "heading_b": " From React screens to PHP APIs and SQL.",
+      "intro": "The Vienna team split frontend, backend, and QA. Over six years my work grew from browser UI into backend changes too.",
+      "rows": [
+        {
+          "years": "2019–2021",
+          "title": "React logic and product screens",
+          "text": "Built modules in React, TypeScript, Apollo GraphQL, and Tailwind, wiring them to endpoints maintained by the backend engineers."
+        },
+        {
+          "years": "2021–2023",
+          "title": "Automated tests and code reviews",
+          "text": "Wrote Jest and React Testing Library suites, shared Cypress E2E coverage with QA, and ran peer code reviews."
+        },
+        {
+          "years": "2023–2025",
+          "title": "PHP API extensions and SQL migrations",
+          "text": "As the role matured, I picked up backend changes in PHP/GraphQL directly and wrote MySQL migrations alongside frontend work."
+        }
+      ]
+    }
   }
 }

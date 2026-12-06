@@ -391,6 +391,40 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
   )
 }
 
+/** Samples a standard cubic-bezier easing curve so multi-frame keyframes keep continuous velocity. */
+function bezierEase(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
+  const sample = (a: number, b: number, u: number) =>
+    3 * (1 - u) * (1 - u) * u * a + 3 * (1 - u) * u * u * b + u * u * u
+  return (t: number) => {
+    if (t <= 0) return 0
+    if (t >= 1) return 1
+    let lo = 0
+    let hi = 1
+    for (let k = 0; k < 12; k++) {
+      const mid = (lo + hi) * 0.5
+      if (sample(x1, x2, mid) < t) lo = mid
+      else hi = mid
+    }
+    return sample(y1, y2, (lo + hi) * 0.5)
+  }
+}
+
+/** Assigns reading-order line indices from element top offsets within a vertical tolerance. */
+function lineIndices(tops: number[], tolerance: number): number[] {
+  let row = 0
+  let rowTop = tops[0] ?? 0
+  return tops.map((top, idx) => {
+    if (idx > 0 && top - rowTop > tolerance) {
+      row += 1
+      rowTop = top
+    }
+    return row
+  })
+}
+
+const ARRIVAL_EASE = bezierEase(0.36, 0.04, 0.18, 1)
+const ARRIVAL_FRAMES = 24
+
 /**
  * The other half of going through a door: the page that was walked into takes the card's question
  * over as its own title. It starts where the question stood, at the card's size, and settles into
@@ -441,31 +475,50 @@ export function DoorArrival() {
     // a title that flows inline with more text has no box to move: each word flies on its own, from
     // where it stood on the card to its place in the title (owner, 2026-12-06: the words blinked)
     if (getComputedStyle(title).display === 'inline') {
+      holdWheel(1200)
+      const destSize = parseFloat(getComputedStyle(title).fontSize)
       const masks = [...title.children].filter((el): el is HTMLElement => el instanceof HTMLElement)
+      const rects = masks.map((mask) => mask.getBoundingClientRect())
+      const startRows = lineIndices(
+        (from.words ?? []).map((w) => w.top),
+        from.size * 0.6
+      )
+      const endRows = lineIndices(
+        rects.map((rect) => rect.top),
+        destSize * 0.6
+      )
       masks.forEach((mask, i) => {
         const start = from.words?.[i]
-        if (!start) return
+        const m = rects[i]
+        if (!start || !m) return
         const cs = getComputedStyle(mask)
         const padL = parseFloat(cs.paddingLeft)
         const padT = parseFloat(cs.paddingTop)
-        const m = mask.getBoundingClientRect()
         mask.style.transformOrigin = `${padL}px ${padT}px`
         const dx = start.left - m.left - padL
         const dy = start.top - m.top - padT
-        // across ahead of down: by 0.4 the words are in their places along the line but
-        // still on the card's lines, so a word coming up from the line below never runs into the one
-        // it joins
-        mask.animate(
-          [
-            { offset: 0, transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
-            {
-              offset: 0.4,
-              transform: `translate(${dx * 0.03}px, ${dy * 0.85}px) scale(${1 + (scale - 1) * 0.5})`,
-            },
-            { offset: 1, transform: 'none' },
-          ],
-          { duration: 750, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' }
-        )
+        // Words climbing up from a lower line bow gently beneath the line ahead on one continuous
+        // ease curve so no word hits the previous word's descender or brakes mid-air.
+        const rowsUp = Math.max(0, (startRows[i] ?? 0) - (endRows[i] ?? 0))
+        const arc = rowsUp * m.height * 0.55
+        const keyframes: Keyframe[] = Array.from({ length: ARRIVAL_FRAMES + 1 }, (_, step) => {
+          if (step === ARRIVAL_FRAMES) return { offset: 1, transform: 'none' }
+          const t = step / ARRIVAL_FRAMES
+          const p = ARRIVAL_EASE(t)
+          const x = (1 - p) * dx
+          const y = (1 - p) * dy + arc * 4 * p * (1 - p)
+          const s = scale + (1 - scale) * p
+          return {
+            offset: t,
+            transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(4)})`,
+          }
+        })
+        mask.animate(keyframes, {
+          duration: 980,
+          delay: i * 40,
+          fill: 'backwards',
+          easing: 'linear',
+        })
       })
       return
     }

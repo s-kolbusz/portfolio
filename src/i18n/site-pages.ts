@@ -3,7 +3,14 @@
  * (projects, services) still exists only in the old design, which lives at /legacy/<locale>
  * (owner, 2026-12-04). The CV moved here the same day.
  */
-export const SITE_PAGES = ['/about', '/agents', '/aspect-preview', '/cv', '/privacy'] as const
+export const SITE_PAGES = [
+  '/about',
+  '/agents',
+  '/aspect-preview',
+  '/ready2order',
+  '/cv',
+  '/privacy',
+] as const
 
 export function isSitePage(href: string) {
   const path = href.split('#')[0]

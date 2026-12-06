@@ -26,7 +26,14 @@ for (const locale of ['en', 'pl'] as const) {
 }
 
 test('the subpages are indexed at their own addresses', async ({ page }) => {
-  for (const path of ['/en/about', '/pl/agents', '/en/cv', '/pl/cv']) {
+  for (const path of [
+    '/en/about',
+    '/pl/agents',
+    '/en/ready2order',
+    '/pl/ready2order',
+    '/en/cv',
+    '/pl/cv',
+  ]) {
     await page.goto(path)
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index/)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -215,6 +222,7 @@ test("the home page's server HTML links to every built subpage, so crawlers find
     const html = await (await request.get(`/${locale}`)).text()
     expect(html).toContain(`href="/${locale}/about"`)
     expect(html).toContain(`href="/${locale}/agents"`)
+    expect(html).toContain(`href="/${locale}/ready2order"`)
   }
 })
 
@@ -228,6 +236,8 @@ test('every page of the new site shares its own card, and the card is served', a
     ['/pl/about', '/og/about-pl.png'],
     ['/en/agents', '/og/agents-en.png'],
     ['/pl/agents', '/og/agents-pl.png'],
+    ['/en/ready2order', '/og/ready2order-en.png'],
+    ['/pl/ready2order', '/og/ready2order-pl.png'],
     ['/en/cv', '/og/cv-en.png'],
     ['/pl/cv', '/og/cv-pl.png'],
     ['/en/aspect-preview', '/og/aspect-preview-en.png'],
@@ -247,6 +257,8 @@ test('the subpages carry their own schema node, joined to the person', async ({ 
   const pages = [
     ['/pl/about', 'ProfilePage', 'mainEntity'],
     ['/en/agents', 'WebPage', 'author'],
+    ['/en/ready2order', 'WebPage', 'author'],
+    ['/pl/ready2order', 'WebPage', 'author'],
   ]
   for (const [path, type, link] of pages) {
     const html = await (await request.get(path)).text()

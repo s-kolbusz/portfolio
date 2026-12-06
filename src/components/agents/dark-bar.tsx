@@ -12,21 +12,27 @@ export function DarkBar() {
     let raf = 0
     const check = () => {
       raf = 0
-      // a paper plate laid over the end of an ink part (rule 2's paper rises over the run) covers it:
-      // the ink part ends where the plate begins
-      const plates = Array.from(document.querySelectorAll<HTMLElement>('.ag-plate')).map(
-        (el) => el.getBoundingClientRect().top
-      )
-      const dark = Array.from(document.querySelectorAll<HTMLElement>('[data-dark]')).map((el) => {
+      // A paper plate laid over a dark part covers it in paint order; evaluate the topmost layer at
+      // each bar element's midpoint so sticky dark sections stacked underneath never win.
+      const layers = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '[data-dark], .ag-plate, [data-paper-plate], .r2op .sp-end'
+        )
+      ).map((el) => {
         const r = el.getBoundingClientRect()
-        const over = plates.filter((top) => top > r.top && top < r.bottom)
-        return { top: r.top, bottom: Math.min(r.bottom, ...over) }
+        return { top: r.top, bottom: r.bottom, dark: el.hasAttribute('data-dark') }
       })
       for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-adapt-theme]'))) {
         if (el.dataset.adaptTheme === 'pointer') continue
         const r = el.getBoundingClientRect()
         const y = r.top + r.height / 2
-        const on = dark.some((d) => y >= d.top && y < d.bottom)
+        let on = false
+        for (let i = layers.length - 1; i >= 0; i--) {
+          if (y >= layers[i].top && y < layers[i].bottom) {
+            on = layers[i].dark
+            break
+          }
+        }
         if (el.classList.contains('dark') !== on) el.classList.toggle('dark', on)
       }
     }

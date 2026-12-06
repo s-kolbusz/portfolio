@@ -35,6 +35,12 @@ const cards = [
       size: 84,
       name: NAME,
     },
+    {
+      file: `ready2order-${locale}.png`,
+      title: messages[locale].ready2orderPage.title,
+      size: 74,
+      name: NAME,
+    },
     { file: `cv-${locale}.png`, title: messages[locale].cv.title, size: 92, name: NAME },
     {
       file: `aspect-preview-${locale}.png`,

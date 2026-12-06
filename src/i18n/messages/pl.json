@@ -1111,5 +1111,120 @@
     },
     "photo_alt": "Wędkarz na półce z piaskowca po lewej, po prawej morze i załamująca się fala.",
     "photo_whole": "całe zdjęcie"
+  },
+  "ready2orderPage": {
+    "meta_title": "ready2order · Case study",
+    "meta_description": "Sześć lat w zespole produktu POS dla ponad 10 000 lokali w Austrii i Niemczech: redukcja bundla o 50% dla starszych kas, przebudowa CashBooka i droga od frontendu do API w PHP.",
+    "bar_name": "ready2order",
+    "label": "Wiedeń (zdalnie) · 2019–2025",
+    "title": "Dlaczego aplikacja POS tak długo się uruchamiała?",
+    "line": "Przez ponad sześć lat pracowałem zdalnie w zespole wiedeńskiej firmy ready2order nad systemem kasowym dla ponad 10 000 kawiarni, sklepów i salonów w Austrii i Niemczech.",
+    "facts": {
+      "role": "Rola",
+      "role_v": "Frontend Engineer",
+      "role_n": "później też API i migracje",
+      "mode": "Forma",
+      "mode_v": "Etat w zespole produktu",
+      "mode_n": "FE · BE · QA, zdalnie",
+      "period": "Lata",
+      "period_v": "08/2019–12/2025",
+      "period_n": "Wiedeń",
+      "result": "Wynik",
+      "result_v": "−50% bundla",
+      "result_n": "przy pierwszym ładowaniu"
+    },
+    "receipt": {
+      "head": "ready2order · POS",
+      "lines": [
+        { "k": "Lokale", "v": "10 000+ AT · DE" },
+        { "k": "Środowisko", "v": "Android WebView" },
+        { "k": "Sprzęt", "v": "Mini POS + drukarka" },
+        { "k": "Pierwszy start", "v": "−50% bundla" }
+      ]
+    },
+    "parts": {
+      "constraint": "Sprzęt",
+      "bundle": "Bundle −50%",
+      "cashbook": "CashBook",
+      "team": "Zespół"
+    },
+    "constraint": {
+      "heading_a": "Jedna aplikacja w Android WebView.",
+      "heading_b": " Od telefonu po najtańszą kasę z drukarką termiczną.",
+      "p1": "Cały system działał jako jedna aplikacja webowa w Android WebView. Dawało to dostęp do natywnych interfejsów sprzętu przy utrzymaniu jednego kodu dla kas i przeglądarek w telefonach.",
+      "p2": "Wyznacznikiem był najtańszy terminal all-in-one z drukarką termiczną i bardzo starą wersją Chrome. W miarę migracji na nowszy JavaScript i Reacta pierwszy start na tych kasach mocno zwolnił — zgłaszali to klienci i wiedział o tym cały zespół.",
+      "bundle_label": "Cały bundle JS",
+      "neck_label": "Stary Chrome w mini POS",
+      "screen_label": "Pierwszy ekran kasy"
+    },
+    "bundle": {
+      "heading": "Od analizy do połowy rozmiaru",
+      "metric_label": "pierwsze ładowanie",
+      "blocks": {
+        "app": "Kod aplikacji",
+        "deps": "Zależności",
+        "screens": "Ekrany",
+        "redux": "Redux",
+        "dead": "Martwy kod"
+      },
+      "screens_note": "ładują się dopiero po otwarciu",
+      "apollo_note": "dane były już w cache Apollo",
+      "steps": [
+        {
+          "title": "Przepisana konfiguracja Webpacka",
+          "text": "Sam poprowadziłem epic optymalizacji wydajności: od researchu i analizy przez rozbicie na zadania i refinement z zespołem po wdrożenie w kanbanie."
+        },
+        {
+          "title": "Wydzielone ekrany",
+          "text": "Widoki poza ekranem startowym zostały rozdzielone tak, żeby każdy ładował się dopiero wtedy, gdy kasjer faktycznie go otwiera."
+        },
+        {
+          "title": "Usunięty Redux",
+          "text": "Wyrzuciłem cały store, akcje i reducery — aplikacja trzymała już dane z serwera w cache Apollo."
+        },
+        {
+          "title": "Odświeżone zależności i martwy kod",
+          "text": "Zaktualizowałem biblioteki i wyciąłem nieużywane ścieżki. Pierwsza paczka produkcyjna zmniejszyła się o połowę."
+        }
+      ]
+    },
+    "cashbook": {
+      "heading_a": "Mała księgowość spięta z kasą.",
+      "heading_b": " Sprzedaż i napiwki bez ręcznego przepisywania.",
+      "p1": "Przebudowałem od zera moduł CashBook w Reactcie i TypeScripcie połączony z nowym API w GraphQL.",
+      "p2": "Każda sprzedaż i napiwek z kasy automatycznie trafiały do księgowości według stawek VAT w Austrii i Niemczech oraz wymogów Fiskaly.",
+      "p3": "Nowy moduł powstawał za feature flagą w produkcyjnym kodzie, dostał pełne flow okresu próbnego i wchodził do lokali stopniowo (staged rollout).",
+      "slip_head": "Kassenbon → CashBook",
+      "pos_col": "Kasa POS",
+      "book_col": "CashBook",
+      "rows": [
+        { "from": "Sprzedaż z terminala", "to": "Automatyczny zapis przychodu" },
+        { "from": "Napiwki", "to": "Osobna pozycja w księdze" },
+        { "from": "Stawki VAT (AT / DE)", "to": "Zgodne z krajem lokalu" },
+        { "from": "Podpis fiskalny (DE)", "to": "Integracja z Fiskaly" }
+      ]
+    },
+    "team": {
+      "heading_a": "Sześć lat w jednym zespole.",
+      "heading_b": " Od Reacta do zmian w API i SQL.",
+      "intro": "Zespół w Wiedniu dzielił się na frontend, backend i QA. Przez sześć lat mój zakres pracy przesuwał się z samej warstwy widoku w stronę całego stosu.",
+      "rows": [
+        {
+          "years": "2019–2021",
+          "title": "Logika i widoki w Reactcie",
+          "text": "Budowałem moduły w Reactcie, TypeScripcie, Apollo GraphQL i Tailwindzie, łącząc je z endpointami przygotowywanymi przez backend."
+        },
+        {
+          "years": "2021–2023",
+          "title": "Testy i code review",
+          "text": "Pisałem testy w Jest i React Testing Library, współtworzyłem testy E2E w Cypressie z QA i prowadziłem przeglądy kodu."
+        },
+        {
+          "years": "2023–2025",
+          "title": "API w PHP i migracje SQL",
+          "text": "W miarę rozwoju roli dokładałem brakujące zmiany bezpośrednio po stronie API w PHP/GraphQL i pisałem migracje bazy MySQL."
+        }
+      ]
+    }
   }
 }
