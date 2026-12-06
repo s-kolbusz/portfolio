@@ -35,7 +35,7 @@ TypeScript, React, Next.js, Astro, Svelte, GraphQL / Apollo Client, Tailwind CSS
 
 ## Work
 
-- **payload-plugin-aspect-preview** — Open-source Payload CMS plugin: crop a photo once, set its focal point, and preview the crop across every page layout. npm: https://www.npmjs.com/package/payload-plugin-aspect-preview · source: https://github.com/s-kolbusz/payload-plugin-aspect-preview
+- **payload-plugin-aspect-preview** — Open-source Payload CMS plugin: crop a photo once, set its focal point, and preview the crop across every page layout. Case study: https://kolbusz.xyz/en/aspect-preview · npm: https://www.npmjs.com/package/payload-plugin-aspect-preview · source: https://github.com/s-kolbusz/payload-plugin-aspect-preview
 - **Airchos** (in development) — A quality-gate harness for AI coding agents: an agent cannot report done until deterministic checks pass, enforced at end of turn, on commit, in CI and on deploy, the same way in Claude Code and Codex
 - **ready2order** — Frontend Software Engineer on a POS SaaS used by 10,000+ businesses in Austria and Germany (2019–2025); cut the production bundle by 50%
 - **stronypodhale.pl** — Founder of a web studio for small businesses in Podhale; its client work (Zakofy, Your Krakow Travel, Wellezza, KAF Garage and others) is described at https://stronypodhale.pl/#realizacje
@@ -45,7 +45,8 @@ TypeScript, React, Next.js, Astro, Svelte, GraphQL / Apollo Client, Tailwind CSS
 - Portfolio: https://kolbusz.xyz/en
 - About: https://kolbusz.xyz/en/about
 - How I work with AI agents: https://kolbusz.xyz/en/agents
-- Polish version: https://kolbusz.xyz/pl · Kim jestem: https://kolbusz.xyz/pl/about · Jak pracuję z agentami: https://kolbusz.xyz/pl/agents
+- payload-plugin-aspect-preview case study: https://kolbusz.xyz/en/aspect-preview
+- Polish version: https://kolbusz.xyz/pl · Kim jestem: https://kolbusz.xyz/pl/about · Jak pracuję z agentami: https://kolbusz.xyz/pl/agents · payload-plugin-aspect-preview: https://kolbusz.xyz/pl/aspect-preview
 - CV: https://kolbusz.xyz/en/cv
 - Studio: https://stronypodhale.pl/
 - LinkedIn: https://linkedin.com/in/skolbusz

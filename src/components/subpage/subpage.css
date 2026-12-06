@@ -302,6 +302,14 @@ html[data-door-in] .sp-open h1 .sp-word > span,
 .sp-open h1[data-arrived] .sp-word > span {
   animation: none;
 }
+/* a framed card's frame, opening with the veil (same time and curve) */
+.sp-door__frame {
+  position: absolute;
+  box-sizing: border-box;
+  transition-property: left, top, width, height;
+  transition-duration: 0.62s;
+  transition-timing-function: cubic-bezier(0.7, 0, 0.15, 1);
+}
 /* the card's question rides in the veil, where it stood on the card */
 .sp-door__words {
   position: absolute;

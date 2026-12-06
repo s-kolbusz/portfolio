@@ -230,6 +230,8 @@ test('every page of the new site shares its own card, and the card is served', a
     ['/pl/agents', '/og/agents-pl.png'],
     ['/en/cv', '/og/cv-en.png'],
     ['/pl/cv', '/og/cv-pl.png'],
+    ['/en/aspect-preview', '/og/aspect-preview-en.png'],
+    ['/pl/aspect-preview', '/og/aspect-preview-pl.png'],
   ]
   for (const [path, card] of cards) {
     const html = await (await request.get(path)).text()

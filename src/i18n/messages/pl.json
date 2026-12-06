@@ -998,5 +998,118 @@
       "final_c": "decyduję ja.",
       "onward": "Dokąd stąd: <b>Airchos</b>, ta sama zasada, czyli weryfikacja oddana narzędziom, jako osobny projekt."
     }
+  },
+  "aspectPage": {
+    "meta_title": "payload-plugin-aspect-preview — plugin dla Payload CMS",
+    "meta_description": "Podgląd kadrów na żywo w panelu Payload CMS. Plugin stworzony dla Zakofy: punkt ostrości po przycięciu, strefy tekstu i wersja w czystym React.",
+    "open_label": "Plugin open source · Payload CMS",
+    "open_title": "Podgląd proporcji zdjęcia w Payloadzie",
+    "open_line": "Plugin do Payload CMS, który w panelu pokazuje jedno zdjęcie we wszystkich proporcjach strony. Edytor przesuwa punkt ostrości lub kadr i od razu widzi efekt.",
+    "facts": [
+      {
+        "key": "Rola",
+        "value": "Autor projektu"
+      },
+      {
+        "key": "Wydanie 0.1.0",
+        "value": "11 lipca 2026"
+      },
+      {
+        "key": "Aktualna",
+        "value": "0.4.0 (17 listopada 2026)"
+      },
+      {
+        "key": "Licencja",
+        "value": "MIT"
+      }
+    ],
+    "origin_fact": {
+      "key": "Z projektu",
+      "value": "Zakofy"
+    },
+    "origin_title": "Skąd się wziął: Zakofy",
+    "origin_text": [
+      "W 2026 roku zbudowałem Zakofy — stronę z prywatnymi wycieczkami w Tatry na Next.js i Payload CMS. To samo zdjęcie trafia tam w szeroki baner na głównej z nagłówkiem, w karty wycieczek z tytułem na dole i w wąski pion na telefonach.",
+      "Payload ma kadr i punkt ostrości, ale w panelu nie widać, jak zdjęcie ułoży się w tych proporcjach ani co zasłoni tekst. Edytorzy widzieli to dopiero po publikacji."
+    ],
+    "origin_cap_hero": "Szeroki baner na głównej Zakofy z nagłówkiem na zdjęciu.",
+    "origin_cap_cards": "Karty wycieczek z tytułami ułożonymi na dole zdjęcia.",
+    "walk_steps": [
+      "W kadrze 21:9 wędkarz mieści się po lewej.",
+      "Punkt ostrości na środku: 1:1 i 9:16 go ucinają.",
+      "Przesuwam punkt ostrości na wędkarza.",
+      "Teraz zostaje w kadrze w każdych proporcjach.",
+      "Długi nagłówek u dołu zasłania mu stopy.",
+      "Przesuwam punkt niżej. Nagłówek trafia na skałę."
+    ],
+    "decisions_title": "Trzy decyzje w kodzie",
+    "d1": {
+      "title": "Przeliczanie punktu ostrości na przycięty kadr",
+      "text": "Payload najpierw przycina zdjęcie, a punkt ostrości czyta jako ułamek tego kadru. Wersja 0.1.0 zapisywała go względem całego zdjęcia — podgląd w panelu się zgadzał, ale obraz na stronie był przesunięty. Od 0.2.0 mały, przetestowany moduł przelicza współrzędne na kadr przy zapisie i z powrotem przy odczycie."
+    },
+    "d2": {
+      "title": "Strefy tekstu z zakresem minimalnym i maksymalnym",
+      "text": "W 0.3.0 dodałem nakładki tekstowe. Programista podaje krawędź, stałą strefę tekstu i najgorszy wariant, na przykład tytuł na trzy linie. Podgląd rysuje pas pełny dla minimum i kreskowany do przerywanej linii dla maksimum, a zdjęcie przesuwa się pod spodem. Błędna konfiguracja blokuje start Payloada i wskazuje proporcje oraz nakładkę."
+    },
+    "d3": {
+      "title": "Osobny komponent React bez Payloada",
+      "text": "Od wersji 0.4.0 edytor działa też jako zwykły komponent Reacta bez Payloada, pod ścieżką payload-plugin-aspect-preview/playground. Test sprawdza graf importów w źródłach i w zbudowanej paczce. Zgłasza błąd, jeśli ten punkt wejścia prowadzi do dowolnej paczki Payloada. Dlatego demo na tej stronie uruchamia prawdziwy plugin, a nie makietę."
+    },
+    "install_title": "Instalacja i konfiguracja",
+    "install_text": "Zainstaluj paczkę z npm i dodaj proporcje strony w konfiguracji Payloada. Wymaga Payload 3.85+, React 19 i Node 20.9+. Licencja MIT.",
+    "releases_title": "Historia wydań",
+    "releases": [
+      {
+        "v": "0.1.0",
+        "line": "Pierwsze wydanie: sześć domyślnych proporcji i siatka podglądów."
+      },
+      {
+        "v": "0.2.0",
+        "line": "Przeliczanie punktu ostrości względem kadru przy zapisie."
+      },
+      {
+        "v": "0.2.2",
+        "line": "Własne proporcje z konfiguracji trafiają już do edytora."
+      },
+      {
+        "v": "0.2.3",
+        "line": "Przejście na czysty CSS ze zmiennymi zamiast Sass Payloada."
+      },
+      {
+        "v": "0.3.0",
+        "line": "Strefy tekstu na zdjęciu z walidacją przy starcie Payloada."
+      },
+      {
+        "v": "0.4.0",
+        "line": "Komponent playground bez Payloada, pilnowany testem importów."
+      }
+    ],
+    "faq_title": "Najczęstsze pytania",
+    "faq": [
+      {
+        "q": "Kiedy warto użyć tego pluginu?",
+        "a": "Gdy jedno zdjęcie pojawia się na stronie w kilku proporcjach — od szerokiego banera po karty i pion na telefonie — albo gdy na zdjęciu leży tekst i edytor musi pilnować, żeby nic ważnego nie zniknęło."
+      },
+      {
+        "q": "Czym to się różni od kadru i punktu ostrości w Payloadzie?",
+        "a": "W Payloadzie przycinasz zdjęcie i ustawiasz punkt ostrości, ale widzisz tylko jeden obraz. Plugin dokłada obok siatkę podglądów w proporcjach Twojej strony, aktualizowaną na żywo już przed pierwszym zapisem."
+      },
+      {
+        "q": "Czy plugin tworzy osobny plik dla każdych proporcji?",
+        "a": "Nie. Nie generuje nowych plików ani nie jest podglądem całej strony. Pokazuje wyłącznie, jak jeden kadr i jeden punkt ostrości układają się w wybranych proporcjach."
+      },
+      {
+        "q": "Czy podgląd w panelu będzie zgodny ze stroną?",
+        "a": "Tak, pod warunkiem że frontend wyświetla te same proporcje przez object-fit: cover i korzysta z punktu ostrości zapisanego przez Payloada. Podgląd odwzorowuje dokładnie takie kadrowanie."
+      }
+    ],
+    "links": {
+      "github": "GitHub",
+      "npm": "npm",
+      "copy": "Kopiuj",
+      "copied": "Skopiowano"
+    },
+    "photo_alt": "Wędkarz na półce z piaskowca po lewej, po prawej morze i załamująca się fala.",
+    "photo_whole": "całe zdjęcie"
   }
 }

@@ -150,6 +150,20 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
           color: cs.color,
         })
         veil.appendChild(words)
+        // where each word of the question stands, for a next page whose title flows inline with
+        // more text and so can only be flown word by word (About: "Nie wierzę na słowo. Zakopane…")
+        const at: { left: number; top: number }[] = []
+        const walk = document.createTreeWalker(question, NodeFilter.SHOW_TEXT)
+        for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+          const text = node.textContent ?? ''
+          for (const m of text.matchAll(/\S+/g)) {
+            const range = document.createRange()
+            range.setStart(node, m.index)
+            range.setEnd(node, m.index + m[0].length)
+            const w = range.getBoundingClientRect()
+            at.push({ left: w.left, top: w.top })
+          }
+        }
         sessionStorage.setItem(
           'door-title',
           JSON.stringify({
@@ -159,10 +173,27 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
             left: q.left,
             top: q.top,
             size: parseFloat(cs.fontSize),
+            words: at,
           })
         )
         // the next page's opening words must not rise again: the title arrives already set
         document.documentElement.dataset.doorIn = String(Date.now())
+      }
+      // a card with a frame (one on paper, against paper) keeps it while it grows: the frame opens
+      // with the veil to the screen's edges instead of vanishing as the veil covers the card
+      const edge = card ? getComputedStyle(card) : null
+      let frame: HTMLDivElement | null = null
+      if (r && edge && parseFloat(edge.borderTopWidth) > 0) {
+        frame = document.createElement('div')
+        frame.className = 'sp-door__frame'
+        Object.assign(frame.style, {
+          border: `${edge.borderTopWidth} solid ${edge.borderTopColor}`,
+          left: `${r.left}px`,
+          top: `${r.top}px`,
+          width: `${r.width}px`,
+          height: `${r.height}px`,
+        })
+        veil.appendChild(frame)
       }
       document.body.appendChild(veil)
       // if the next page never comes, the veil does not stay over this one
@@ -171,6 +202,8 @@ export function Door({ next, peek }: { next: DoorTarget; peek: ReactNode }) {
       // settle its starting place (a forced style read), then open: no animation frames needed
       void veil.getBoundingClientRect()
       veil.style.clipPath = 'inset(0px 0px 0px 0px)'
+      if (frame)
+        Object.assign(frame.style, { left: '0px', top: '0px', width: `${vw}px`, height: `${vh}px` })
       window.clearTimeout(pendingPush)
       pendingPush = window.setTimeout(() => {
         pendingPush = 0
@@ -375,7 +408,14 @@ export function DoorArrival() {
       return
     }
     sessionStorage.removeItem('door-title')
-    let from: { path: string; at: number; left: number; top: number; size: number }
+    let from: {
+      path: string
+      at: number
+      left: number
+      top: number
+      size: number
+      words?: { left: number; top: number }[]
+    }
     try {
       from = JSON.parse(raw)
     } catch {
@@ -386,7 +426,8 @@ export function DoorArrival() {
       delete document.documentElement.dataset.doorIn
       return
     }
-    const title = document.querySelector<HTMLElement>('.sp-open h1')
+    // the shared opening's title, or a page's own opening title that marks itself for the door
+    const title = document.querySelector<HTMLElement>('.sp-open h1, h1[data-door-title]')
     // the title's words are already set: mark it before anything reads its style, so their rise never
     // starts; the page-wide flag that covered the swap can go, as the mark lasts as long as this title
     // (dropping only the flag restarted the rise on the next scroll: owner, 2026-11-29)
@@ -395,15 +436,47 @@ export function DoorArrival() {
     if (!title || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     window.scrollTo(0, 0)
     holdWheel(900)
-    const r = title.getBoundingClientRect()
     const scale = from.size / parseFloat(getComputedStyle(title).fontSize)
+    const fly = { duration: 750, easing: 'cubic-bezier(0.6, 0, 0.15, 1)' }
+    // a title that flows inline with more text has no box to move: each word flies on its own, from
+    // where it stood on the card to its place in the title (owner, 2026-12-06: the words blinked)
+    if (getComputedStyle(title).display === 'inline') {
+      const masks = [...title.children].filter((el): el is HTMLElement => el instanceof HTMLElement)
+      masks.forEach((mask, i) => {
+        const start = from.words?.[i]
+        if (!start) return
+        const cs = getComputedStyle(mask)
+        const padL = parseFloat(cs.paddingLeft)
+        const padT = parseFloat(cs.paddingTop)
+        const m = mask.getBoundingClientRect()
+        mask.style.transformOrigin = `${padL}px ${padT}px`
+        const dx = start.left - m.left - padL
+        const dy = start.top - m.top - padT
+        // across ahead of down: by 0.4 the words are in their places along the line but
+        // still on the card's lines, so a word coming up from the line below never runs into the one
+        // it joins
+        mask.animate(
+          [
+            { offset: 0, transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+            {
+              offset: 0.4,
+              transform: `translate(${dx * 0.03}px, ${dy * 0.85}px) scale(${1 + (scale - 1) * 0.5})`,
+            },
+            { offset: 1, transform: 'none' },
+          ],
+          { duration: 750, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' }
+        )
+      })
+      return
+    }
+    const r = title.getBoundingClientRect()
     title.style.transformOrigin = '0 0'
     title.animate(
       [
         { transform: `translate(${from.left - r.left}px, ${from.top - r.top}px) scale(${scale})` },
         { transform: 'none' },
       ],
-      { duration: 750, easing: 'cubic-bezier(0.6, 0, 0.15, 1)' }
+      fly
     )
   }, [path])
   return null
