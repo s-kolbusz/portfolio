@@ -53,7 +53,7 @@ describe('externalProjectRedirects', () => {
       statusCode: 301,
     })
     // the redesign's own pages are never sent away
-    for (const page of ['/about', '/agents', '/cv', '/privacy']) {
+    for (const page of ['/about', '/agents', '/ready2order', '/cv', '/privacy']) {
       expect(redirects.some((r) => r.source === `/:locale(en|pl)${page}`)).toBe(false)
     }
   })

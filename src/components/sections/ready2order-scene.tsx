@@ -537,7 +537,7 @@ export function Ready2orderScene() {
 
   const STEP_KEYS = ['one', 'apart', 'fates', 'half'] as const
   const door = (
-    <Link href="/projects/ready2order" className="r2o-door">
+    <Link href="/ready2order" className="r2o-door">
       {t('door')} <span aria-hidden="true">→</span>
     </Link>
   )
