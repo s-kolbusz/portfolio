@@ -758,10 +758,17 @@
   letter-spacing: 0.08em;
 }
 
-/* 0.2.0: the crop comes in, the focal point stays on him and is counted again */
+/* 0.2.0: the whole photo and its crop on the left, the page's narrow card on the right. In units
+   of the square's side S: the square is S, a gap .06S, the card .42S wide and S tall. */
 .apx-focal {
   /* held on screen beside its code: never taller than a short laptop leaves room for */
-  width: min(100%, 440px, 42vh);
+  width: min(100%, 560px, 62vh);
+  aspect-ratio: 1.48;
+}
+.apx-focal__full {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
   aspect-ratio: 1;
 }
 .apx-focal__photo {
@@ -781,15 +788,6 @@
   position: absolute;
   inset: 0 0 0 20%;
   border: 2px solid #fbf9f4;
-  transform-origin: 100% 50%;
-}
-.apx-focal__ruler {
-  position: absolute;
-  left: 0;
-  width: 30%;
-  height: 2px;
-  margin-top: -1px;
-  background: #8fe3b8;
   transform-origin: 100% 50%;
 }
 .apx-focal__cross {
@@ -815,6 +813,35 @@
 .apx-focal__read b {
   font-weight: 400;
   color: #8fe3b8;
+}
+.apx-focal__card {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 28.378%; /* .42S of 1.48S */
+  overflow: hidden;
+  background: #1d1a16;
+  outline: 2px solid #fbf9f4;
+  outline-offset: -2px;
+}
+.apx-focal__tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 6px;
+  background: var(--sys-ink);
+  color: #fbf9f4;
+}
+/* the whole photo at the square's scale, its crop's left edge (.2S) on the card's left edge; the
+   scroll moves it by focalX: the card shows .42S of the crop's .8S, so it slides .38S times focalX */
+.apx-focal__crop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -47.619%; /* -.2S of .42S */
+  width: 423.28%; /* 1.778S of .42S */
+  background: 0 50% / 100% 100% no-repeat;
+  /* at rest (no motion) where 0.2.0's 12.5 puts it */
+  transform: translateX(-2.672%);
 }
 .apx-codebox {
   position: relative;

@@ -7,21 +7,33 @@ import { PHOTO } from './photo'
  */
 
 /**
- * 0.2.0: the focal point keeps its place on the fisherman while the crop comes in, and its number
- * is counted again in the crop's terms, 30 to 12.5. The photo fills a square by its height from the
- * left, which puts him at 30% of the width, as the code's numbers say.
+ * 0.2.0: what the wrong number did on a page. On the left the whole photo with the editor's point on
+ * the fisherman, then Payload's crop. On the right the page's narrow card, which places the cropped
+ * image by focalX: 0.1.0 handed it 30 (a share of the whole photo) and cut him off at the edge; 0.2.0
+ * counts it again in the crop's terms, 12.5, and the card brings him back. The photo fills the
+ * square by its height from the left, which puts him at 30% of its width, as the code's numbers say.
  */
 export function FocalScene() {
+  const photo = { backgroundImage: `url(${PHOTO.src})` }
   return (
     <div className="apx-scene apx-focal" data-scene="focal" aria-hidden="true">
-      <div className="apx-focal__photo" style={{ backgroundImage: `url(${PHOTO.src})` }} />
-      <div className="apx-focal__out" data-part="out" />
-      <div className="apx-focal__frame" data-part="frame" />
-      <div className="apx-focal__ruler" data-part="ruler" style={{ top: `${PHOTO.subject.y}%` }} />
-      <div className="apx-focal__cross" data-part="cross" style={{ top: `${PHOTO.subject.y}%` }} />
-      <p className="apx-focal__read">
-        focalX = <b data-count="30:12.5">12.5</b>
-      </p>
+      <div className="apx-focal__full">
+        <div className="apx-focal__photo" style={photo} />
+        <div className="apx-focal__out" data-part="out" />
+        <div className="apx-focal__frame" data-part="frame" />
+        <div
+          className="apx-focal__cross"
+          data-part="cross"
+          style={{ top: `${PHOTO.subject.y}%` }}
+        />
+        <p className="apx-focal__read">
+          focalX = <b data-count="30:12.5">12.5</b>
+        </p>
+      </div>
+      <div className="apx-focal__card" data-part="card">
+        <div className="apx-focal__crop" data-part="crop" style={photo} />
+        <span className="apx-focal__tag">page</span>
+      </div>
     </div>
   )
 }

@@ -307,33 +307,40 @@ export function AspectMotion() {
         }
         const show = scene.closest('.apx-dec__show, .apx-graph')
         if (scene.dataset.scene === 'focal') {
-          // the point first, then the crop comes in and the point is counted again in its terms
+          // the editor's point, then Payload's crop, then the page's card: placed with 0.1.0's 30 it
+          // cuts him off; counted again to 12.5 it brings him back
           go(
             parts('cross')[0],
             seg(0.02, 0.12, { transform: 'scale(0)' }, { transform: 'scale(1)' }, POP)
           )
-          go(parts('ruler')[0], [
-            { offset: 0, transform: 'scaleX(0)' },
-            { offset: 0.06, transform: 'scaleX(0)', easing: SETTLE },
-            { offset: 0.16, transform: 'scaleX(1)' },
-            { offset: 0.2, transform: 'scaleX(1)', easing: OPEN },
-            { offset: 0.5, transform: 'scaleX(0.3333)' },
-            { offset: 1, transform: 'scaleX(0.3333)' },
-          ])
           go(
             parts('out')[0],
-            seg(0.2, 0.5, { transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }, OPEN)
+            seg(0.14, 0.34, { transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }, OPEN)
           )
           go(
             parts('frame')[0],
-            seg(0.2, 0.5, { transform: 'scaleX(1.25)' }, { transform: 'scaleX(1)' }, OPEN)
+            seg(0.14, 0.34, { transform: 'scaleX(1.25)' }, { transform: 'scaleX(1)' }, OPEN)
           )
+          go(
+            parts('card')[0],
+            seg(
+              0.36,
+              0.5,
+              { clipPath: 'inset(0% 0% 0% 100%)' },
+              { clipPath: 'inset(0% 0% 0% 0%)' },
+              SETTLE
+            )
+          )
+          // the card shows .42 of the crop's .8 (in the square's sides): focalX f slides the photo
+          // .38 f of the square, which is 21.375% f of the photo's own width; linear, as the count
+          const at = (f: number) => ({ transform: `translateX(${(-21.375 * f).toFixed(3)}%)` })
+          go(parts('crop')[0], seg(0.55, 0.85, at(0.3), at(0.125), 'linear'))
           const n = scene.querySelector<HTMLElement>('[data-count]')
           if (n) {
             const [v0, v1] = (n.dataset.count ?? '').split(':').map(Number)
-            counts.push({ el: n, from, to, a: 0.5, b: 0.8, v: [v0, v1] })
+            counts.push({ el: n, from, to, a: 0.55, b: 0.85, v: [v0, v1] })
           }
-          // the code's line for what the scene shows: the whole photo, then the crop
+          // the code's line for what the card shows: 0.1.0's number, then 0.2.0's as the count starts
           const pre = show?.querySelector<HTMLElement>('pre')
           const mark = show?.querySelector<HTMLElement>('[data-mark]')
           if (pre && mark) {
@@ -346,11 +353,11 @@ export function AspectMotion() {
               mark,
               [
                 { offset: 0, transform: 'translateY(0px) scaleX(0)' },
-                { offset: 0.14, transform: 'translateY(0px) scaleX(0)', easing: SETTLE },
-                { offset: 0.2, transform: 'translateY(0px) scaleX(1)' },
-                { offset: 0.5, transform: 'translateY(0px) scaleX(1)', easing: OPEN },
+                { offset: 0.36, transform: 'translateY(0px) scaleX(0)', easing: SETTLE },
+                { offset: 0.42, transform: 'translateY(0px) scaleX(1)' },
+                { offset: 0.55, transform: 'translateY(0px) scaleX(1)', easing: OPEN },
                 {
-                  offset: 0.56,
+                  offset: 0.6,
                   transform: `translateY(${((l1 - l0) * lh).toFixed(1)}px) scaleX(1)`,
                 },
                 { offset: 1, transform: `translateY(${((l1 - l0) * lh).toFixed(1)}px) scaleX(1)` },
