@@ -153,7 +153,9 @@ function AboutOpen({
   return (
     <section className="ab-open" data-sp-stop>
       <div className="ab-para">
-        <h1 className="ab-para__t">{rise(title, wave)}</h1>{' '}
+        <h1 className="ab-para__t" data-door-title>
+          {rise(title, wave)}
+        </h1>{' '}
         <p className="ab-para__f">
           <span className="ab-ph">{tail(`${w.from}.`, wave, from)}</span>{' '}
           <span className="ab-ph">{tail(`${w.job}.`, wave, job)}</span>{' '}

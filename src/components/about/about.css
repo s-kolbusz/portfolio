@@ -243,6 +243,12 @@
     animation-delay: calc(0.1s + var(--i) * 45ms);
   }
 }
+/* coming through a door the title's words fly in from the card (door.tsx, DoorArrival): they are
+   already set and do not rise */
+html[data-door-in] .ab-para__t .ab-w > span,
+.ab-para__t[data-arrived] .ab-w > span {
+  animation: none;
+}
 /* the word starts wholly under its mask, past the room the mask leaves for accents and descenders */
 @keyframes ab-rise {
   from {
