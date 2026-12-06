@@ -37,6 +37,10 @@ const tracker = `(() => {
   q.onError = (e) => {
     // A foreign script's error the browser hides; the SDK drops it anyway.
     if (!e.error && /^Script error\\.?$/.test(e.message)) return;
+    // Worker and uncaught script events can arrive with e.error == null; keep their source site.
+    if (!e.error && e.filename) {
+      crumb({ category: 'error.source', level: 'error', data: { filename: e.filename, lineno: e.lineno, colno: e.colno } });
+    }
     keep(e.error || new Error(e.message));
   };
   q.onRejection = (e) => keep(e.reason);

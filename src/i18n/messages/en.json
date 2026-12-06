@@ -727,6 +727,12 @@
       "tail": "",
       "line": "Why did the POS app take so long to start?",
       "peek": "Why did the POS app take so long to start?"
+    },
+    "aspect-preview": {
+      "title": "aspect-preview",
+      "tail": "",
+      "line": "Live aspect-ratio previews for Payload CMS editors.",
+      "peek": "Live aspect-ratio previews for Payload"
     }
   },
   "aboutPage": {

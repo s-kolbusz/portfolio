@@ -35,9 +35,14 @@ describe('ready2order-data parsers', () => {
 })
 
 describe('subpage door chain with ready2order', () => {
-  it('links about -> agents -> ready2order -> about as built subpages', () => {
+  it('links about -> agents -> ready2order -> aspect-preview -> about as built subpages', () => {
     expect(nextSubpage('about')).toEqual({ key: 'agents', href: '/agents', built: true })
     expect(nextSubpage('agents')).toEqual({ key: 'ready2order', href: '/ready2order', built: true })
-    expect(nextSubpage('ready2order')).toEqual({ key: 'about', href: '/about', built: true })
+    expect(nextSubpage('ready2order')).toEqual({
+      key: 'aspect-preview',
+      href: '/aspect-preview',
+      built: true,
+    })
+    expect(nextSubpage('aspect-preview')).toEqual({ key: 'about', href: '/about', built: true })
   })
 })

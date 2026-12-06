@@ -13,6 +13,7 @@ import {
   SubpageFrame,
   SubpageOpen,
 } from '@/components/subpage/subpage-frame'
+import { nextSubpage } from '@/data/subpages'
 
 import { AspectMotion } from './aspect-motion'
 import { CopyCommand } from './copy-command'
@@ -117,6 +118,7 @@ export async function AspectPage({ locale }: { locale: string }) {
   const steps = t.raw('walk_steps') as string[]
   const releases = t.raw('releases') as { v: string; line: string }[]
   const faq = t.raw('faq') as { q: string; a: string }[]
+  const next = nextSubpage('aspect-preview')
   const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' })
 
   return (
@@ -338,23 +340,27 @@ export async function AspectPage({ locale }: { locale: string }) {
       <AspectMotion />
 
       <SubpageEnd
-        next={{
-          href: '/about',
-          built: true,
-          title: ts('about.title'),
-          tail: ts('about.tail'),
-          line: ts('about.line'),
-        }}
+        next={
+          next && {
+            href: next.href,
+            built: next.built,
+            title: ts(`${next.key}.title`),
+            tail: ts(`${next.key}.tail`),
+            line: ts(`${next.key}.line`),
+          }
+        }
         peek={
-          // a glimpse of the next page as it opens: About starts on paper, so the card is paper too
-          // and its question grows into About's title when the reader goes through
-          <div className="apx-peek">
-            <p className="sp-label">
-              {ts('about.title')}
-              {ts('about.tail')}
-            </p>
-            <p className="apx-peek__q">{ts('about.peek')}</p>
-          </div>
+          next && (
+            // a glimpse of the next page as it opens: About starts on paper, so the card is paper too
+            // and its question grows into About's title when the reader goes through
+            <div className="apx-peek">
+              <p className="sp-label">
+                {ts(`${next.key}.title`)}
+                {ts(`${next.key}.tail`)}
+              </p>
+              <p className="apx-peek__q">{ts(`${next.key}.peek`)}</p>
+            </div>
+          )
         }
       />
     </SubpageFrame>

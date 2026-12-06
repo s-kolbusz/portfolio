@@ -18,6 +18,7 @@ import {
   SPLAT_VERTEX,
   VERTEX,
 } from './shaders'
+import { createResilientWorker } from './worker-lifecycle'
 
 /** a block drawn on the ground, in CSS px of the canvas; `a` is its opacity (0 = not drawn) */
 export interface GroundRect {
@@ -237,6 +238,7 @@ function run({
   groups,
   start,
   frame: read,
+  onFail,
   paper,
   shape,
   shadow = 1,
@@ -275,18 +277,6 @@ function run({
 
   // the physics runs in its own thread (drops.worker.ts); here we send targets and the pointer, and
   // draw its result, smoothed between the last two states it sent
-  const physics = new Worker(new URL('./drops.worker.ts', import.meta.url), { type: 'module' })
-  physics.postMessage({
-    init: {
-      width: A / Hq,
-      height: (F + BELOW) / Hq,
-      start: c0,
-      radius: totalR,
-      spacing: SPACING,
-      share: groups.map((r) => r * r),
-    },
-    light: new URLSearchParams(location.search).has('lekko'),
-  } satisfies DropsInMessage)
   let used = 0
   let snapA: Float32Array | null = null,
     snapB: Float32Array | null = null,
@@ -318,21 +308,57 @@ function run({
   // switches itself to light physics: still the real liquid. Round discs without physics that stood
   // in for it there were rejected by the owner the same day. ?lekko forces light physics.
   let light = false
-  physics.onmessage = ({ data }: MessageEvent<DropsOutMessage>) => {
-    if (data.ready) used = data.used ?? 0
-    if (data.light) light = true
-    count.steps += data.steps ?? 0
-    count.ms += data.ms ?? 0
-    if (data.steps) count.calls++
-    if (!data.pos) return
-    const now = performance.now()
-    if (snapB) gap = gap * 0.9 + Math.min(now - snapAt, 100) * 0.1
-    snapAt = now
-    // the old buffer goes back to the thread for reuse
-    if (snapA && snapA !== snapB) physics.postMessage({ buf: snapA }, [snapA.buffer])
-    snapA = snapB ?? data.pos
-    snapB = data.pos
+  let raf = 0
+  let visible = true
+  let io: IntersectionObserver | null = null
+  let glCtx: WebGL2RenderingContext | null = null
+  let stopped = false
+  let cleanListeners: (() => void) | null = null
+  const teardown = () => {
+    if (stopped) return
+    stopped = true
+    cancelAnimationFrame(raf)
+    probe?.remove()
+    io?.disconnect()
+    physics.stop()
+    cleanListeners?.()
+    glCtx?.getExtension('WEBGL_lose_context')?.loseContext()
   }
+  const physics = createResilientWorker<DropsInMessage, DropsOutMessage>({
+    create: () => new Worker(new URL('./drops.worker.ts', import.meta.url), { type: 'module' }),
+    initMessage: {
+      init: {
+        width: A / Hq,
+        height: (F + BELOW) / Hq,
+        start: c0,
+        radius: totalR,
+        spacing: SPACING,
+        share: groups.map((r) => r * r),
+      },
+      light: new URLSearchParams(location.search).has('lekko'),
+    },
+    isReady: (data) => Boolean(data.ready),
+    onMessage: (data) => {
+      if (data.ready) used = data.used ?? 0
+      if (data.light) light = true
+      count.steps += data.steps ?? 0
+      count.ms += data.ms ?? 0
+      if (data.steps) count.calls++
+      if (!data.pos) return
+      const now = performance.now()
+      if (snapB) gap = gap * 0.9 + Math.min(now - snapAt, 100) * 0.1
+      snapAt = now
+      // the old buffer goes back to the thread for reuse
+      if (snapA && snapA !== snapB) physics.post({ buf: snapA }, [snapA.buffer])
+      snapA = snapB ?? data.pos
+      snapB = data.pos
+    },
+    onFail: () => {
+      if (stopped) return
+      teardown()
+      onFail()
+    },
+  })
   const targets = new Float32Array(G * 2)
   const sendTargets = (f: DropsFrame) => {
     for (let g = 0; g < G; g++) {
@@ -340,7 +366,7 @@ function run({
       targets[g * 2] = t.x
       targets[g * 2 + 1] = t.y
     }
-    physics.postMessage({ targets } satisfies DropsInMessage)
+    physics.post({ targets } satisfies DropsInMessage)
   }
 
   // the pointer, in sim units: it pushes the liquid it moves through, and a click splashes it
@@ -355,7 +381,7 @@ function run({
     ptr.x = p.x
     ptr.y = p.y
     ptr.on = inside
-    physics.postMessage({ pointer: { ...ptr } } satisfies DropsInMessage)
+    physics.post({ pointer: { ...ptr } } satisfies DropsInMessage)
     ptr.hit = 0
   }
   const onDown = (e: PointerEvent) => {
@@ -364,12 +390,23 @@ function run({
   }
   window.addEventListener('pointermove', onPointer, { passive: true })
   window.addEventListener('pointerdown', onDown, { passive: true })
+  cleanListeners = () => {
+    window.removeEventListener('pointermove', onPointer)
+    window.removeEventListener('pointerdown', onDown)
+  }
 
   // --- WebGL: density splat, then the surface
   const glc = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true })
-  if (!glc) throw new Error('no WebGL2')
+  if (!glc) {
+    teardown()
+    throw new Error('no WebGL2')
+  }
   const gl = glc
-  if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets')
+  glCtx = gl
+  if (!gl.getExtension('EXT_color_buffer_float')) {
+    teardown()
+    throw new Error('no float targets')
+  }
   const program = (v: string, f: string) => {
     const p = gl.createProgram()
     for (const [type, src] of [
@@ -490,13 +527,11 @@ function run({
   const rBox = new Float32Array(32),
     rStyle = new Float32Array(32)
 
-  let raf = 0,
-    visible = true
-  const io = new IntersectionObserver(
+  io = new IntersectionObserver(
     (entries) => {
       // a canvas whose edge only touches the screen shows nothing: it does not draw
       visible = entries.some((e) => e.isIntersecting && e.intersectionRect.height > 1)
-      physics.postMessage({ pause: !visible } satisfies DropsInMessage)
+      physics.post({ pause: !visible } satisfies DropsInMessage)
       if (visible && !raf) raf = requestAnimationFrame(frame)
       // a canvas coming in edge first reports a sliver (not drawn); without more thresholds the
       // observer would not speak again while it grows, and the scene would stay blank
@@ -636,14 +671,6 @@ function run({
   raf = requestAnimationFrame(frame)
 
   return {
-    stop: () => {
-      cancelAnimationFrame(raf)
-      probe?.remove()
-      io.disconnect()
-      physics.terminate()
-      window.removeEventListener('pointermove', onPointer)
-      window.removeEventListener('pointerdown', onDown)
-      gl.getExtension('WEBGL_lose_context')?.loseContext()
-    },
+    stop: teardown,
   }
 }

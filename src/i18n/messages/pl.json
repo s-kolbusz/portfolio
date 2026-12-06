@@ -723,6 +723,12 @@
       "tail": "",
       "line": "Dlaczego aplikacja POS tak długo się uruchamiała?",
       "peek": "Dlaczego aplikacja POS tak długo się uruchamiała?"
+    },
+    "aspect-preview": {
+      "title": "aspect-preview",
+      "tail": "",
+      "line": "Podgląd proporcji zdjęcia na żywo w panelu Payload CMS.",
+      "peek": "Podgląd proporcji zdjęcia w Payloadzie"
     }
   },
   "aboutPage": {
