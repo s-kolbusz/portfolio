@@ -9,6 +9,7 @@ describe('site navigation', () => {
     expect(siteHref('/#contact', 'en')).toBe('/en#contact')
     expect(siteHref('/about', 'pl')).toBe('/pl/about')
     expect(siteHref('/agents', 'en')).toBe('/en/agents')
+    expect(siteHref('/ready2order', 'pl')).toBe('/pl/ready2order')
     expect(siteHref('/cv', 'pl')).toBe('/pl/cv')
   })
 

@@ -26,9 +26,10 @@ describe('locale sitemap route', () => {
     expect(xml).toContain('<loc>https://kolbusz.xyz/en/about</loc>')
     expect(xml).toContain('<loc>https://kolbusz.xyz/en/agents</loc>')
     expect(xml).toContain('<loc>https://kolbusz.xyz/en/aspect-preview</loc>')
+    expect(xml).toContain('<loc>https://kolbusz.xyz/en/ready2order</loc>')
     expect(xml).toContain('<loc>https://kolbusz.xyz/en/cv</loc>')
     expect(xml).toContain('<loc>https://kolbusz.xyz/en/privacy</loc>')
-    expect(xml.match(/<url>/g)).toHaveLength(6)
+    expect(xml.match(/<url>/g)).toHaveLength(7)
   })
 
   it('gives every route both locales and an x-default on the en variant', async () => {
@@ -38,7 +39,7 @@ describe('locale sitemap route', () => {
     expect(xml).toContain('hreflang="en" href="https://kolbusz.xyz/en/about"')
     expect(xml).toContain('hreflang="pl" href="https://kolbusz.xyz/pl/about"')
     expect(xml).toContain('hreflang="x-default" href="https://kolbusz.xyz/en"')
-    expect(xml.match(/hreflang="x-default"/g)).toHaveLength(6)
+    expect(xml.match(/hreflang="x-default"/g)).toHaveLength(7)
   })
 
   it('leaves out the old site at /legacy and the design previews', async () => {

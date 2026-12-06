@@ -27,6 +27,7 @@
    held under the screen's height so the longer English still fits one screen, and over a share of it
    so a tall tablet is not left half empty. */
 .ab-open {
+  --ab-wave-offset: 0s;
   position: relative;
   box-sizing: border-box;
   width: var(--ab-w);
@@ -224,10 +225,13 @@
 .ab-w--pill > span {
   vertical-align: baseline;
 }
+.ab-open:has(.ab-para__t[data-arrived]) {
+  --ab-wave-offset: 0.35s;
+}
 @media (prefers-reduced-motion: no-preference) {
   .ab-para .ab-w > span {
     animation: ab-rise 0.9s var(--sp-in) both;
-    animation-delay: calc(0.1s + var(--i) * 45ms);
+    animation-delay: calc(0.1s + var(--ab-wave-offset, 0s) + var(--i) * 45ms);
   }
   /* a pill opens when the wave reaches it */
   .ab-pp,
@@ -235,12 +239,12 @@
   .ab-prd,
   .ab-pn {
     animation: ab-pill 0.8s var(--sp-in) both;
-    animation-delay: calc(0.2s + var(--i) * 45ms);
+    animation-delay: calc(0.2s + var(--ab-wave-offset, 0s) + var(--i) * 45ms);
     transform-origin: 0 50%;
   }
   .ab-open__foot {
     animation: sp-up 0.9s var(--sp-in) both;
-    animation-delay: calc(0.1s + var(--i) * 45ms);
+    animation-delay: calc(0.1s + var(--ab-wave-offset, 0s) + var(--i) * 45ms);
   }
 }
 /* coming through a door the title's words fly in from the card (door.tsx, DoorArrival): they are
