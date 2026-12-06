@@ -335,6 +335,18 @@ export function AspectMotion() {
           // .38 f of the square, which is 21.375% f of the photo's own width; linear, as the count
           const at = (f: number) => ({ transform: `translateX(${(-21.375 * f).toFixed(3)}%)` })
           go(parts('crop')[0], seg(0.55, 0.85, at(0.3), at(0.125), 'linear'))
+          // the page's point: drops in with the card, then travels as the number is counted again,
+          // on the photo from 20 + .8 * 30 = 44% to 30% (him), in the card from 30% to 12.5%
+          const pin = (x0: number, x1: number): Keyframe[] => [
+            { offset: 0, transform: `translateX(${x0}%) scaleY(0)` },
+            { offset: 0.42, transform: `translateX(${x0}%) scaleY(0)`, easing: SETTLE },
+            { offset: 0.5, transform: `translateX(${x0}%) scaleY(1)` },
+            { offset: 0.55, transform: `translateX(${x0}%) scaleY(1)`, easing: 'linear' },
+            { offset: 0.85, transform: `translateX(${x1}%) scaleY(1)` },
+            { offset: 1, transform: `translateX(${x1}%) scaleY(1)` },
+          ]
+          go(parts('pin')[0], pin(44, 30))
+          go(parts('pin-card')[0], pin(30, 12.5))
           const n = scene.querySelector<HTMLElement>('[data-count]')
           if (n) {
             const [v0, v1] = (n.dataset.count ?? '').split(':').map(Number)

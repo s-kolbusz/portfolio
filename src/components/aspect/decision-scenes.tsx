@@ -10,7 +10,9 @@ import { PHOTO } from './photo'
  * 0.2.0: what the wrong number did on a page. On the left the whole photo with the editor's point on
  * the fisherman, then Payload's crop. On the right the page's narrow card, which places the cropped
  * image by focalX: 0.1.0 handed it 30 (a share of the whole photo) and cut him off at the edge; 0.2.0
- * counts it again in the crop's terms, 12.5, and the card brings him back. The photo fills the
+ * counts it again in the crop's terms, 12.5, and the card brings him back. The cross is the editor's
+ * point and stays; a green line is the point the page reads from the number, on the photo and in the
+ * card, and it travels onto him as the number is counted again. The photo fills the
  * square by its height from the left, which puts him at 30% of its width, as the code's numbers say.
  */
 export function FocalScene() {
@@ -26,12 +28,15 @@ export function FocalScene() {
           data-part="cross"
           style={{ top: `${PHOTO.subject.y}%` }}
         />
+        {/* where the page reads the point from the number: beside him at 30, on him at 12.5 */}
+        <div className="apx-focal__pin" data-part="pin" />
         <p className="apx-focal__read">
           focalX = <b data-count="30:12.5">12.5</b>
         </p>
       </div>
       <div className="apx-focal__card" data-part="card">
         <div className="apx-focal__crop" data-part="crop" style={photo} />
+        <div className="apx-focal__pin apx-focal__pin--card" data-part="pin-card" />
         <span className="apx-focal__tag">page</span>
       </div>
     </div>
