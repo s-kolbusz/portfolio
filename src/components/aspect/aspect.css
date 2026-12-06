@@ -366,6 +366,48 @@
   background: rgba(251, 249, 244, 0.06);
   border: 1px solid rgba(251, 249, 244, 0.18);
 }
+/* depth without moving anything from the scroll: each row's version stands still (sticky) behind
+   the row while its text, code and picture pass over it; the browser carries it, so it never lags
+   the page on iOS. `overflow: clip` keeps a wide number in the row without breaking sticky */
+.apx-dec__num {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.apx-dec__num > span {
+  position: sticky;
+  top: 22vh;
+  display: block;
+  text-align: right;
+  font:
+    700 clamp(64px, 15vw, 280px) / 0.8 'Mattone',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.04em;
+  color: rgba(251, 249, 244, 0.06);
+}
+.apx-dec__text,
+.apx-dec__row > pre,
+.apx-dec__row > figure,
+.apx-graph {
+  position: relative;
+  z-index: 1;
+}
+/* two speeds where the columns stand side by side: the shorter column holds (sticky) while the
+   taller one goes on past it */
+@media (min-width: 900px) {
+  .apx-dec__row {
+    align-items: start;
+  }
+  .apx-dec__text,
+  .apx-dec__row > pre,
+  .apx-dec__row > figure,
+  .apx-graph {
+    position: sticky;
+    top: 30vh;
+  }
+}
 .apx-shot--grid {
   max-width: 560px;
   justify-self: end;
@@ -509,6 +551,9 @@
   }
   .apx-faq dl {
     grid-template-columns: 1fr;
+  }
+  .apx-dec__num > span {
+    font-size: 21vw;
   }
 }
 

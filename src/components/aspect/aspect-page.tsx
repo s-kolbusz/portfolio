@@ -211,18 +211,25 @@ export async function AspectPage({ locale }: { locale: string }) {
           <h2 className="apx-h2">{t('decisions_title')}</h2>
           <article className="apx-dec__row">
             <span className="apx-rule" aria-hidden="true" />
+            {/* the version stands deep behind the row while the row passes over it */}
+            <span className="apx-dec__num" aria-hidden="true">
+              <span>0.2.0</span>
+            </span>
             <div className="apx-dec__text">
               <p className="apx-ver">0.2.0</p>
               <h3>{t('d1.title')}</h3>
               <p>{t('d1.text')}</p>
             </div>
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
-            <pre className="apx-code" tabIndex={0} data-depth="0.1">
+            <pre className="apx-code" tabIndex={0}>
               {FOCAL}
             </pre>
           </article>
           <article className="apx-dec__row">
             <span className="apx-rule" aria-hidden="true" />
+            <span className="apx-dec__num" aria-hidden="true">
+              <span>0.3.0</span>
+            </span>
             <div className="apx-dec__text">
               <p className="apx-ver">0.3.0</p>
               <h3>{t('d2.title')}</h3>
@@ -245,6 +252,9 @@ export async function AspectPage({ locale }: { locale: string }) {
           </article>
           <article className="apx-dec__row">
             <span className="apx-rule" aria-hidden="true" />
+            <span className="apx-dec__num" aria-hidden="true">
+              <span>0.4.0</span>
+            </span>
             <div className="apx-dec__text">
               <p className="apx-ver">0.4.0</p>
               <h3>{t('d3.title')}</h3>
