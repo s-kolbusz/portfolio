@@ -16,6 +16,7 @@ import {
 
 import { AspectMotion } from './aspect-motion'
 import { CopyCommand } from './copy-command'
+import { FocalScene, GraphScene, ZoneScene } from './decision-scenes'
 import { FrameWalk } from './frame-walk'
 import { JumpLink } from './jump-link'
 import { OriginFlight } from './origin-flight'
@@ -220,10 +221,17 @@ export async function AspectPage({ locale }: { locale: string }) {
               <h3>{t('d1.title')}</h3>
               <p>{t('d1.text')}</p>
             </div>
-            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
-            <pre className="apx-code" tabIndex={0}>
-              {FOCAL}
-            </pre>
+            <div className="apx-dec__show">
+              <FocalScene />
+              {/* the line of the code the scene stands at is marked behind it */}
+              <div className="apx-codebox">
+                <span className="apx-codebox__mark" data-mark="1:2" aria-hidden="true" />
+                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
+                <pre className="apx-code" tabIndex={0}>
+                  {FOCAL}
+                </pre>
+              </div>
+            </div>
           </article>
           <article className="apx-dec__row">
             <span className="apx-rule" aria-hidden="true" />
@@ -239,16 +247,9 @@ export async function AspectPage({ locale }: { locale: string }) {
                 {OVERLAYS}
               </pre>
             </div>
-            {/* the frame opens, not the picture: it lies on a white plate */}
-            <figure className="apx-shot apx-shot--grid" data-crop>
-              <Image
-                src="/images/aspect/overlays.webp"
-                alt={t('d2.alt')}
-                width={1004}
-                height={1058}
-                sizes="(max-width: 899px) 90vw, 40vw"
-              />
-            </figure>
+            <div className="apx-dec__show">
+              <ZoneScene />
+            </div>
           </article>
           <article className="apx-dec__row">
             <span className="apx-rule" aria-hidden="true" />
@@ -261,6 +262,7 @@ export async function AspectPage({ locale }: { locale: string }) {
               <p>{t('d3.text')}</p>
             </div>
             <div className="apx-graph">
+              <GraphScene />
               {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a code block that scrolls sideways must take keyboard focus */}
               <pre className="apx-code" tabIndex={0}>
                 {PLAYGROUND}
@@ -268,7 +270,10 @@ export async function AspectPage({ locale }: { locale: string }) {
               <ul>
                 {GRAPH_TESTS.map((name, i) => (
                   <li key={name} style={at(i)}>
-                    <span aria-hidden="true">✓</span> {name}
+                    <span aria-hidden="true" data-tick>
+                      ✓
+                    </span>{' '}
+                    {name}
                   </li>
                 ))}
               </ul>

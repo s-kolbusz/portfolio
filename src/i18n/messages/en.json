@@ -1058,8 +1058,7 @@
     },
     "d2": {
       "title": "Text overlays with minimum and maximum bounds",
-      "text": "In 0.3.0 I added overlays so developers can mark where text sits on a photo: which edge, the share always covered, and the worst case like a three-line title. Previews draw solid bands for the minimum and hatched bands to a dashed maximum line while the photo moves underneath. Invalid overlays fail Payload startup and name the ratio and overlay.",
-      "alt": "The plugin's preview grid with text bands drawn over the photos"
+      "text": "In 0.3.0 I added overlays so developers can mark where text sits on a photo: which edge, the share always covered, and the worst case like a three-line title. Previews draw solid bands for the minimum and hatched bands to a dashed maximum line while the photo moves underneath. Invalid overlays fail Payload startup and name the ratio and overlay."
     },
     "d3": {
       "title": "A standalone React entry without Payload",

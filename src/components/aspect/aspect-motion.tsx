@@ -161,6 +161,17 @@ export function AspectMotion() {
       }
     }
 
+    /** numbers the scroll counts from one value to another (the focal point, recounted) */
+    type Count = {
+      el: HTMLElement
+      from: number
+      to: number
+      a: number
+      b: number
+      v: [number, number]
+    }
+    let counts: Count[] = []
+
     const stack = document.querySelector<HTMLElement>('.apx-stack')
     const origin = document.querySelector<HTMLElement>('#zakofy')
     let dead = false
@@ -168,6 +179,8 @@ export function AspectMotion() {
     const build = () => {
       if (dead) return
       const vh = screenH()
+      // decisions sit side by side from 900px; below that the code comes under its scene
+      const wide = matchMedia('(min-width: 900px)').matches
       const vw = document.documentElement.clientWidth
       if (vw !== width) {
         width = vw
@@ -268,12 +281,154 @@ export function AspectMotion() {
         ])
       }
 
-      // code types as the page goes; blocks in one row type one after another, in reading order
+      // the decisions at work: each scene plays over its own pass up the screen, its parts in turn
+      const seg = (
+        a: number,
+        b: number,
+        k0: Keyframe,
+        k1: Keyframe,
+        easing = SETTLE
+      ): Keyframe[] => [
+        { offset: 0, ...k0 },
+        { offset: a, ...k0, easing },
+        { offset: b, ...k1 },
+        { offset: 1, ...k1 },
+      ]
+      const sceneOf = new Map<Element, [number, number]>()
+      counts = []
+      for (const scene of document.querySelectorAll<HTMLElement>('[data-scene]')) {
+        const y = pageTop(scene)
+        const from = y - vh * 0.7
+        const to = Math.max(from + vh * 0.6, y + scene.offsetHeight - vh * 0.3)
+        sceneOf.set(scene, [from, to])
+        const parts = (n: string) => [...scene.querySelectorAll<HTMLElement>(`[data-part="${n}"]`)]
+        const go = (el: HTMLElement | undefined, k: Keyframe[]) => {
+          if (el) plan.push([el, k, from, to])
+        }
+        const show = scene.closest('.apx-dec__show, .apx-graph')
+        if (scene.dataset.scene === 'focal') {
+          // the point first, then the crop comes in and the point is counted again in its terms
+          go(
+            parts('cross')[0],
+            seg(0.02, 0.12, { transform: 'scale(0)' }, { transform: 'scale(1)' }, POP)
+          )
+          go(parts('ruler')[0], [
+            { offset: 0, transform: 'scaleX(0)' },
+            { offset: 0.06, transform: 'scaleX(0)', easing: SETTLE },
+            { offset: 0.16, transform: 'scaleX(1)' },
+            { offset: 0.2, transform: 'scaleX(1)', easing: OPEN },
+            { offset: 0.5, transform: 'scaleX(0.3333)' },
+            { offset: 1, transform: 'scaleX(0.3333)' },
+          ])
+          go(
+            parts('out')[0],
+            seg(0.2, 0.5, { transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }, OPEN)
+          )
+          go(
+            parts('frame')[0],
+            seg(0.2, 0.5, { transform: 'scaleX(1.25)' }, { transform: 'scaleX(1)' }, OPEN)
+          )
+          const n = scene.querySelector<HTMLElement>('[data-count]')
+          if (n) {
+            const [v0, v1] = (n.dataset.count ?? '').split(':').map(Number)
+            counts.push({ el: n, from, to, a: 0.5, b: 0.8, v: [v0, v1] })
+          }
+          // the code's line for what the scene shows: the whole photo, then the crop
+          const pre = show?.querySelector<HTMLElement>('pre')
+          const mark = show?.querySelector<HTMLElement>('[data-mark]')
+          if (pre && mark) {
+            const cs = getComputedStyle(pre)
+            const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2
+            const [l0, l1] = (mark.dataset.mark ?? '1:2').split(':').map(Number)
+            const top = pre.offsetTop + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop)
+            Object.assign(mark.style, { top: `${top + l0 * lh}px`, height: `${lh}px` })
+            plan.push([
+              mark,
+              [
+                { offset: 0, transform: 'translateY(0px) scaleX(0)' },
+                { offset: 0.14, transform: 'translateY(0px) scaleX(0)', easing: SETTLE },
+                { offset: 0.2, transform: 'translateY(0px) scaleX(1)' },
+                { offset: 0.5, transform: 'translateY(0px) scaleX(1)', easing: OPEN },
+                {
+                  offset: 0.56,
+                  transform: `translateY(${((l1 - l0) * lh).toFixed(1)}px) scaleX(1)`,
+                },
+                { offset: 1, transform: `translateY(${((l1 - l0) * lh).toFixed(1)}px) scaleX(1)` },
+              ],
+              // stacked on a phone the code is below the scene: it gets its own stretch of scroll
+              wide ? from : pageTop(pre) - vh * 0.5,
+              wide ? to : pageTop(pre) + vh * 0.1,
+            ])
+          }
+        } else if (scene.dataset.scene === 'zone') {
+          // the title grows a line at a time, the band with it, and the photo moves up under it
+          const grow = scene.offsetHeight * 0.18
+          go(
+            parts('photo')[0],
+            seg(0.2, 0.8, { transform: 'translateY(0%)' }, { transform: 'translateY(-10%)' })
+          )
+          go(
+            parts('solid')[0],
+            seg(0.2, 0.8, { clipPath: 'inset(45% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)' })
+          )
+          go(
+            parts('label')[0],
+            seg(
+              0.2,
+              0.8,
+              { transform: `translateY(${grow.toFixed(1)}px)` },
+              { transform: 'translateY(0px)' }
+            )
+          )
+          const [, l2, l3] = parts('line')
+          go(l2, seg(0.25, 0.45, { transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }))
+          go(l3, seg(0.55, 0.75, { transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }))
+        } else if (scene.dataset.scene === 'imports') {
+          // the wall first; then the source stops at it, the field component gets through, the
+          // built files stop at it; each test is ticked as its line ends
+          go(
+            parts('wall')[0],
+            seg(0.02, 0.15, { transform: 'scaleX(0)' }, { transform: 'scaleX(1)' })
+          )
+          const [src, dist, field] = parts('drop')
+          const ticks = [...(show?.querySelectorAll<HTMLElement>('[data-tick]') ?? [])]
+          const steps: [HTMLElement | undefined, number, number][] = [
+            [src, 0.15, 0.38],
+            [field, 0.4, 0.62],
+            [dist, 0.65, 0.88],
+          ]
+          steps.forEach(([drop, a, b], i) => {
+            go(drop, seg(a, b, { transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }, 'linear'))
+            go(
+              ticks[i],
+              seg(
+                b,
+                Math.min(1, b + 0.06),
+                { transform: 'scale(0)' },
+                { transform: 'scale(1)' },
+                POP
+              )
+            )
+          })
+        }
+      }
+
+      // code types as the page goes; blocks in one row type one after another, in reading order;
+      // code beside a scene types in the scene's first part, before the scene points at its lines
       const after = new Map<Element, number>()
       for (const [el, t] of typers) {
         const row = el.closest('article, section') ?? el
         const y = pageTop(el)
         const total = t.marks.length - 1
+        const scene = el.closest('.apx-dec__show')?.querySelector('[data-scene]')
+        // side by side only when wide; stacked on a phone the code comes after the scene
+        const pass = scene && wide ? sceneOf.get(scene) : undefined
+        if (pass) {
+          t.from = pass[0]
+          t.to = pass[0] + (pass[1] - pass[0]) * 0.15
+          after.set(row, t.to)
+          continue
+        }
         const from = Math.max(y - vh * 0.85, after.get(row) ?? -Infinity)
         t.from = from
         t.to = from + Math.min(vh * 0.5, Math.max(vh * 0.2, total * 1.1))
@@ -404,6 +559,13 @@ export function AspectMotion() {
         const [from, to] = a.range
         a.currentTime = ((y - from) / (to - from)) * 1000
       }
+      for (const n of counts) {
+        const p = (y - n.from) / (n.to - n.from)
+        const q = Math.min(1, Math.max(0, (p - n.a) / (n.b - n.a)))
+        const v = n.v[0] + (n.v[1] - n.v[0]) * q
+        const s = String(Math.round(v * 10) / 10)
+        if (n.el.textContent !== s) n.el.textContent = s
+      }
       // typing is text, not a place: the scroll says how much of it is written
       for (const [el, t] of typers) {
         // not measured yet: left as React wrote it
@@ -445,6 +607,7 @@ export function AspectMotion() {
       anims.forEach((a) => a.cancel())
       retired.forEach((a) => a.cancel())
       for (const el of typers.keys()) el.removeAttribute('data-typing')
+      for (const n of counts) n.el.textContent = n.el.dataset.count?.split(':')[1] ?? ''
       for (const [el, kept] of nodes) el.replaceChildren(...kept)
       for (const el of document.querySelectorAll<HTMLElement>('[data-sheet]')) el.style.top = ''
     }

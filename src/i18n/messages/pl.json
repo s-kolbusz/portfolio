@@ -1049,8 +1049,7 @@
     },
     "d2": {
       "title": "Strefy tekstu z zakresem minimalnym i maksymalnym",
-      "text": "W 0.3.0 dodałem nakładki tekstowe. Programista podaje krawędź, stałą strefę tekstu i najgorszy wariant, na przykład tytuł na trzy linie. Podgląd rysuje pas pełny dla minimum i kreskowany do przerywanej linii dla maksimum, a zdjęcie przesuwa się pod spodem. Błędna konfiguracja blokuje start Payloada i wskazuje proporcje oraz nakładkę.",
-      "alt": "Siatka podglądów pluginu z pasami tekstu na zdjęciach"
+      "text": "W 0.3.0 dodałem nakładki tekstowe. Programista podaje krawędź, stałą strefę tekstu i najgorszy wariant, na przykład tytuł na trzy linie. Podgląd rysuje pas pełny dla minimum i kreskowany do przerywanej linii dla maksimum, a zdjęcie przesuwa się pod spodem. Błędna konfiguracja blokuje start Payloada i wskazuje proporcje oraz nakładkę."
     },
     "d3": {
       "title": "Osobny komponent React bez Payloada",
