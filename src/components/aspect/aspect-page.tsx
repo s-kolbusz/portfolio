@@ -345,6 +345,17 @@ export async function AspectPage({ locale }: { locale: string }) {
           tail: ts('about.tail'),
           line: ts('about.line'),
         }}
+        peek={
+          // a glimpse of the next page as it opens: About starts on paper, so the card is paper too
+          // and its question grows into About's title when the reader goes through
+          <div className="apx-peek">
+            <p className="sp-label">
+              {ts('about.title')}
+              {ts('about.tail')}
+            </p>
+            <p className="apx-peek__q">{ts('about.peek')}</p>
+          </div>
+        }
       />
     </SubpageFrame>
   )

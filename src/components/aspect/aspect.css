@@ -1007,3 +1007,27 @@
 [data-tick] {
   display: inline-block;
 }
+
+/* the door's card: the About page's opening on its own paper, cut off the paper around it by a hard
+   ink frame; the question is set as About's title so the words keep their lines as they fly into it */
+.apx-peek {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 36px;
+  border: 2px solid var(--sys-ink);
+  background: var(--sys-paper);
+  color: var(--sys-ink);
+}
+.apx-peek__q {
+  max-width: 8em;
+  margin: 20px 0 0;
+  font:
+    900 clamp(22px, 2.5vw, 48px) / 1.05 'Mattone',
+    system-ui,
+    sans-serif;
+}
+@media (max-width: 700px) {
+  .apx-peek {
+    padding: 24px;
+  }
+}
