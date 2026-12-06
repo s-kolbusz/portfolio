@@ -15,6 +15,16 @@ const GLIDE = 'cubic-bezier(0.32, 0, 0.22, 1)'
  * Every motion is attached to one shared ScrollTimeline (with paused WAAPI + scrollY fallback),
  * advances forward going down and reverses going up, never runs a timer on trigger, and assigns
  * at most one scroll animation per property per element (Safari iPad rule).
+ *
+ * Normalized theater progress timing table (`0.00 -> 1.00` over `.r2op-theater` scroll span):
+ * - `0.000 -> 0.065` Opening: receipt paper unrolls out of mini POS thermal slit
+ * - `0.075 -> 0.195` T1: blue slit rails extend across viewport width and split vertically into Constraint
+ * - `0.210 -> 0.305` S2 Constraint: hardware bottleneck lines, bundle slot, and narrow channel settle
+ * - `0.315 -> 0.405` T2: bundle slab swells from constraint slot outward to full Bundle scene
+ * - `0.420 -> 0.675` S3 Bundle -50%: 4 reduction cuts (`0.42..0.675`) + synced counter `100% -> 50%`
+ * - `0.695 -> 0.775` T3: vertical 3px thermal print-head beam wipes Bundle left-to-right into CashBook
+ * - `0.780 -> 0.855` S4 CashBook: thermal print-head sweeps across all 4 ledger rows + paragraphs
+ * - `0.885 -> 0.955` T4 -> S5 Team: CashBook tears upward (`-102%`) to uncover Team progression rows
  */
 export function Ready2orderMotion() {
   useEffect(() => {

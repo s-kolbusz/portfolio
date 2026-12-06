@@ -1219,17 +1219,17 @@
       "intro": "The Vienna team split frontend, backend, and QA. Over six years my work grew from browser UI into backend changes too.",
       "rows": [
         {
-          "years": "2019–2021",
+          "years": "Frontend",
           "title": "React logic and product screens",
           "text": "Built modules in React, TypeScript, Apollo GraphQL, and Tailwind, wiring them to endpoints maintained by the backend engineers."
         },
         {
-          "years": "2021–2023",
+          "years": "Quality & QA",
           "title": "Automated tests and code reviews",
           "text": "Wrote Jest and React Testing Library suites, shared Cypress E2E coverage with QA, and ran peer code reviews."
         },
         {
-          "years": "2023–2025",
+          "years": "API & SQL",
           "title": "PHP API extensions and SQL migrations",
           "text": "As the role matured, I picked up backend changes in PHP/GraphQL directly and wrote MySQL migrations alongside frontend work."
         }

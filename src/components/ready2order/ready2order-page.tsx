@@ -9,15 +9,17 @@ import {
   SubpageFrame,
   SubpageOpen,
 } from '@/components/subpage/subpage-frame'
+import { nextSubpage } from '@/data/subpages'
 
+import {
+  parseBundleSteps,
+  parseCashbookRows,
+  parseReceiptLines,
+  parseTeamRows,
+} from './ready2order-data'
 import { Ready2orderMotion } from './ready2order-motion'
 
 import './ready2order.css'
-
-type ReceiptLine = { k: string; v: string }
-type StepItem = { title: string; text: string }
-type LedgerRow = { from: string; to: string }
-type TeamRow = { years: string; title: string; text: string }
 
 /**
  * The ready2order case study: six years on the Vienna POS product team (2019–2025).
@@ -39,10 +41,11 @@ export async function Ready2orderPage({ locale }: { locale: string }) {
     { key: t('facts.result'), value: t('facts.result_v'), note: t('facts.result_n') },
   ]
 
-  const receiptLines = t.raw('receipt.lines') as ReceiptLine[]
-  const steps = t.raw('bundle.steps') as StepItem[]
-  const rows = t.raw('cashbook.rows') as LedgerRow[]
-  const teamRows = t.raw('team.rows') as TeamRow[]
+  const receiptLines = parseReceiptLines(t.raw('receipt.lines'))
+  const steps = parseBundleSteps(t.raw('bundle.steps'))
+  const rows = parseCashbookRows(t.raw('cashbook.rows'))
+  const teamRows = parseTeamRows(t.raw('team.rows'))
+  const next = nextSubpage('ready2order')
 
   const theme = {
     '--sp-bg': 'var(--sys-ink)',
@@ -319,24 +322,30 @@ export async function Ready2orderPage({ locale }: { locale: string }) {
         </div>
       </div>
 
-      <SubpageEnd
-        next={{
-          href: '/about',
-          built: true,
-          title: ts('about.title'),
-          tail: ts('about.tail'),
-          line: ts('about.line'),
-        }}
-        peek={
-          <div className="r2op-peek">
-            <p className="sp-label">
-              {ts('about.title')}
-              {ts('about.tail')}
-            </p>
-            <p className="r2op-peek__q">{ts('about.peek')}</p>
-          </div>
-        }
-      />
+      <div data-paper-plate>
+        <SubpageEnd
+          next={
+            next && {
+              href: next.href,
+              built: next.built,
+              title: ts(`${next.key}.title`),
+              tail: ts(`${next.key}.tail`),
+              line: ts(`${next.key}.line`),
+            }
+          }
+          peek={
+            next && (
+              <div className="r2op-peek">
+                <p className="sp-label">
+                  {ts(`${next.key}.title`)}
+                  {ts(`${next.key}.tail`)}
+                </p>
+                <p className="r2op-peek__q">{ts(`${next.key}.peek`)}</p>
+              </div>
+            )
+          }
+        />
+      </div>
     </SubpageFrame>
   )
 }

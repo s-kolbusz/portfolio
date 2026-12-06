@@ -15,9 +15,7 @@ export function DarkBar() {
       // A paper plate laid over a dark part covers it in paint order; evaluate the topmost layer at
       // each bar element's midpoint so sticky dark sections stacked underneath never win.
       const layers = Array.from(
-        document.querySelectorAll<HTMLElement>(
-          '[data-dark], .ag-plate, [data-paper-plate], .r2op .sp-end'
-        )
+        document.querySelectorAll<HTMLElement>('[data-dark], .ag-plate, [data-paper-plate]')
       ).map((el) => {
         const r = el.getBoundingClientRect()
         return { top: r.top, bottom: r.bottom, dark: el.hasAttribute('data-dark') }

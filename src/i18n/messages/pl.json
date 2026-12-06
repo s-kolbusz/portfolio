@@ -1113,7 +1113,7 @@
     "photo_whole": "całe zdjęcie"
   },
   "ready2orderPage": {
-    "meta_title": "ready2order · Case study",
+    "meta_title": "ready2order — system POS i optymalizacja bundla",
     "meta_description": "Sześć lat w zespole produktu POS dla ponad 10 000 lokali w Austrii i Niemczech: redukcja bundla o 50% dla starszych kas, przebudowa CashBooka i droga od frontendu do API w PHP.",
     "bar_name": "ready2order",
     "label": "Wiedeń (zdalnie) · 2019–2025",
@@ -1122,7 +1122,7 @@
     "facts": {
       "role": "Rola",
       "role_v": "Frontend Engineer",
-      "role_n": "później też API i migracje",
+      "role_n": "później też API w PHP i SQL",
       "mode": "Forma",
       "mode_v": "Etat w zespole produktu",
       "mode_n": "FE · BE · QA, zdalnie",
@@ -1193,7 +1193,7 @@
       "heading_b": " Sprzedaż i napiwki bez ręcznego przepisywania.",
       "p1": "Przebudowałem od zera moduł CashBook w Reactcie i TypeScripcie połączony z nowym API w GraphQL.",
       "p2": "Każda sprzedaż i napiwek z kasy automatycznie trafiały do księgowości według stawek VAT w Austrii i Niemczech oraz wymogów Fiskaly.",
-      "p3": "Nowy moduł powstawał za feature flagą w produkcyjnym kodzie, dostał pełne flow okresu próbnego i wchodził do lokali stopniowo (staged rollout).",
+      "p3": "Nowy moduł powstawał w produkcyjnym kodzie za przełącznikiem funkcji, dostał pełną ścieżkę okresu próbnego i trafiał do lokali etapami.",
       "slip_head": "Kassenbon → CashBook",
       "pos_col": "Kasa POS",
       "book_col": "CashBook",
@@ -1210,17 +1210,17 @@
       "intro": "Zespół w Wiedniu dzielił się na frontend, backend i QA. Przez sześć lat mój zakres pracy przesuwał się z samej warstwy widoku w stronę całego stosu.",
       "rows": [
         {
-          "years": "2019–2021",
+          "years": "Frontend",
           "title": "Logika i widoki w Reactcie",
           "text": "Budowałem moduły w Reactcie, TypeScripcie, Apollo GraphQL i Tailwindzie, łącząc je z endpointami przygotowywanymi przez backend."
         },
         {
-          "years": "2021–2023",
+          "years": "Jakość i QA",
           "title": "Testy i code review",
           "text": "Pisałem testy w Jest i React Testing Library, współtworzyłem testy E2E w Cypressie z QA i prowadziłem przeglądy kodu."
         },
         {
-          "years": "2023–2025",
+          "years": "API i baza",
           "title": "API w PHP i migracje SQL",
           "text": "W miarę rozwoju roli dokładałem brakujące zmiany bezpośrednio po stronie API w PHP/GraphQL i pisałem migracje bazy MySQL."
         }

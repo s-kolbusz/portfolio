@@ -18,6 +18,6 @@ export const SUBPAGES: Subpage[] = [
 
 export function nextSubpage(key: Subpage['key']) {
   const at = SUBPAGES.findIndex((page) => page.key === key)
-  const next = SUBPAGES[at + 1]
+  const next = at >= 0 ? SUBPAGES[(at + 1) % SUBPAGES.length] : undefined
   return next ? { ...next, built: isSitePage(next.href) } : null
 }
