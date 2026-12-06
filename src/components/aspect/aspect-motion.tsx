@@ -6,19 +6,11 @@ import { screenH } from '@/components/agents/screen'
 
 type Ranged = Animation & { range?: [number, number] }
 
-/** a thing comes in once it is 8% up the screen. The observer's screen reaches far up the page:
- * whatever is above that line counts as in, so a jump that skips a section (a link to it) still
- * lets it in */
-const PASSED = '100000px 0px -8% 0px'
-/** lines that come in together follow one another by this much */
-const LINE_STEP = 45
-/** code types in this long, whatever its length, after this pause: the heading or the picture
- * beside it goes first */
-const TYPE_MIN = 500
-const TYPE_MAX = 1600
-const TYPE_WAIT = 350
 /** a picture opens from a tall phone crop to its full frame, the plugin's own subject */
 const CROP = 9 / 16
+const SETTLE = 'cubic-bezier(0.16, 1, 0.3, 1)'
+const POP = 'cubic-bezier(0.34, 1.5, 0.64, 1)'
+const OPEN = 'cubic-bezier(0.7, 0, 0.2, 1)'
 
 type Typer = {
   text: string
@@ -26,45 +18,46 @@ type Typer = {
   marks: number[]
   done: Text
   rest: Text
-  token: number
-  raf: number
-  wait: number
-  /** lets the row's next block go; a stopped block lets it go too */
-  free?: () => void
+  /** the stretch of scroll over which it types, in page pixels */
+  from: number
+  to: number
 }
 
 /**
- * The page below the demo, in motion. Built for iPad and iPhone Safari first: there the page
- * scrolls natively and anything moved frame by frame from the scroll position arrives a frame late,
- * so it shakes against the text around it (owner, 2026-12-05). So:
+ * The page below the demo, in motion. Every motion is bound to the scroll (owner, 2026-12-06):
+ * each runs over its own stretch of page pixels on the page's scroll timeline, goes forward as the
+ * page goes down and back as it goes up, and never plays by itself. The same timeline the walk at
+ * the top uses, which the owner checked on his iPad.
  * - `[data-sheet]` stands still once its bottom reaches the screen's bottom, and the next section
- *   comes up over it: a sticky top, which the browser itself keeps in step with the scroll;
- * - the text in `[data-reveal]` sections rises line by line from under a hard edge, headings
- *   slower than the text under them; an answer (`data-lag`, `data-step`) is written out after its
- *   question instead;
- * - code and the install command type themselves out, one block after another in a row;
+ *   comes up over it (sticky);
+ * - the text in `[data-reveal]` sections rises line by line from under a hard edge as each line
+ *   comes up the screen, headings over a longer stretch than the text under them; FAQ answers are
+ *   wiped in later and calmer than their questions; the Zakofy text rises once the demo's photo
+ *   has landed on its banner;
+ * - code and the install command type as the page goes, one block after another in a row; the
+ *   copy button fills with ink right after its command;
  * - `[data-crop]` pictures open from a tall phone crop to their full frame;
- * - the release list is a timeline: its line runs down and each release comes in as it is reached;
- * - all of these are timed: the scroll only starts them (and takes them back when they go back
- *   below the screen);
- * - `[data-depth]` elements move a little slower than the page, so they lie deeper: scroll-linked,
- *   so only where a mouse or trackpad drives the scroll through Lenis, never on touch.
+ * - the release list is a timeline: its line runs down and each release comes in where it reaches;
+ * - `[data-depth]` elements lag the page a little: only with a mouse or trackpad.
  */
 export function AspectMotion() {
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const fine = matchMedia('(hover: hover) and (pointer: fine)').matches
-    const scrollTimeline = typeof ScrollTimeline !== 'undefined'
+    const timeline =
+      typeof ScrollTimeline !== 'undefined'
+        ? new ScrollTimeline({ source: document.documentElement, axis: 'block' })
+        : null
     let anims: Ranged[] = []
     const retired: Ranged[] = []
 
     const play = (el: Element, k: Keyframe[], from: number, to: number): Ranged => {
       to = Math.max(from + 0.1, to)
-      if (scrollTimeline) {
+      if (timeline) {
         return el.animate(k, {
           fill: 'both',
           easing: 'linear',
-          timeline: new ScrollTimeline({ source: document.documentElement, axis: 'block' }),
+          timeline,
           rangeStart: `${from.toFixed(1)}px`,
           rangeEnd: `${to.toFixed(1)}px`,
         } as KeyframeAnimationOptions)
@@ -75,7 +68,7 @@ export function AspectMotion() {
       return a
     }
 
-    /** an element's place on the page by layout: no transforms, and a sticky one where it was */
+    /** an element's place on the page by layout (read with every sticky element let go) */
     const pageTop = (el: HTMLElement) => {
       let y = 0
       for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null)
@@ -84,15 +77,14 @@ export function AspectMotion() {
     }
 
     // every piece of text in a `[data-reveal]` section moves, not some of it: plain text is laid
-    // out in lines, each line in its own window; text with markup inside (a list row, a pair of
-    // links) moves as one line. The nodes React rendered are kept and put back on the way out
+    // out in lines, each line in its own window; text with markup inside (a pair of links) moves as
+    // one line. The nodes React rendered are kept and put back on the way out
     const TEXT = 'h2, h3, p, figcaption, dt, dd, li, a.apx-more'
     const sections = [...document.querySelectorAll<HTMLElement>('[data-reveal]')]
     const found = [...document.querySelectorAll<HTMLElement>(`[data-reveal] :is(${TEXT})`)].filter(
       (el) => !el.parentElement?.closest(TEXT) && !el.closest('.apx-cmd, pre, .apx-rel ol')
     )
-    // a row laid out in columns (a release: version, date, line) moves column by column, so the
-    // row keeps its grid
+    // a row laid out in columns moves column by column, so the row keeps its grid
     const pieces = found.flatMap((el) => {
       const d = getComputedStyle(el).display
       if (!el.children.length || !(d === 'grid' || d === 'flex')) return [el]
@@ -104,6 +96,17 @@ export function AspectMotion() {
       nodes.set(el, [...el.childNodes])
       if (!el.children.length) texts.set(el, el.textContent ?? '')
     }
+    const framed = (content: Node[]) => {
+      const win = document.createElement('span')
+      win.className = 'apx-line'
+      const inner = document.createElement('span')
+      inner.className = 'apx-line__in'
+      inner.append(...content)
+      win.append(inner)
+      return win
+    }
+    for (const el of pieces) if (!texts.has(el)) el.replaceChildren(framed(nodes.get(el)!))
+
     // code types itself out: what is not typed yet keeps its place, unseen, so nothing reflows
     const typers = new Map<HTMLElement, Typer>()
     for (const el of document.querySelectorAll<HTMLElement>(
@@ -123,91 +126,20 @@ export function AspectMotion() {
       unseen.className = 'apx-type__rest'
       unseen.append(rest)
       el.replaceChildren(done, caret, unseen)
-      typers.set(el, { text, marks, done, rest, token: 0, raf: 0, wait: 0 })
+      typers.set(el, { text, marks, done, rest, from: Infinity, to: Infinity })
     }
-    const show = (t: Typer, n: number) => {
-      const cut = n <= 0 ? 0 : t.marks[Math.min(n, t.marks.length - 1)]
-      const at = n >= t.marks.length - 1 ? t.text.length : cut
+    const typed = new Map<HTMLElement, number>()
+    const show = (el: HTMLElement, t: Typer, n: number) => {
+      if (typed.get(el) === n) return
+      typed.set(el, n)
+      const at = n >= t.marks.length - 1 ? t.text.length : n <= 0 ? 0 : t.marks[n]
       t.done.data = t.text.slice(0, at)
       t.rest.data = t.text.slice(at)
     }
-    const stop = (el: HTMLElement, t: Typer) => {
-      t.token++
-      cancelAnimationFrame(t.raf)
-      clearTimeout(t.wait)
-      t.free?.()
-      t.free = undefined
-      el.toggleAttribute('data-typing', false)
-    }
-    /** the command's button lights up once the command is typed */
-    const lit = (el: HTMLElement, on: boolean) =>
-      el.closest('.apx-cmd')?.toggleAttribute('data-lit', on)
-    const blank = (el: HTMLElement) => {
-      const t = typers.get(el)!
-      stop(el, t)
-      show(t, 0)
-      lit(el, false)
-    }
-    const whole = (el: HTMLElement) => {
-      const t = typers.get(el)!
-      stop(el, t)
-      show(t, t.marks.length)
-      lit(el, true)
-    }
-    // blocks in one row type one after another, not all at once
-    const queue = new Map<Element, Promise<void>>()
-    const type = (el: HTMLElement) => {
-      const t = typers.get(el)!
-      stop(el, t)
-      show(t, 0)
-      const mine = t.token
-      const row = el.closest('article, section') ?? el
-      const go = () =>
-        new Promise<void>((res) => {
-          if (mine !== t.token) return res()
-          t.free = res
-          const total = t.marks.length - 1
-          const ms = Math.min(TYPE_MAX, Math.max(TYPE_MIN, total * 9))
-          let t0 = 0
-          const tick = (now: number) => {
-            if (mine !== t.token) return res()
-            t0 ||= now
-            const k = Math.min(1, (now - t0) / ms)
-            show(t, Math.round(k * total))
-            if (k < 1) {
-              t.raf = requestAnimationFrame(tick)
-              return
-            }
-            el.toggleAttribute('data-typing', false)
-            lit(el, true)
-            res()
-          }
-          t.wait = window.setTimeout(() => {
-            if (mine !== t.token) return res()
-            el.toggleAttribute('data-typing', true)
-            t.raf = requestAnimationFrame(tick)
-          }, TYPE_WAIT)
-        })
-      const next = (queue.get(row) ?? Promise.resolve()).then(go)
-      queue.set(row, next)
-    }
-    for (const el of typers.keys()) blank(el)
-    const framed = (content: Node[]) => {
-      const win = document.createElement('span')
-      win.className = 'apx-line'
-      const inner = document.createElement('span')
-      inner.className = 'apx-line__in'
-      inner.append(...content)
-      win.append(inner)
-      return win
-    }
-    // text with markup: one window, made once
-    for (const el of pieces) if (!texts.has(el)) el.replaceChildren(framed(nodes.get(el)!))
+
     let width = 0
     const split = () => {
       for (const [el, text] of texts) {
-        // text already shown stays shown in its new lines, without moving again
-        const shown = !!el.querySelector('.apx-line[data-in]')
         el.textContent = ''
         // split on plain spaces only: a non-breaking space keeps a one-letter word with the next
         const words = text.split(/[ \t\r\n]+/).filter(Boolean)
@@ -225,78 +157,12 @@ export function AspectMotion() {
           top = s.offsetTop
           lines[lines.length - 1] += s.textContent
         }
-        const wins = lines.map((l) => framed([document.createTextNode(l)]))
-        if (shown)
-          for (const w of wins) {
-            w.toggleAttribute('data-in', true)
-            w.toggleAttribute('data-now', true)
-          }
-        el.replaceChildren(...wins)
+        el.replaceChildren(...lines.map((l) => framed([document.createTextNode(l)])))
       }
     }
 
-    // a line goes in once it is up the screen and out again only when it goes back below it; a
-    // line already above the screen when it is first seen is in, without a move
-    const seen = new IntersectionObserver(
-      (entries) => {
-        const coming = entries
-          .filter(
-            (e) =>
-              e.isIntersecting &&
-              !e.target.hasAttribute('data-in') &&
-              e.boundingClientRect.bottom > 0
-          )
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-        // a line moves its inside; a rule, a picture or a list moves itself
-        const mover = (t: Element) =>
-          (t.classList.contains('apx-line') ? t.firstElementChild : t) as HTMLElement
-        coming.forEach((e, i) => {
-          const t = e.target as HTMLElement
-          const inner = mover(t)
-          // an answer waits for its question, and its lines follow at their own pace
-          const paced = t.closest<HTMLElement>('[data-step]')
-          // counted among its own lines that come in now, so a late line does not wait for the
-          // ones already shown
-          const delay = paced
-            ? Number(paced.dataset.lag ?? 0) +
-              coming.slice(0, i).filter((o) => paced.contains(o.target)).length *
-                Number(paced.dataset.step)
-            : Math.min(i, 16) * LINE_STEP
-          inner.style.transitionDelay = `${delay}ms`
-          t.toggleAttribute('data-in', true)
-        })
-        // blocks that come in together type in reading order (the command before its config)
-        coming
-          .map((e) => e.target as HTMLElement)
-          .filter((t) => typers.has(t))
-          .sort((a, b) =>
-            a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
-          )
-          .forEach(type)
-        for (const e of entries) {
-          const t = e.target as HTMLElement
-          if (e.isIntersecting && (t.hasAttribute('data-in') || e.boundingClientRect.bottom > 0))
-            continue
-          mover(t).style.transitionDelay = '0ms'
-          if (!e.isIntersecting) {
-            // below the line again
-            t.toggleAttribute('data-in', false)
-            t.toggleAttribute('data-now', false)
-            if (typers.has(t)) blank(t)
-          } else {
-            // above the screen without ever being seen in it: in place, no move
-            t.toggleAttribute('data-in', true)
-            t.toggleAttribute('data-now', true)
-            if (typers.has(t)) whole(t)
-          }
-        }
-      },
-      { rootMargin: PASSED }
-    )
-
-    // the hidden starting states (rules not drawn, pictures not up) apply only from here on
-    for (const s of sections) s.toggleAttribute('data-moving', true)
-
+    const stack = document.querySelector<HTMLElement>('.apx-stack')
+    const origin = document.querySelector<HTMLElement>('#zakofy')
     let dead = false
     let built: number[] = []
     const build = () => {
@@ -306,64 +172,217 @@ export function AspectMotion() {
       if (vw !== width) {
         width = vw
         split()
-        // the new lines are watched instead of the old ones
-        seen.disconnect()
-        for (const s of sections)
-          for (const el of s.querySelectorAll('.apx-line, .apx-rule, [data-crop], .apx-rel ol'))
-            seen.observe(el)
-        for (const el of typers.keys()) seen.observe(el)
+        // new lines: the motion is made again for them, whatever the measures
+        built = []
       }
+      // the demo's photo lands on the Zakofy banner at this scroll (its flight says where)
+      const landAt = Number(origin?.dataset.landAt ?? Number.NaN)
 
-      // a picture's tall crop, as insets on its sides, from its own shape
-      for (const img of document.querySelectorAll<HTMLElement>('[data-reveal] [data-crop]')) {
-        const r = img.offsetWidth / (img.offsetHeight || 1)
-        img.style.setProperty(
-          '--apx-crop',
-          `${Math.max(0, ((1 - CROP / r) / 2) * 100).toFixed(2)}%`
-        )
-      }
+      // everything is read with every sticky element let go: a stuck one reports where it stands,
+      // not where the page has it. Set back before the browser paints
+      const sticky = stack
+        ? [stack, ...stack.querySelectorAll<HTMLElement>('*')].filter(
+            (e) => getComputedStyle(e).position === 'sticky'
+          )
+        : []
+      // let go fully: a relative element is still shifted by its top, so that goes too
+      const held = sticky.map((e) => [e, e.style.position, e.style.top, e.style.bottom] as const)
+      for (const e of sticky)
+        Object.assign(e.style, { position: 'relative', top: 'auto', bottom: 'auto' })
 
-      // everything is measured with the sheets let go: a stuck element reports where it stands,
-      // not where the page has it. Set again before the browser paints
-      const sheets = [...document.querySelectorAll<HTMLElement>('[data-sheet]')]
-      for (const el of sheets) el.style.top = ''
-      const deep = fine ? [...document.querySelectorAll<HTMLElement>('[data-depth]')] : []
-      // and so is any sticky column on the way up (the Zakofy text stands beside its pictures)
-      const held: [HTMLElement, string][] = []
-      for (const el of deep)
-        for (let e = el.parentElement; e && e !== document.body; e = e.parentElement)
-          if (getComputedStyle(e).position === 'sticky' && !held.some(([h]) => h === e)) {
-            held.push([e, e.style.position])
-            e.style.position = 'relative'
+      const plan: [Element, Keyframe[], number, number][] = []
+      const rise = (el: HTMLElement, from: number, to: number, easing = SETTLE) =>
+        plan.push([
+          el,
+          [{ transform: 'translateY(105%)', easing }, { transform: 'translateY(0%)' }],
+          from,
+          to,
+        ])
+
+      // lines: each rises as it comes up the screen; headings take longer, answers come later
+      let firstOrigin = Number.NaN
+      for (const s of sections)
+        for (const win of s.querySelectorAll<HTMLElement>('.apx-line')) {
+          const inner = win.firstElementChild as HTMLElement
+          const y = pageTop(win)
+          if (win.closest('dd')) {
+            plan.push([
+              inner,
+              [
+                { clipPath: 'inset(0 100% 0 0)', easing: 'cubic-bezier(0.45, 0, 0.2, 1)' },
+                { clipPath: 'inset(0 -1px 0 0)' },
+              ],
+              y - vh * 0.88,
+              y - vh * 0.6,
+            ])
+            continue
           }
-      const deepTops = deep.map(pageTop)
-      for (const [e, position] of held) e.style.position = position
-      // a sheet stands from where its bottom meets the screen's bottom
-      for (const el of sheets) el.style.top = `${Math.min(0, Math.round(vh - el.offsetHeight))}px`
+          const head = !!win.closest('h2, h3')
+          let from = y - vh * 0.97
+          let to = y - vh * (head ? 0.7 : 0.8)
+          if (win.closest('dt')) to = y - vh * 0.84
+          if (win.closest('.apx-origin__text') && Number.isFinite(landAt)) {
+            // the Zakofy text rises once the photo is down, line after line
+            if (Number.isNaN(firstOrigin)) firstOrigin = y
+            const after = landAt - vh * 0.12 + (y - firstOrigin) * 0.35
+            if (after > from) {
+              to += after - from
+              from = after
+            }
+          }
+          rise(inner, from, to)
+        }
 
-      const key = [vh, vw, ...deepTops, document.body.scrollHeight]
-      if (key.length === built.length && key.every((v, i) => Math.abs(v - built[i]) <= 1.5)) return
+      // rules under each decision draw from the left
+      for (const el of document.querySelectorAll<HTMLElement>('.apx-dec .apx-rule')) {
+        const y = pageTop(el)
+        plan.push([
+          el,
+          [{ transform: 'scaleX(0)', easing: SETTLE }, { transform: 'scaleX(1)' }],
+          y - vh * 0.95,
+          y - vh * 0.55,
+        ])
+      }
+
+      // pictures open from a tall crop, the focal strip first
+      for (const el of document.querySelectorAll<HTMLElement>('[data-reveal] [data-crop]')) {
+        const y = pageTop(el)
+        const r = el.offsetWidth / (el.offsetHeight || 1)
+        const side = `${Math.max(0, ((1 - CROP / r) / 2) * 100).toFixed(2)}%`
+        const closed = `inset(0% ${side} 0% ${side})`
+        let from = y - vh * 0.9
+        let to = y - vh * 0.35
+        if (el.closest('#zakofy') && Number.isFinite(landAt) && landAt > from) {
+          to += landAt - from
+          from = landAt
+        }
+        plan.push([
+          el,
+          [
+            { offset: 0, clipPath: closed },
+            { offset: 0.22, clipPath: closed, easing: OPEN },
+            { offset: 1, clipPath: 'inset(0% 0% 0% 0%)' },
+          ],
+          from,
+          to,
+        ])
+      }
+
+      // code types as the page goes; blocks in one row type one after another, in reading order
+      const after = new Map<Element, number>()
+      for (const [el, t] of typers) {
+        const row = el.closest('article, section') ?? el
+        const y = pageTop(el)
+        const total = t.marks.length - 1
+        const from = Math.max(y - vh * 0.85, after.get(row) ?? -Infinity)
+        t.from = from
+        t.to = from + Math.min(vh * 0.5, Math.max(vh * 0.2, total * 1.1))
+        after.set(row, t.to)
+        // the copy button fills with ink right after its command
+        const button = el.closest('.apx-cmd')?.querySelector('button')
+        if (button) {
+          // the ink runs across the button's own width; its label turns paper as the ink passes it
+          const w = `inset ${button.offsetWidth}px 0 0 0 var(--sys-ink)`
+          plan.push([
+            button,
+            [
+              { offset: 0, boxShadow: 'inset 0px 0 0 0 var(--sys-ink)' },
+              { offset: 0.98, boxShadow: w },
+              // and past it at the end, so a wider label ("copied") is still inked
+              { offset: 1, boxShadow: 'inset 16rem 0 0 0 var(--sys-ink)' },
+            ],
+            t.to,
+            t.to + vh * 0.08,
+          ])
+          plan.push([
+            button,
+            [
+              { offset: 0, color: 'var(--sys-ink)' },
+              { offset: 0.45, color: 'var(--sys-ink)' },
+              { offset: 0.55, color: 'var(--sys-paper)' },
+              { offset: 1, color: 'var(--sys-paper)' },
+            ],
+            t.to,
+            t.to + vh * 0.08,
+          ])
+        }
+      }
+
+      // the release timeline: the line runs down, each release comes in where the line reaches it
+      const list = document.querySelector<HTMLElement>('.apx-rel__list')
+      const axis = list?.querySelector<HTMLElement>('.apx-rel__axis')
+      if (list && axis) {
+        const y0 = pageTop(list)
+        const h = list.offsetHeight || 1
+        const a = y0 - vh * 0.85
+        const b = y0 + h - vh * 0.55
+        plan.push([axis, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], a, b])
+        for (const li of list.querySelectorAll<HTMLElement>('li')) {
+          const reach = a + ((pageTop(li) - y0 + 14) / h) * (b - a)
+          const dot = li.querySelector<HTMLElement>('.apx-rel__dot')
+          const rule = li.querySelector<HTMLElement>('.apx-rel__rule')
+          if (dot)
+            plan.push([
+              dot,
+              [{ transform: 'scale(0)', easing: POP }, { transform: 'scale(1)' }],
+              reach,
+              reach + vh * 0.06,
+            ])
+          if (rule)
+            plan.push([
+              rule,
+              [{ transform: 'scaleX(0)', easing: SETTLE }, { transform: 'scaleX(1)' }],
+              reach,
+              reach + vh * 0.25,
+            ])
+          ;[...li.children]
+            .filter((k): k is HTMLElement => !k.hasAttribute('aria-hidden'))
+            .forEach((k, c) =>
+              plan.push([
+                k,
+                [
+                  { transform: 'translateX(-1.25rem)', clipPath: 'inset(0 100% 0 0)', easing: POP },
+                  { transform: 'translateX(0rem)', clipPath: 'inset(0 -1px 0 0)' },
+                ],
+                reach + c * vh * 0.025,
+                reach + c * vh * 0.025 + vh * 0.09,
+              ])
+            )
+        }
+      }
+
+      // deeper things lag the page, with a mouse or trackpad only
+      const deep = fine ? [...document.querySelectorAll<HTMLElement>('[data-depth]')] : []
+      for (const el of deep) {
+        const y = pageTop(el)
+        const d = (parseFloat(el.dataset.depth ?? '0') * vh) / 2
+        plan.push([
+          el,
+          [
+            { transform: `translateY(${d.toFixed(1)}px)` },
+            { transform: `translateY(${(-d).toFixed(1)}px)` },
+          ],
+          y - vh,
+          y + el.offsetHeight,
+        ])
+      }
+
+      for (const [e, position, top, bottom] of held)
+        Object.assign(e.style, { position, top, bottom })
+      // a sheet stands from where its bottom meets the screen's bottom
+      for (const el of document.querySelectorAll<HTMLElement>('[data-sheet]'))
+        el.style.top = `${Math.min(0, Math.round(vh - el.offsetHeight))}px`
+
+      const key = [vh, vw, document.body.scrollHeight, Number.isFinite(landAt) ? landAt : -1]
+      if (key.length === built.length && key.every((v, i) => Math.abs(v - built[i]) <= 1.5)) {
+        sync()
+        return
+      }
       built = key
 
       const old = anims
-      anims = []
-      // deeper things lag the page: they run from below their place to above it while they cross
-      // the screen, `depth` of a screen in all
-      deep.forEach((el, n) => {
-        const y = deepTops[n]
-        const d = (parseFloat(el.dataset.depth ?? '0') * vh) / 2
-        anims.push(
-          play(
-            el,
-            [
-              { transform: `translateY(${d.toFixed(1)}px)` },
-              { transform: `translateY(${(-d).toFixed(1)}px)` },
-            ],
-            y - vh,
-            y + el.offsetHeight
-          )
-        )
-      })
+      anims = plan.map(([el, k, from, to]) => play(el, k, from, to))
+      typed.clear()
       sync()
       retired.push(...old)
       const retire = () => {
@@ -379,10 +398,19 @@ export function AspectMotion() {
     let raf = 0
     const sync = () => {
       raf = 0
+      const y = window.scrollY
       for (const a of anims) {
         if (!a.range) continue
         const [from, to] = a.range
-        a.currentTime = ((window.scrollY - from) / (to - from)) * 1000
+        a.currentTime = ((y - from) / (to - from)) * 1000
+      }
+      // typing is text, not a place: the scroll says how much of it is written
+      for (const [el, t] of typers) {
+        // not measured yet: left as React wrote it
+        if (!Number.isFinite(t.from)) continue
+        const p = Math.min(1, Math.max(0, (y - t.from) / (t.to - t.from)))
+        show(el, t, Math.round(p * (t.marks.length - 1)))
+        el.toggleAttribute('data-typing', p > 0 && p < 1)
       }
     }
     const onScroll = () => {
@@ -396,28 +424,28 @@ export function AspectMotion() {
     }
     const watch = new ResizeObserver(later)
     watch.observe(document.body)
+    // the flight says where it lands once it is built, and again when its measures change
+    const landing = new MutationObserver(later)
+    if (origin) landing.observe(origin, { attributes: true, attributeFilter: ['data-land-at'] })
     later()
     void document.fonts?.ready.then(() => {
       // lines depend on the font: lay them out again once it is in
       width = 0
+      built = []
       later()
     })
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       dead = true
-      seen.disconnect()
       watch.disconnect()
+      landing.disconnect()
       window.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(raf)
       cancelAnimationFrame(pending)
       anims.forEach((a) => a.cancel())
       retired.forEach((a) => a.cancel())
-      for (const [el, t] of typers) {
-        stop(el, t)
-        lit(el, false)
-      }
+      for (const el of typers.keys()) el.removeAttribute('data-typing')
       for (const [el, kept] of nodes) el.replaceChildren(...kept)
-      for (const s of sections) s.removeAttribute('data-moving')
       for (const el of document.querySelectorAll<HTMLElement>('[data-sheet]')) el.style.top = ''
     }
   }, [])

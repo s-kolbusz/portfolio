@@ -38,8 +38,6 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
     const scrollTimeline = typeof ScrollTimeline !== 'undefined'
 
     let anims: Ranged[] = []
-    /** the scroll at which the flyer is down on the banner: the section's text waits for it */
-    let landAt = Number.POSITIVE_INFINITY
     const retired: Ranged[] = []
     let built: number[] = []
     // the window: the 21:9 part of the flyer the demo's preview shows, in the flyer's own pixels
@@ -160,8 +158,8 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
       const from = tr.top + y - vh * 0.4
       const to = Math.max(from + vh * 0.6, shotTop - (vh - H) / 2)
       const on = Math.min(1, 1 / (to - from))
-      landAt = to
-      host.toggleAttribute('data-wait', true)
+      // the scroll at which the flyer is down on the banner: the section's text rises from there
+      host.dataset.landAt = String(Math.round(to))
 
       // the path is planned on the screen, from the preview's place to the banner's: sampled, each
       // sample turned back into the flyer's own terms at the scroll it stands for
@@ -243,7 +241,6 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
     const sync = () => {
       raf = 0
       dress()
-      host.toggleAttribute('data-landed', window.scrollY >= landAt - 1)
       for (const a of anims) {
         if (!a.range) continue
         const [from, to] = a.range
@@ -286,8 +283,7 @@ export function OriginFlight({ tile, shot }: { tile: string; shot: string }) {
       retired.forEach((a) => a.cancel())
       token++
       host.removeAttribute('data-fly')
-      host.removeAttribute('data-wait')
-      host.removeAttribute('data-landed')
+      delete host.dataset.landAt
     }
   }, [tile, shot])
 

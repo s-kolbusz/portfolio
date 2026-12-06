@@ -300,17 +300,20 @@ export async function AspectPage({ locale }: { locale: string }) {
         <section className="apx-rel" data-sp-stop data-sheet data-reveal>
           <h2 className="apx-h2">{t('releases_title')}</h2>
           {/* a timeline: one line runs down, and each release comes in as the line reaches it */}
-          <ol style={{ '--n': RELEASES.length } as CSSProperties}>
-            {RELEASES.map((r, i) => (
-              <li key={r.v} style={at(i)}>
-                <span className="apx-rel__rule" aria-hidden="true" />
-                <span className="apx-rel__dot" aria-hidden="true" />
-                <span className="apx-ver">{r.v}</span>
-                <time dateTime={r.date}>{date.format(new Date(`${r.date}T12:00:00Z`))}</time>
-                <span>{releases.find((x) => x.v === r.v)?.line}</span>
-              </li>
-            ))}
-          </ol>
+          <div className="apx-rel__list">
+            <span className="apx-rel__axis" aria-hidden="true" />
+            <ol>
+              {RELEASES.map((r) => (
+                <li key={r.v}>
+                  <span className="apx-rel__rule" aria-hidden="true" />
+                  <span className="apx-rel__dot" aria-hidden="true" />
+                  <span className="apx-ver">{r.v}</span>
+                  <time dateTime={r.date}>{date.format(new Date(`${r.date}T12:00:00Z`))}</time>
+                  <span>{releases.find((x) => x.v === r.v)?.line}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
         <section className="apx-faq" data-sp-stop data-reveal>
@@ -320,9 +323,7 @@ export async function AspectPage({ locale }: { locale: string }) {
               <div key={item.q}>
                 <dt>{item.q}</dt>
                 {/* the answer comes after its question, calmer: written out line by line */}
-                <dd data-lag="350" data-step="140">
-                  {item.a}
-                </dd>
+                <dd>{item.a}</dd>
               </div>
             ))}
           </dl>
