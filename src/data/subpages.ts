@@ -5,7 +5,7 @@ import { isSitePage } from '@/i18n/site-pages'
  * with agents → ready2order → aspect-preview (→ About). `key` names the page in the `subpages` messages (title, the
  * title's quiet tail, the door's line). A page not built yet still shows its door, which then does not open.
  */
-export interface Subpage {
+export type Subpage = {
   key: 'about' | 'agents' | 'ready2order' | 'aspect-preview'
   href: string
 }

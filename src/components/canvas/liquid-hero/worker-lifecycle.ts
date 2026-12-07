@@ -14,7 +14,9 @@ export type ResilientWorker<TIn> = {
   stop: () => void
 }
 
-const LOAD_ERROR_PATTERN = /importScripts|NetworkError|Failed to load script|Loading chunk/i
+const SCRIPT_LOAD_PATTERN = /importScripts|Failed to load script|Loading chunk/i
+const BOOTSTRAP_FILE_PATTERN = /turbopack-worker/i
+const NETWORK_ERROR_PATTERN = /NetworkError/i
 
 /**
  * Classifies worker script/chunk loading failures (aborted subrequests, transient offline drops)
@@ -23,9 +25,16 @@ const LOAD_ERROR_PATTERN = /importScripts|NetworkError|Failed to load script|Loa
 export function isWorkerLoadError(
   event: Pick<ErrorEvent, 'message' | 'filename' | 'error'>
 ): boolean {
+  if (event.error instanceof Error && !SCRIPT_LOAD_PATTERN.test(event.error.message)) {
+    return false
+  }
   const message = event.message ?? ''
   if (!message && !event.filename && !event.error) return true
-  return LOAD_ERROR_PATTERN.test(message)
+  if (SCRIPT_LOAD_PATTERN.test(message)) return true
+  return (
+    NETWORK_ERROR_PATTERN.test(message) &&
+    (!event.filename || BOOTSTRAP_FILE_PATTERN.test(event.filename))
+  )
 }
 
 /**
@@ -89,7 +98,7 @@ export function createResilientWorker<TIn, TOut>({
       }
 
       stopped = true
-      onFail(new Error(event.message || 'physics worker failed'))
+      onFail(new Error(event.message || 'worker failed'))
     }
 
     next.postMessage(initMessage)

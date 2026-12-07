@@ -19,6 +19,7 @@ import {
   VERTEX,
 } from './shaders'
 import { createResilientWorker } from './worker-lifecycle'
+import type { ResilientWorker } from './worker-lifecycle'
 
 /** a block drawn on the ground, in CSS px of the canvas; `a` is its opacity (0 = not drawn) */
 export interface GroundRect {
@@ -314,361 +315,363 @@ function run({
   let glCtx: WebGL2RenderingContext | null = null
   let stopped = false
   let cleanListeners: (() => void) | null = null
+  let physics: ResilientWorker<DropsInMessage> | null = null
   const teardown = () => {
     if (stopped) return
     stopped = true
     cancelAnimationFrame(raf)
     probe?.remove()
     io?.disconnect()
-    physics.stop()
+    physics?.stop()
     cleanListeners?.()
     glCtx?.getExtension('WEBGL_lose_context')?.loseContext()
   }
-  const physics = createResilientWorker<DropsInMessage, DropsOutMessage>({
-    create: () => new Worker(new URL('./drops.worker.ts', import.meta.url), { type: 'module' }),
-    initMessage: {
-      init: {
-        width: A / Hq,
-        height: (F + BELOW) / Hq,
-        start: c0,
-        radius: totalR,
-        spacing: SPACING,
-        share: groups.map((r) => r * r),
+  try {
+    physics = createResilientWorker<DropsInMessage, DropsOutMessage>({
+      create: () => new Worker(new URL('./drops.worker.ts', import.meta.url), { type: 'module' }),
+      initMessage: {
+        init: {
+          width: A / Hq,
+          height: (F + BELOW) / Hq,
+          start: c0,
+          radius: totalR,
+          spacing: SPACING,
+          share: groups.map((r) => r * r),
+        },
+        light: new URLSearchParams(location.search).has('lekko'),
       },
-      light: new URLSearchParams(location.search).has('lekko'),
-    },
-    isReady: (data) => Boolean(data.ready),
-    onMessage: (data) => {
-      if (data.ready) used = data.used ?? 0
-      if (data.light) light = true
-      count.steps += data.steps ?? 0
-      count.ms += data.ms ?? 0
-      if (data.steps) count.calls++
-      if (!data.pos) return
-      const now = performance.now()
-      if (snapB) gap = gap * 0.9 + Math.min(now - snapAt, 100) * 0.1
-      snapAt = now
-      // the old buffer goes back to the thread for reuse
-      if (snapA && snapA !== snapB) physics.post({ buf: snapA }, [snapA.buffer])
-      snapA = snapB ?? data.pos
-      snapB = data.pos
-    },
-    onFail: () => {
-      if (stopped) return
-      teardown()
-      onFail()
-    },
-  })
-  const targets = new Float32Array(G * 2)
-  const sendTargets = (f: DropsFrame) => {
-    for (let g = 0; g < G; g++) {
-      const t = f.targets[g] ? toSim(f.targets[g].x, f.targets[g].y) : c0
-      targets[g * 2] = t.x
-      targets[g * 2 + 1] = t.y
+      isReady: (data) => Boolean(data.ready),
+      onMessage: (data) => {
+        if (data.ready) used = data.used ?? 0
+        if (data.light) light = true
+        count.steps += data.steps ?? 0
+        count.ms += data.ms ?? 0
+        if (data.steps) count.calls++
+        if (!data.pos) return
+        const now = performance.now()
+        if (snapB) gap = gap * 0.9 + Math.min(now - snapAt, 100) * 0.1
+        snapAt = now
+        // the old buffer goes back to the thread for reuse
+        if (snapA && snapA !== snapB) physics?.post({ buf: snapA }, [snapA.buffer])
+        snapA = snapB ?? data.pos
+        snapB = data.pos
+      },
+      onFail: () => {
+        if (stopped) return
+        teardown()
+        onFail()
+      },
+    })
+    const targets = new Float32Array(G * 2)
+    const sendTargets = (f: DropsFrame) => {
+      for (let g = 0; g < G; g++) {
+        const t = f.targets[g] ? toSim(f.targets[g].x, f.targets[g].y) : c0
+        targets[g * 2] = t.x
+        targets[g * 2 + 1] = t.y
+      }
+      physics?.post({ targets } satisfies DropsInMessage)
     }
-    physics.post({ targets } satisfies DropsInMessage)
-  }
 
-  // the pointer, in sim units: it pushes the liquid it moves through, and a click splashes it
-  const ptr = { x: -99, y: -99, vx: 0, vy: 0, on: false, hit: 0 }
-  const onPointer = (e: PointerEvent) => {
-    const r = canvas.getBoundingClientRect()
-    const p = toSim(e.clientX - r.left, e.clientY - r.top)
-    const inside =
-      e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
-    ptr.vx = ptr.on && inside ? (p.x - ptr.x) * 0.5 : 0
-    ptr.vy = ptr.on && inside ? (p.y - ptr.y) * 0.5 : 0
-    ptr.x = p.x
-    ptr.y = p.y
-    ptr.on = inside
-    physics.post({ pointer: { ...ptr } } satisfies DropsInMessage)
-    ptr.hit = 0
-  }
-  const onDown = (e: PointerEvent) => {
-    ptr.hit = 0.06
-    onPointer(e)
-  }
-  window.addEventListener('pointermove', onPointer, { passive: true })
-  window.addEventListener('pointerdown', onDown, { passive: true })
-  cleanListeners = () => {
-    window.removeEventListener('pointermove', onPointer)
-    window.removeEventListener('pointerdown', onDown)
-  }
-
-  // --- WebGL: density splat, then the surface
-  const glc = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true })
-  if (!glc) {
-    teardown()
-    throw new Error('no WebGL2')
-  }
-  const gl = glc
-  glCtx = gl
-  if (!gl.getExtension('EXT_color_buffer_float')) {
-    teardown()
-    throw new Error('no float targets')
-  }
-  const program = (v: string, f: string) => {
-    const p = gl.createProgram()
-    for (const [type, src] of [
-      [gl.VERTEX_SHADER, v],
-      [gl.FRAGMENT_SHADER, f],
-    ] as const) {
-      const s = gl.createShader(type)
-      if (!s) throw new Error('shader')
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-        throw new Error(gl.getShaderInfoLog(s) ?? 'shader')
-      gl.attachShader(p, s)
+    // the pointer, in sim units: it pushes the liquid it moves through, and a click splashes it
+    const ptr = { x: -99, y: -99, vx: 0, vy: 0, on: false, hit: 0 }
+    const onPointer = (e: PointerEvent) => {
+      const r = canvas.getBoundingClientRect()
+      const p = toSim(e.clientX - r.left, e.clientY - r.top)
+      const inside =
+        e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+      ptr.vx = ptr.on && inside ? (p.x - ptr.x) * 0.5 : 0
+      ptr.vy = ptr.on && inside ? (p.y - ptr.y) * 0.5 : 0
+      ptr.x = p.x
+      ptr.y = p.y
+      ptr.on = inside
+      physics?.post({ pointer: { ...ptr } } satisfies DropsInMessage)
+      ptr.hit = 0
     }
-    gl.linkProgram(p)
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link')
-    return p
-  }
-  const splat = program(SPLAT_VERTEX, SPLAT_FRAGMENT),
-    surface = program(VERTEX, SURFACE)
-  const DW = Math.round(W / 2),
-    DH = Math.round(H / 2)
-  const dTex = gl.createTexture()
-  gl.activeTexture(gl.TEXTURE0)
-  gl.bindTexture(gl.TEXTURE_2D, dTex)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, DW, DH, 0, gl.RGBA, gl.HALF_FLOAT, null)
-  const fbo = gl.createFramebuffer()
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, dTex, 0)
-  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
-    throw new Error('density FBO incomplete')
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    const onDown = (e: PointerEvent) => {
+      ptr.hit = 0.06
+      onPointer(e)
+    }
+    window.addEventListener('pointermove', onPointer, { passive: true })
+    window.addEventListener('pointerdown', onDown, { passive: true })
+    cleanListeners = () => {
+      window.removeEventListener('pointermove', onPointer)
+      window.removeEventListener('pointerdown', onDown)
+    }
 
-  // the hero's height: distance from the liquid's edge (jump flooding) at half the density resolution,
-  // blurred so the ridge in the middle has no crease, then the height pass with the hero's waves
-  const jfaInit = program(VERTEX, JFA_INIT_FRAGMENT),
-    jfaStep = program(VERTEX, JFA_STEP_FRAGMENT),
-    jfaDist = program(VERTEX, JFA_DIST_FRAGMENT),
-    blur = program(VERTEX, BLUR_FRAGMENT),
-    hgtPass = program(VERTEX, HEIGHT_FRAGMENT)
-  const f32 = !!(gl.getExtension('EXT_float_blend') && gl.getExtension('OES_texture_float_linear'))
-  const fl = f32 ? gl.FLOAT : gl.HALF_FLOAT
-  const JW = Math.round(DW / 2),
-    JH = Math.round(DH / 2)
-  const target = (fmt: number, two: boolean, filter: number) => {
-    const t = gl.createTexture()
-    gl.activeTexture(gl.TEXTURE3)
-    gl.bindTexture(gl.TEXTURE_2D, t)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter)
+    // --- WebGL: density splat, then the surface
+    const glc = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true })
+    if (!glc) throw new Error('no WebGL2')
+    const gl = glc
+    glCtx = gl
+    if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets')
+    const program = (v: string, f: string) => {
+      const p = gl.createProgram()
+      for (const [type, src] of [
+        [gl.VERTEX_SHADER, v],
+        [gl.FRAGMENT_SHADER, f],
+      ] as const) {
+        const s = gl.createShader(type)
+        if (!s) throw new Error('shader')
+        gl.shaderSource(s, src)
+        gl.compileShader(s)
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+          throw new Error(gl.getShaderInfoLog(s) ?? 'shader')
+        gl.attachShader(p, s)
+      }
+      gl.linkProgram(p)
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link')
+      return p
+    }
+    const splat = program(SPLAT_VERTEX, SPLAT_FRAGMENT),
+      surface = program(VERTEX, SURFACE)
+    const DW = Math.round(W / 2),
+      DH = Math.round(H / 2)
+    const dTex = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, dTex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    gl.texImage2D(gl.TEXTURE_2D, 0, fmt, JW, JH, 0, two ? gl.RG : gl.RED, fl, null)
-    const fb = gl.createFramebuffer()
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
-      throw new Error('distance field FBO incomplete')
-    return { t, f: fb }
-  }
-  const RG = f32 ? gl.RG32F : gl.RG16F,
-    R1 = f32 ? gl.R32F : gl.R16F
-  const jA = target(RG, true, gl.NEAREST),
-    jB = target(RG, true, gl.NEAREST),
-    dRaw = target(R1, false, gl.NEAREST),
-    dTmp = target(R1, false, gl.NEAREST),
-    dOut = target(R1, false, gl.LINEAR),
-    hOut = target(R1, false, gl.LINEAR)
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-
-  const quad = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad)
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-  const qVao = gl.createVertexArray()
-  gl.bindVertexArray(qVao)
-  gl.enableVertexAttribArray(gl.getAttribLocation(surface, 'aPos'))
-  gl.vertexAttribPointer(gl.getAttribLocation(surface, 'aPos'), 2, gl.FLOAT, false, 0, 0)
-
-  // particle positions for the splat; sized once the physics thread says how many there are
-  let pos = new Float32Array(0)
-  let xy = new Float32Array(0)
-  const pBuf = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
-  const pVao = gl.createVertexArray()
-  gl.bindVertexArray(pVao)
-  gl.enableVertexAttribArray(gl.getAttribLocation(splat, 'aP'))
-  gl.vertexAttribPointer(gl.getAttribLocation(splat, 'aP'), 2, gl.FLOAT, false, 0, 0)
-
-  // the same density normalisation as the hero, so the edge sits where it does there
-  const splatR = 3.3 * SPACING * Hq
-  const perParticle = ((SPACING * Hq) ** 2 * Math.sqrt(3)) / 2
-  const norm = 1 / ((Math.PI * splatR * splatR) / 4 / perParticle)
-  gl.useProgram(splat)
-  gl.uniform1f(gl.getUniformLocation(splat, 'uA'), A)
-  gl.uniform1f(gl.getUniformLocation(splat, 'uSize'), splatR * 2 * DH)
-  gl.uniform1f(gl.getUniformLocation(splat, 'uNorm'), norm)
-  gl.uniform2f(gl.getUniformLocation(splat, 'uMask'), 1, 0)
-  gl.useProgram(surface)
-  gl.uniform1i(gl.getUniformLocation(surface, 'uDens'), 0)
-  gl.uniform1i(gl.getUniformLocation(surface, 'uDist'), 1)
-  gl.uniform1i(gl.getUniformLocation(surface, 'uHgt'), 2)
-  gl.uniform1f(gl.getUniformLocation(surface, 'uDH'), JH)
-  gl.uniform2f(gl.getUniformLocation(surface, 'uHgtSize'), JW, JH)
-  gl.uniform2f(gl.getUniformLocation(surface, 'uRes'), W, H)
-  gl.uniform1f(gl.getUniformLocation(surface, 'uLW'), 1 / CH)
-  gl.uniform1f(gl.getUniformLocation(surface, 'uPaper'), paper ? 1 : 0)
-  const uTime = gl.getUniformLocation(surface, 'uTime')
-  const uTintK = gl.getUniformLocation(surface, 'uTintK')
-  const uBlue = gl.getUniformLocation(surface, 'uBlue')
-  const uShadow = gl.getUniformLocation(surface, 'uShadow')
-  const uClear = gl.getUniformLocation(surface, 'uClear')
-  const uRL = gl.getUniformLocation(surface, 'uR'),
-    uRSL = gl.getUniformLocation(surface, 'uRS')
-  const rBox = new Float32Array(32),
-    rStyle = new Float32Array(32)
-
-  io = new IntersectionObserver(
-    (entries) => {
-      // a canvas whose edge only touches the screen shows nothing: it does not draw
-      visible = entries.some((e) => e.isIntersecting && e.intersectionRect.height > 1)
-      physics.post({ pause: !visible } satisfies DropsInMessage)
-      if (visible && !raf) raf = requestAnimationFrame(frame)
-      // a canvas coming in edge first reports a sliver (not drawn); without more thresholds the
-      // observer would not speak again while it grows, and the scene would stay blank
-    },
-    { threshold: [0, 0.01, 0.05, 0.2] }
-  )
-  io.observe(canvas)
-
-  // as distanceField() in liquid-stage.ts, without the sheet's flood
-  function distanceField(time: number) {
-    gl.disable(gl.BLEND)
-    gl.viewport(0, 0, JW, JH)
-    gl.bindVertexArray(qVao)
-    const pass = (
-      prog: WebGLProgram,
-      to: { f: WebGLFramebuffer },
-      src: WebGLTexture | null,
-      setup?: (p: WebGLProgram) => void
-    ) => {
-      gl.useProgram(prog)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, to.f)
-      gl.activeTexture(gl.TEXTURE3)
-      gl.bindTexture(gl.TEXTURE_2D, src)
-      gl.uniform1i(gl.getUniformLocation(prog, prog === jfaInit ? 'uD' : 'uS'), 3)
-      if (setup) setup(prog)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-    }
-    pass(jfaInit, jA, dTex, (p) => {
-      gl.uniform1f(gl.getUniformLocation(p, 'uIso'), 0.38)
-      gl.uniform1f(gl.getUniformLocation(p, 'uInv'), 0)
-      gl.uniform2f(gl.getUniformLocation(p, 'uJ'), JW, JH)
-    })
-    let src = jA,
-      dst = jB
-    for (let st = 1 << (Math.ceil(Math.log2(Math.max(JW, JH))) - 1); st >= 1; st >>= 1) {
-      pass(jfaStep, dst, src.t, (p) => {
-        gl.uniform1i(gl.getUniformLocation(p, 'uStep'), st)
-        gl.uniform2i(gl.getUniformLocation(p, 'uSize'), JW, JH)
-      })
-      ;[src, dst] = [dst, src]
-    }
-    pass(jfaDist, dRaw, src.t)
-    pass(blur, dTmp, dRaw.t, (p) => gl.uniform2f(gl.getUniformLocation(p, 'uDir'), 1, 0))
-    pass(blur, dOut, dTmp.t, (p) => gl.uniform2f(gl.getUniformLocation(p, 'uDir'), 0, 1))
-    // the height, once per frame
-    gl.useProgram(hgtPass)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, hOut.f)
-    gl.activeTexture(gl.TEXTURE1)
-    gl.bindTexture(gl.TEXTURE_2D, dOut.t)
-    gl.uniform1i(gl.getUniformLocation(hgtPass, 'uDist'), 1)
-    gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_2D, dTex)
-    gl.uniform1i(gl.getUniformLocation(hgtPass, 'uDens'), 0)
-    gl.uniform1f(gl.getUniformLocation(hgtPass, 'uDH'), JH)
-    gl.uniform1f(gl.getUniformLocation(hgtPass, 'uTime'), time)
-    gl.uniform1f(gl.getUniformLocation(hgtPass, 'uSpread'), 0)
-    gl.uniform1f(gl.getUniformLocation(hgtPass, 'uClarity'), 0)
-    gl.uniform2f(gl.getUniformLocation(hgtPass, 'uJ'), JW, JH)
-    gl.uniform2f(gl.getUniformLocation(hgtPass, 'uRes'), W, H)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
-    gl.activeTexture(gl.TEXTURE2)
-    gl.bindTexture(gl.TEXTURE_2D, hOut.t)
-    gl.activeTexture(gl.TEXTURE1)
-    gl.bindTexture(gl.TEXTURE_2D, dOut.t)
-  }
-
-  function frame(now: number) {
-    raf = 0
-    if (!visible) return
-    count.frames++
-    report(now)
-    const f = read()
-    sendTargets(f)
-    if (!snapA || !snapB || !used) {
-      raf = requestAnimationFrame(frame)
-      return
-    }
-    if (pos.length !== used * 2) {
-      pos = new Float32Array(used * 2)
-      gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, pos.byteLength, gl.DYNAMIC_DRAW)
-    }
-    // the image between the last two physics states (one state behind), so motion is smooth at any rate
-    const k = Math.min(1, (now - snapAt) / gap)
-    // the field seen through the window: on the page the window moves with the scroll, the liquid not
-    const lift = 1 - F + viewTop() / CH - BELOW
-    for (let i = 0; i < used * 2; i += 2) {
-      pos[i] = (snapA[i] + (snapB[i] - snapA[i]) * k) * Hq
-      pos[i + 1] = (snapA[i + 1] + (snapB[i + 1] - snapA[i + 1]) * k) * Hq + lift
-    }
-    if (shape) {
-      if (xy.length !== pos.length) xy = new Float32Array(pos.length)
-      for (let i = 0; i < pos.length; i += 2) {
-        xy[i] = pos[i] * CH
-        xy[i + 1] = (1 - pos[i + 1]) * CH
-      }
-      shape(xy, used)
-    }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, DW, DH, 0, gl.RGBA, gl.HALF_FLOAT, null)
+    const fbo = gl.createFramebuffer()
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
-    gl.viewport(0, 0, DW, DH)
-    gl.clearColor(0, 0, 0, 0)
-    gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.useProgram(splat)
-    gl.bindVertexArray(pVao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos)
-    gl.enable(gl.BLEND)
-    gl.blendFunc(gl.ONE, gl.ONE)
-    gl.drawArrays(gl.POINTS, 0, used)
-    gl.disable(gl.BLEND)
-    distanceField(now / 1000)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, dTex, 0)
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+      throw new Error('density FBO incomplete')
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    gl.viewport(0, 0, W, H)
-    gl.clearColor(0, 0, 0, 0)
-    gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.useProgram(surface)
-    gl.uniform1f(uTime, now / 1000)
-    gl.uniform1f(uTintK, f.tint ?? 0)
-    gl.uniform1f(uBlue, f.blue ?? 0)
-    gl.uniform1f(uShadow, shadow)
-    gl.uniform1f(uClear, clear ? 1 : 0)
-    // the blocks, in the shader's units (canvas heights, y up)
-    rBox.fill(0)
-    rStyle.fill(0)
-    f.rects.slice(0, 8).forEach((r, i) => {
-      rBox.set([r.x / CH, 1 - (r.y + r.h) / CH, (r.x + r.w) / CH, 1 - r.y / CH], i * 4)
-      rStyle.set([r.a, r.dashed ? 1 : 0, r.modules ?? 0, r.edge ?? 1], i * 4)
-    })
-    gl.uniform4fv(uRL, rBox)
-    gl.uniform4fv(uRSL, rStyle)
+
+    // the hero's height: distance from the liquid's edge (jump flooding) at half the density resolution,
+    // blurred so the ridge in the middle has no crease, then the height pass with the hero's waves
+    const jfaInit = program(VERTEX, JFA_INIT_FRAGMENT),
+      jfaStep = program(VERTEX, JFA_STEP_FRAGMENT),
+      jfaDist = program(VERTEX, JFA_DIST_FRAGMENT),
+      blur = program(VERTEX, BLUR_FRAGMENT),
+      hgtPass = program(VERTEX, HEIGHT_FRAGMENT)
+    const f32 = !!(
+      gl.getExtension('EXT_float_blend') && gl.getExtension('OES_texture_float_linear')
+    )
+    const fl = f32 ? gl.FLOAT : gl.HALF_FLOAT
+    const JW = Math.round(DW / 2),
+      JH = Math.round(DH / 2)
+    const target = (fmt: number, two: boolean, filter: number) => {
+      const t = gl.createTexture()
+      gl.activeTexture(gl.TEXTURE3)
+      gl.bindTexture(gl.TEXTURE_2D, t)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      gl.texImage2D(gl.TEXTURE_2D, 0, fmt, JW, JH, 0, two ? gl.RG : gl.RED, fl, null)
+      const fb = gl.createFramebuffer()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+        throw new Error('distance field FBO incomplete')
+      return { t, f: fb }
+    }
+    const RG = f32 ? gl.RG32F : gl.RG16F,
+      R1 = f32 ? gl.R32F : gl.R16F
+    const jA = target(RG, true, gl.NEAREST),
+      jB = target(RG, true, gl.NEAREST),
+      dRaw = target(R1, false, gl.NEAREST),
+      dTmp = target(R1, false, gl.NEAREST),
+      dOut = target(R1, false, gl.LINEAR),
+      hOut = target(R1, false, gl.LINEAR)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+
+    const quad = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+    const qVao = gl.createVertexArray()
     gl.bindVertexArray(qVao)
-    gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_2D, dTex)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.enableVertexAttribArray(gl.getAttribLocation(surface, 'aPos'))
+    gl.vertexAttribPointer(gl.getAttribLocation(surface, 'aPos'), 2, gl.FLOAT, false, 0, 0)
+
+    // particle positions for the splat; sized once the physics thread says how many there are
+    let pos = new Float32Array(0)
+    let xy = new Float32Array(0)
+    const pBuf = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
+    const pVao = gl.createVertexArray()
+    gl.bindVertexArray(pVao)
+    gl.enableVertexAttribArray(gl.getAttribLocation(splat, 'aP'))
+    gl.vertexAttribPointer(gl.getAttribLocation(splat, 'aP'), 2, gl.FLOAT, false, 0, 0)
+
+    // the same density normalisation as the hero, so the edge sits where it does there
+    const splatR = 3.3 * SPACING * Hq
+    const perParticle = ((SPACING * Hq) ** 2 * Math.sqrt(3)) / 2
+    const norm = 1 / ((Math.PI * splatR * splatR) / 4 / perParticle)
+    gl.useProgram(splat)
+    gl.uniform1f(gl.getUniformLocation(splat, 'uA'), A)
+    gl.uniform1f(gl.getUniformLocation(splat, 'uSize'), splatR * 2 * DH)
+    gl.uniform1f(gl.getUniformLocation(splat, 'uNorm'), norm)
+    gl.uniform2f(gl.getUniformLocation(splat, 'uMask'), 1, 0)
+    gl.useProgram(surface)
+    gl.uniform1i(gl.getUniformLocation(surface, 'uDens'), 0)
+    gl.uniform1i(gl.getUniformLocation(surface, 'uDist'), 1)
+    gl.uniform1i(gl.getUniformLocation(surface, 'uHgt'), 2)
+    gl.uniform1f(gl.getUniformLocation(surface, 'uDH'), JH)
+    gl.uniform2f(gl.getUniformLocation(surface, 'uHgtSize'), JW, JH)
+    gl.uniform2f(gl.getUniformLocation(surface, 'uRes'), W, H)
+    gl.uniform1f(gl.getUniformLocation(surface, 'uLW'), 1 / CH)
+    gl.uniform1f(gl.getUniformLocation(surface, 'uPaper'), paper ? 1 : 0)
+    const uTime = gl.getUniformLocation(surface, 'uTime')
+    const uTintK = gl.getUniformLocation(surface, 'uTintK')
+    const uBlue = gl.getUniformLocation(surface, 'uBlue')
+    const uShadow = gl.getUniformLocation(surface, 'uShadow')
+    const uClear = gl.getUniformLocation(surface, 'uClear')
+    const uRL = gl.getUniformLocation(surface, 'uR'),
+      uRSL = gl.getUniformLocation(surface, 'uRS')
+    const rBox = new Float32Array(32),
+      rStyle = new Float32Array(32)
+
+    io = new IntersectionObserver(
+      (entries) => {
+        // a canvas whose edge only touches the screen shows nothing: it does not draw
+        visible = entries.some((e) => e.isIntersecting && e.intersectionRect.height > 1)
+        physics?.post({ pause: !visible } satisfies DropsInMessage)
+        if (visible && !raf) raf = requestAnimationFrame(frame)
+        // a canvas coming in edge first reports a sliver (not drawn); without more thresholds the
+        // observer would not speak again while it grows, and the scene would stay blank
+      },
+      { threshold: [0, 0.01, 0.05, 0.2] }
+    )
+    io.observe(canvas)
+
+    // as distanceField() in liquid-stage.ts, without the sheet's flood
+    function distanceField(time: number) {
+      gl.disable(gl.BLEND)
+      gl.viewport(0, 0, JW, JH)
+      gl.bindVertexArray(qVao)
+      const pass = (
+        prog: WebGLProgram,
+        to: { f: WebGLFramebuffer },
+        src: WebGLTexture | null,
+        setup?: (p: WebGLProgram) => void
+      ) => {
+        gl.useProgram(prog)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, to.f)
+        gl.activeTexture(gl.TEXTURE3)
+        gl.bindTexture(gl.TEXTURE_2D, src)
+        gl.uniform1i(gl.getUniformLocation(prog, prog === jfaInit ? 'uD' : 'uS'), 3)
+        if (setup) setup(prog)
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+      }
+      pass(jfaInit, jA, dTex, (p) => {
+        gl.uniform1f(gl.getUniformLocation(p, 'uIso'), 0.38)
+        gl.uniform1f(gl.getUniformLocation(p, 'uInv'), 0)
+        gl.uniform2f(gl.getUniformLocation(p, 'uJ'), JW, JH)
+      })
+      let src = jA,
+        dst = jB
+      for (let st = 1 << (Math.ceil(Math.log2(Math.max(JW, JH))) - 1); st >= 1; st >>= 1) {
+        pass(jfaStep, dst, src.t, (p) => {
+          gl.uniform1i(gl.getUniformLocation(p, 'uStep'), st)
+          gl.uniform2i(gl.getUniformLocation(p, 'uSize'), JW, JH)
+        })
+        ;[src, dst] = [dst, src]
+      }
+      pass(jfaDist, dRaw, src.t)
+      pass(blur, dTmp, dRaw.t, (p) => gl.uniform2f(gl.getUniformLocation(p, 'uDir'), 1, 0))
+      pass(blur, dOut, dTmp.t, (p) => gl.uniform2f(gl.getUniformLocation(p, 'uDir'), 0, 1))
+      // the height, once per frame
+      gl.useProgram(hgtPass)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, hOut.f)
+      gl.activeTexture(gl.TEXTURE1)
+      gl.bindTexture(gl.TEXTURE_2D, dOut.t)
+      gl.uniform1i(gl.getUniformLocation(hgtPass, 'uDist'), 1)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, dTex)
+      gl.uniform1i(gl.getUniformLocation(hgtPass, 'uDens'), 0)
+      gl.uniform1f(gl.getUniformLocation(hgtPass, 'uDH'), JH)
+      gl.uniform1f(gl.getUniformLocation(hgtPass, 'uTime'), time)
+      gl.uniform1f(gl.getUniformLocation(hgtPass, 'uSpread'), 0)
+      gl.uniform1f(gl.getUniformLocation(hgtPass, 'uClarity'), 0)
+      gl.uniform2f(gl.getUniformLocation(hgtPass, 'uJ'), JW, JH)
+      gl.uniform2f(gl.getUniformLocation(hgtPass, 'uRes'), W, H)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      gl.activeTexture(gl.TEXTURE2)
+      gl.bindTexture(gl.TEXTURE_2D, hOut.t)
+      gl.activeTexture(gl.TEXTURE1)
+      gl.bindTexture(gl.TEXTURE_2D, dOut.t)
+    }
+
+    function frame(now: number) {
+      raf = 0
+      if (!visible) return
+      count.frames++
+      report(now)
+      const f = read()
+      sendTargets(f)
+      if (!snapA || !snapB || !used) {
+        raf = requestAnimationFrame(frame)
+        return
+      }
+      if (pos.length !== used * 2) {
+        pos = new Float32Array(used * 2)
+        gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
+        gl.bufferData(gl.ARRAY_BUFFER, pos.byteLength, gl.DYNAMIC_DRAW)
+      }
+      // the image between the last two physics states (one state behind), so motion is smooth at any rate
+      const k = Math.min(1, (now - snapAt) / gap)
+      // the field seen through the window: on the page the window moves with the scroll, the liquid not
+      const lift = 1 - F + viewTop() / CH - BELOW
+      for (let i = 0; i < used * 2; i += 2) {
+        pos[i] = (snapA[i] + (snapB[i] - snapA[i]) * k) * Hq
+        pos[i + 1] = (snapA[i + 1] + (snapB[i + 1] - snapA[i + 1]) * k) * Hq + lift
+      }
+      if (shape) {
+        if (xy.length !== pos.length) xy = new Float32Array(pos.length)
+        for (let i = 0; i < pos.length; i += 2) {
+          xy[i] = pos[i] * CH
+          xy[i + 1] = (1 - pos[i + 1]) * CH
+        }
+        shape(xy, used)
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+      gl.viewport(0, 0, DW, DH)
+      gl.clearColor(0, 0, 0, 0)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+      gl.useProgram(splat)
+      gl.bindVertexArray(pVao)
+      gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.ONE, gl.ONE)
+      gl.drawArrays(gl.POINTS, 0, used)
+      gl.disable(gl.BLEND)
+      distanceField(now / 1000)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      gl.viewport(0, 0, W, H)
+      gl.clearColor(0, 0, 0, 0)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+      gl.useProgram(surface)
+      gl.uniform1f(uTime, now / 1000)
+      gl.uniform1f(uTintK, f.tint ?? 0)
+      gl.uniform1f(uBlue, f.blue ?? 0)
+      gl.uniform1f(uShadow, shadow)
+      gl.uniform1f(uClear, clear ? 1 : 0)
+      // the blocks, in the shader's units (canvas heights, y up)
+      rBox.fill(0)
+      rStyle.fill(0)
+      f.rects.slice(0, 8).forEach((r, i) => {
+        rBox.set([r.x / CH, 1 - (r.y + r.h) / CH, (r.x + r.w) / CH, 1 - r.y / CH], i * 4)
+        rStyle.set([r.a, r.dashed ? 1 : 0, r.modules ?? 0, r.edge ?? 1], i * 4)
+      })
+      gl.uniform4fv(uRL, rBox)
+      gl.uniform4fv(uRSL, rStyle)
+      gl.bindVertexArray(qVao)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, dTex)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      raf = requestAnimationFrame(frame)
+    }
     raf = requestAnimationFrame(frame)
+  } catch (error) {
+    teardown()
+    throw error
   }
-  raf = requestAnimationFrame(frame)
 
   return {
     stop: teardown,

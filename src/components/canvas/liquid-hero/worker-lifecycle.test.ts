@@ -40,8 +40,32 @@ function makeFakeWorker(): FakeWorker {
   return worker
 }
 
+function setupWorker(overrides: { maxRetries?: number; create?: () => Worker } = {}) {
+  const workers: FakeWorker[] = []
+  const onMessage = vi.fn()
+  const onFail = vi.fn()
+
+  const handle = createResilientWorker<{ type: string }, { ready?: boolean }>({
+    create:
+      overrides.create ??
+      (() => {
+        const w = makeFakeWorker()
+        workers.push(w)
+        return w as unknown as Worker
+      }),
+    initMessage: { type: 'init' },
+    onMessage,
+    isReady: (d) => Boolean(d.ready),
+    onFail,
+    retryDelayMs: 300,
+    ...(overrides.maxRetries === undefined ? {} : { maxRetries: overrides.maxRetries }),
+  })
+
+  return { workers, onMessage, onFail, handle }
+}
+
 describe('isWorkerLoadError', () => {
-  it('detects importScripts, network, and empty fetch ErrorEvents', () => {
+  it('detects importScripts, bootstrap NetworkError, and empty fetch ErrorEvents', () => {
     expect(
       isWorkerLoadError({
         message:
@@ -51,6 +75,13 @@ describe('isWorkerLoadError', () => {
       })
     ).toBe(true)
     expect(isWorkerLoadError({ message: '', filename: '', error: null })).toBe(true)
+    expect(
+      isWorkerLoadError({
+        message: 'NetworkError: worker bootstrap failed',
+        filename: 'https://kolbusz.xyz/_next/static/immutable/chunks/turbopack-worker-123.js',
+        error: null,
+      })
+    ).toBe(true)
     expect(
       isWorkerLoadError({ message: 'Loading chunk 42 failed', filename: 'x.js', error: null })
     ).toBe(true)
@@ -62,6 +93,20 @@ describe('isWorkerLoadError', () => {
         message: "Uncaught TypeError: Cannot read properties of undefined (reading 'x')",
         filename: 'physics.worker.ts',
         error: new TypeError('boom'),
+      })
+    ).toBe(false)
+    expect(
+      isWorkerLoadError({
+        message: 'Uncaught NetworkError: simulated error',
+        filename: 'https://kolbusz.xyz/_next/static/chunks/physics.worker.ts',
+        error: null,
+      })
+    ).toBe(false)
+    expect(
+      isWorkerLoadError({
+        message: 'NetworkError inside step',
+        filename: '',
+        error: new Error('NetworkError inside step'),
       })
     ).toBe(false)
   })
@@ -77,22 +122,7 @@ describe('createResilientWorker', () => {
   })
 
   it('retries once on initial load error, calls preventDefault, and recovers without onFail', () => {
-    const workers: FakeWorker[] = []
-    const onMessage = vi.fn()
-    const onFail = vi.fn()
-
-    const handle = createResilientWorker<{ type: string }, { ready?: boolean }>({
-      create: () => {
-        const w = makeFakeWorker()
-        workers.push(w)
-        return w as unknown as Worker
-      },
-      initMessage: { type: 'init' },
-      onMessage,
-      isReady: (d) => Boolean(d.ready),
-      onFail,
-      retryDelayMs: 300,
-    })
+    const { workers, onMessage, onFail, handle } = setupWorker()
 
     expect(workers).toHaveLength(1)
     expect(workers[0].postMessage).toHaveBeenCalledWith({ type: 'init' })
@@ -117,22 +147,7 @@ describe('createResilientWorker', () => {
   })
 
   it('suppresses window propagation and calls onFail when retry also fails to load', () => {
-    const workers: FakeWorker[] = []
-    const onFail = vi.fn()
-
-    createResilientWorker<{ type: string }, { ready?: boolean }>({
-      create: () => {
-        const w = makeFakeWorker()
-        workers.push(w)
-        return w as unknown as Worker
-      },
-      initMessage: { type: 'init' },
-      onMessage: vi.fn(),
-      isReady: (d) => Boolean(d.ready),
-      onFail,
-      maxRetries: 1,
-      retryDelayMs: 300,
-    })
+    const { workers, onFail } = setupWorker({ maxRetries: 1 })
 
     const err1 = workers[0].emitError({
       message: 'NetworkError: Failed to load script',
@@ -145,24 +160,28 @@ describe('createResilientWorker', () => {
     })
     expect(err2.defaultPrevented).toBe(true)
     expect(workers[1].terminate).toHaveBeenCalledTimes(1)
+    expect(onFail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "Failed to execute 'importScripts' on 'WorkerGlobalScope'",
+      })
+    )
+  })
+
+  it('suppresses post-init load errors without retrying and falls back via onFail', () => {
+    const { workers, onFail } = setupWorker({ maxRetries: 1 })
+    workers[0].emitMessage({ ready: true })
+
+    const err = workers[0].emitError({
+      message: 'Loading chunk 99 failed',
+    })
+    expect(err.defaultPrevented).toBe(true)
+    vi.advanceTimersByTime(1000)
+    expect(workers).toHaveLength(1)
     expect(onFail).toHaveBeenCalledTimes(1)
   })
 
   it('does not suppress propagation or retry on real runtime errors inside the worker', () => {
-    const workers: FakeWorker[] = []
-    const onFail = vi.fn()
-
-    createResilientWorker<{ type: string }, { ready?: boolean }>({
-      create: () => {
-        const w = makeFakeWorker()
-        workers.push(w)
-        return w as unknown as Worker
-      },
-      initMessage: { type: 'init' },
-      onMessage: vi.fn(),
-      isReady: (d) => Boolean(d.ready),
-      onFail,
-    })
+    const { workers, onFail } = setupWorker()
 
     const err = workers[0].emitError({
       message: 'Uncaught TypeError: division by zero in step()',
@@ -176,26 +195,21 @@ describe('createResilientWorker', () => {
   })
 
   it('cancels a scheduled retry cleanly when stop() is called before retry fires', () => {
-    const workers: FakeWorker[] = []
-    const onFail = vi.fn()
-
-    const handle = createResilientWorker<{ type: string }, { ready?: boolean }>({
-      create: () => {
-        const w = makeFakeWorker()
-        workers.push(w)
-        return w as unknown as Worker
-      },
-      initMessage: { type: 'init' },
-      onMessage: vi.fn(),
-      isReady: (d) => Boolean(d.ready),
-      onFail,
-      retryDelayMs: 300,
-    })
+    const { workers, onFail, handle } = setupWorker()
 
     workers[0].emitError({ message: '' })
     handle.stop()
     vi.advanceTimersByTime(1000)
     expect(workers).toHaveLength(1)
     expect(onFail).not.toHaveBeenCalled()
+  })
+
+  it('handles synchronous errors thrown by create() without leaking', () => {
+    const { onFail } = setupWorker({
+      create: () => {
+        throw new Error('CSP blocked Worker')
+      },
+    })
+    expect(onFail).toHaveBeenCalledWith(expect.objectContaining({ message: 'CSP blocked Worker' }))
   })
 })
