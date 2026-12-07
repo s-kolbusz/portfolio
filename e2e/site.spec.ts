@@ -223,6 +223,7 @@ test("the home page's server HTML links to every built subpage, so crawlers find
     expect(html).toContain(`href="/${locale}/about"`)
     expect(html).toContain(`href="/${locale}/agents"`)
     expect(html).toContain(`href="/${locale}/ready2order"`)
+    expect(html).toContain(`href="/${locale}/aspect-preview"`)
   }
 })
 

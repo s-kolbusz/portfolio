@@ -23,6 +23,7 @@ import {
 import { STEPS_PER_SECOND } from './sim'
 import type { Terrain } from './terrain'
 import { loadTerrain } from './terrain'
+import { createResilientWorker } from './worker-lifecycle'
 
 export interface LiquidStageElements {
   track: HTMLElement
@@ -682,10 +683,6 @@ async function run(els: LiquidStageElements, opts: LiquidStageOptions, life: Lif
   const blobR = PORTRAIT ? Math.min(0.44 * A, (gapTop - gapBot) * 0.6) : 0.235
   // physics runs in its own thread; here we only draw its result, smoothed between the last two states.
   // On touch there is no cursor, so no cursor drop either: the finger grabs liquid from the body.
-  const physics = new Worker(new URL('./physics.worker.ts', import.meta.url), { type: 'module' })
-  life.cleanup(() => physics.terminate())
-  const post = (message: PhysicsInMessage, transfer?: Transferable[]) =>
-    transfer ? physics.postMessage(message, transfer) : physics.postMessage(message)
   const cur = {
     x: -99,
     y: -99,
@@ -703,37 +700,56 @@ async function run(els: LiquidStageElements, opts: LiquidStageOptions, life: Lif
     gapMs = 1000 / 60
   const simState = { mainMass: 0, pieces: 0, pieceList: [] as number[] }
   let rebelN = 0
+  let post: (message: PhysicsInMessage, transfer?: Transferable[]) => void = () => {}
   const N = await new Promise<number>((ok, fail) => {
     let n = 0
-    physics.onerror = (e) => fail(new Error(e.message || 'physics worker failed'))
-    physics.onmessage = ({ data }: MessageEvent<PhysicsOutMessage>) => {
-      if (data.ready) {
-        n = data.N ?? 0
-        rebelN = data.rebelN ?? 0
-        return
-      }
-      if (!data.pos) return
-      const now = performance.now()
-      if (snapA && snapA !== snapB) post({ buf: snapA }, [snapA.buffer]) // the old buffer goes back to the thread
-      snapA = snapB || data.pos
-      snapB = data.pos
-      if (tB) gapMs += (Math.min(now - tB, 100) - gapMs) * 0.2 // average gap between states
-      tB = now
-      if (data.state) Object.assign(simState, data.state)
-      if (n) ok(n)
-    }
-    post({
-      light: LIGHT,
-      init: {
-        width: A / Hq,
-        height: 1 / Hq,
-        center: { x: A / 2 / Hq, y: blobY / Hq },
-        radius: blobR / Hq,
-        spacing: SPACING,
-        rebelAt: hoverNone ? null : { x: (A * 0.245) / Hq, y: 0.57 / Hq },
-        rebelRadius: (2.3 * 0.021) / Hq,
+    let settled = false
+    const physics = createResilientWorker<PhysicsInMessage, PhysicsOutMessage>({
+      create: () => new Worker(new URL('./physics.worker.ts', import.meta.url), { type: 'module' }),
+      initMessage: {
+        light: LIGHT,
+        init: {
+          width: A / Hq,
+          height: 1 / Hq,
+          center: { x: A / 2 / Hq, y: blobY / Hq },
+          radius: blobR / Hq,
+          spacing: SPACING,
+          rebelAt: hoverNone ? null : { x: (A * 0.245) / Hq, y: 0.57 / Hq },
+          rebelRadius: (2.3 * 0.021) / Hq,
+        },
+      },
+      isReady: (data) => Boolean(data.pos && n > 0),
+      onMessage: (data) => {
+        if (data.ready) {
+          n = data.N ?? 0
+          rebelN = data.rebelN ?? 0
+          return
+        }
+        if (!data.pos) return
+        const now = performance.now()
+        if (snapA && snapA !== snapB) post({ buf: snapA }, [snapA.buffer]) // the old buffer goes back to the thread
+        snapA = snapB || data.pos
+        snapB = data.pos
+        if (tB) gapMs += (Math.min(now - tB, 100) - gapMs) * 0.2 // average gap between states
+        tB = now
+        if (data.state) Object.assign(simState, data.state)
+        if (n && !settled) {
+          settled = true
+          ok(n)
+        }
+      },
+      onFail: (error) => {
+        if (!settled) {
+          settled = true
+          fail(error)
+        } else if (life.alive()) {
+          console.warn('liquid hero: falling back to the static page', error)
+          opts.onFail()
+        }
       },
     })
+    post = physics.post
+    life.cleanup(() => physics.stop())
   })
   check()
   const pos = new Float32Array(N * 2)
