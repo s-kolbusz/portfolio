@@ -40,11 +40,15 @@ const FILMS = {
     lead: 1.6, // seconds run before the film starts: the loader's letters are filled
     legs: [
       { y: 0, move: 0, hold: 2.8 },
-      { y: 4700, move: 2, hold: 1.5 }, // the liquid becomes the sheet, stronypodhale.pl surfaces
-      { y: 11950, move: 2.1, hold: 0.7 }, // ready2order: −50%
-      { y: 22800, move: 2, hold: 0.5 }, // how I work
-      { y: 27900, move: 1.3, hold: 0.6 }, // piczura.com
-      { y: 35070, move: 1.6, hold: 1 + RISE, mouse: '.cl-see', click: 0.9 }, // prices, the way out
+      // no leg is faster than the first, about 2300 px a second: quicker reads as fast-forward
+      { y: 4700, move: 2.1, hold: 1.5 }, // the liquid becomes the sheet, stronypodhale.pl surfaces
+      { y: 6620, move: 1.4, hold: 0.8 }, // aspect-preview
+      { y: 11950, move: 3.4, hold: 0.9 }, // ready2order: −50%
+      { y: 18000, move: 3.7, hold: 0.4 }, // how I work: every stage by myself
+      { y: 22800, move: 2.9, hold: 0.8 }, // no templates
+      { y: 27900, move: 3, hold: 0.6 }, // piczura.com
+      { y: 29500, move: 1.5, hold: 0.7 }, // piczura.com: Verdi Gala
+      { y: 35070, move: 3.1, hold: 1 + RISE, mouse: '.cl-see', click: 0.9 }, // prices, the way out
     ],
   },
   studio: {
