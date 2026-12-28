@@ -28,9 +28,12 @@ const TO = Number(process.env.TO ?? Infinity)
 
 /** the studio's page rises over the portfolio for this long, in seconds */
 const RISE = 0.9
+/** a cut inside a page dissolves for this long, in seconds */
+const DISSOLVE = 0.45
 
 /**
  * One leg per line: scroll to `y` (px) in `move` seconds, then stay for `hold` seconds.
+ * `from` cuts there first, under a short dissolve: the page jumps and runs `settle` seconds unseen.
  * `mouse` glides the pointer to a point or to a selector's centre during the hold; `click` presses there.
  */
 const FILMS = {
@@ -39,16 +42,16 @@ const FILMS = {
     locale: 'en-GB',
     lead: 1.6, // seconds run before the film starts: the loader's letters are filled
     legs: [
-      { y: 0, move: 0, hold: 2.8 },
+      // every leg starts on a beat of 100 bpm (0.6 s), and the click lands on one, for a track under it;
       // no leg is faster than the first, about 2300 px a second: quicker reads as fast-forward
+      { y: 0, move: 0, hold: 2.4 },
       { y: 4700, move: 2.1, hold: 1.5 }, // the liquid becomes the sheet, stronypodhale.pl surfaces
-      { y: 6620, move: 1.4, hold: 0.8 }, // aspect-preview
-      { y: 11950, move: 3.4, hold: 0.9 }, // ready2order: −50%
-      { y: 18000, move: 3.7, hold: 0.4 }, // how I work: every stage by myself
-      { y: 22800, move: 2.9, hold: 0.8 }, // no templates
-      { y: 27900, move: 3, hold: 0.6 }, // piczura.com
-      { y: 29500, move: 1.5, hold: 0.7 }, // piczura.com: Verdi Gala
-      { y: 35070, move: 3.1, hold: 1 + RISE, mouse: '.cl-see', click: 0.9 }, // prices, the way out
+      { from: 8050, settle: 1, y: 11950, move: 2.4, hold: 0.6 }, // ready2order: −50%
+      { from: 14700, settle: 0.8, y: 17900, move: 1.7, hold: 0.7 }, // how I work: by myself
+      { from: 21900, settle: 0.6, y: 22800, move: 0.7, hold: 0.5 }, // no templates
+      { y: 27900, move: 3, hold: 0.6 }, // piczura.com: Dubai Fashion Week
+      { y: 29500, move: 1.4, hold: 0.4 }, // piczura.com: Verdi Gala
+      { y: 35070, move: 3.2, hold: 1.1 + RISE, mouse: '.cl-see', click: 1 }, // prices, the way out
     ],
   },
   studio: {
@@ -57,7 +60,7 @@ const FILMS = {
     lead: 0,
     legs: [
       { y: 0, move: 0, hold: RISE + 0.3 },
-      { y: 3440, move: 1.6, hold: 1.5 },
+      { y: 3440, move: 1.6, hold: 1.3 },
     ],
   },
 }
@@ -159,6 +162,7 @@ const soft = (t) => t * t * t * (t * (t * 6 - 15) + 10)
 function scrollAt(legs, t) {
   let y = 0
   for (const leg of legs) {
+    y = leg.from ?? y
     if (t < leg.move) return y + (leg.y - y) * glide(t / leg.move)
     t -= leg.move
     y = leg.y
@@ -166,6 +170,15 @@ function scrollAt(legs, t) {
     t -= leg.hold
   }
   return y
+}
+/** where the film cuts inside a page, on its own time */
+function cutsOf(legs) {
+  let at = 0
+  return legs.flatMap((leg) => {
+    const start = at
+    at += leg.move + leg.hold
+    return leg.from == null ? [] : [{ at: start, from: leg.from, settle: leg.settle ?? 0 }]
+  })
 }
 const lengthOf = (legs) => legs.reduce((s, l) => s + l.move + l.hold, 0)
 
@@ -211,6 +224,7 @@ async function film(browser, name, dir) {
   const total = Math.round(lengthOf(legs) * FPS)
   // pointer moves, in seconds on the film's own time
   const moves = []
+  const cuts = cutsOf(legs)
   let at = 0
   for (const leg of legs) {
     at += leg.move
@@ -240,6 +254,8 @@ async function film(browser, name, dir) {
       // pressed, not released: the link would open a tab of its own, the cut to it is made in ffmpeg
       if (m.click && Math.round((m.at + m.click) * FPS) === i) await page.mouse.down()
     }
+    const cut = cuts.find((c) => Math.round(c.at * FPS) === i)
+    if (cut) for (let n = 0; n < cut.settle * FPS; n++) await step(cut.from)
     await step(scrollAt(legs, t))
     if (t < FROM) continue
     const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 96 })
@@ -275,16 +291,27 @@ if (!ONLY) {
   const p = `clip((t-${cut})/${RISE},0,1)`
   const eased = `(${p}*${p}*${p}*(${p}*(${p}*6-15)+10))`
   // the studio's page rises over the portfolio, which moves up a little under it
+  const cuts = cutsOf(FILMS.portfolio.legs)
+  const frame = (at) => String(Math.round(at * FPS) - 1).padStart(5, '0')
   const graph = [
     // both in RGB before they meet: the frames are full-range JPEGs, and mixing ranges greys the whites
-    `[0:v]scale=in_range=pc,format=gbrp,tpad=stop=-1:stop_mode=clone[a]`,
+    `[0:v]scale=in_range=pc,format=gbrp,tpad=stop=-1:stop_mode=clone[c0]`,
+    // the last frame before each cut stays on top and fades away
+    ...cuts.flatMap(({ at }, i) => [
+      `[${i + 2}:v]scale=in_range=pc,format=gbrap,fade=out:st=0:d=${DISSOLVE}:alpha=1,setpts=PTS+${at}/TB[f${i}]`,
+      `[c${i}][f${i}]overlay=format=gbrp:eof_action=pass[c${i + 1}]`,
+    ]),
     `[1:v]scale=in_range=pc,format=gbrp,setpts=PTS+${cut}/TB[b]`,
-    `[a][b]overlay=format=gbrp:x=0:y='H*(1-${eased})':eof_action=endall:enable='gte(t,${cut})',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]`,
+    `[c${cuts.length}][b]overlay=format=gbrp:x=0:y='H*(1-${eased})':eof_action=endall:enable='gte(t,${cut})',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]`,
   ].join(';')
   const input = (name) => ['-framerate', String(FPS), '-i', path.join(work, name, '%05d.jpg')]
   ffmpeg([
     ...input('portfolio'),
     ...input('studio'),
+    ...cuts.flatMap(({ at }) => [
+      ...['-loop', '1', '-framerate', String(FPS), '-t', String(DISSOLVE)],
+      ...['-i', path.join(work, 'portfolio', `${frame(at)}.jpg`)],
+    ]),
     ...['-filter_complex', graph, '-map', '[v]'],
     ...['-t', String(cut + lengthOf(FILMS.studio.legs))],
     ...['-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p'],
