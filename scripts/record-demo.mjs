@@ -9,7 +9,8 @@
  * any machine; a slow one only takes longer.
  *
  * Needs `ffmpeg` on the PATH. Options, as environment variables: OUT (the file), WORK (a folder for
- * the frames, kept; by default a temporary one, removed), ONLY=portfolio|studio with FROM / TO in seconds (test frames only).
+ * the frames, kept; by default a temporary one, removed),
+ * REUSE=1 (encode the frames already in WORK), ONLY=portfolio|studio with FROM / TO in seconds (test frames only).
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -256,11 +257,13 @@ const work = process.env.WORK
   : mkdtempSync(path.join(tmpdir(), 'demo-'))
 mkdirSync(work, { recursive: true })
 const names = ONLY ? [ONLY] : Object.keys(FILMS)
-const browser = await chromium.launch()
-try {
-  await Promise.all(names.map((name) => film(browser, name, path.join(work, name))))
-} finally {
-  await browser.close()
+if (!process.env.REUSE) {
+  const browser = await chromium.launch()
+  try {
+    await Promise.all(names.map((name) => film(browser, name, path.join(work, name))))
+  } finally {
+    await browser.close()
+  }
 }
 
 if (!ONLY) {
@@ -269,9 +272,10 @@ if (!ONLY) {
   const eased = `(${p}*${p}*${p}*(${p}*(${p}*6-15)+10))`
   // the studio's page rises over the portfolio, which moves up a little under it
   const graph = [
-    `[0:v]tpad=stop=-1:stop_mode=clone[a]`,
-    `[1:v]setpts=PTS+${cut}/TB[b]`,
-    `[a][b]overlay=x=0:y='H*(1-${eased})':eof_action=endall:enable='gte(t,${cut})',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]`,
+    // both in RGB before they meet: the frames are full-range JPEGs, and mixing ranges greys the whites
+    `[0:v]scale=in_range=pc,format=gbrp,tpad=stop=-1:stop_mode=clone[a]`,
+    `[1:v]scale=in_range=pc,format=gbrp,setpts=PTS+${cut}/TB[b]`,
+    `[a][b]overlay=format=gbrp:x=0:y='H*(1-${eased})':eof_action=endall:enable='gte(t,${cut})',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]`,
   ].join(';')
   const input = (name) => ['-framerate', String(FPS), '-i', path.join(work, name, '%05d.jpg')]
   ffmpeg([
