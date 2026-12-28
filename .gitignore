@@ -45,3 +45,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# rendered by scripts/record-demo.mjs
+/linkedin-demo.mp4
